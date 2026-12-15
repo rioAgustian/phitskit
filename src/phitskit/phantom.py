@@ -1,5 +1,11 @@
-"""High-level access to the ICRP Publication 145 mesh-type reference computational
-phantoms (MRCP) as distributed with PHITS."""
+"""High-level phantom classes.
+
+* :class:`MRCPPhantom` - ICRP Publication 145 mesh-type phantoms (tetrahedral, PHITS ``LAT=3``)
+* :class:`~phitskit.voxel.VoxelPhantom` - ICRP Publication 110 voxel phantoms (PHITS ``lat=1``)
+
+Both share :class:`PhantomBase`, so the organ table and every plotting method work
+the same way for either phantom type.
+"""
 from __future__ import annotations
 
 import os
@@ -7,59 +13,31 @@ from pathlib import Path
 
 import numpy as np
 
-from .organs import GROUP_COLORS, TISSUE_GROUPS, Organ, build_organ_table
+from .organs import TISSUE_GROUPS, Organ, build_organ_table
 from .paths import mrcp_files
 from .tetmesh import TetMesh
 
-__all__ = ["MRCPPhantom", "load_mrcp"]
+__all__ = ["PhantomBase", "MRCPPhantom", "load_mrcp", "load_phantom"]
 
 
-class MRCPPhantom:
-    """An MRCP adult male (``"AM"``) or female (``"AF"``) phantom.
+class PhantomBase:
+    """Organ bookkeeping, colours and plotting shared by MRCP and voxel phantoms."""
 
-    Examples
-    --------
-    >>> import phitskit as pk
-    >>> am = pk.load_mrcp("AM")                    # uses %PHITSPATH%
-    >>> am = pk.load_mrcp("AM", phits_path="C:/phits")
-    >>> am.plot_slice("z", 20)
-    """
+    organs: dict[int, Organ]
+    sex: str
+    kind = "base"
 
-    def __init__(self, mesh: TetMesh, organs: dict[int, Organ], sex: str = "AM",
-                 files: dict[str, Path] | None = None):
-        self.mesh = mesh
-        self.organs = organs
-        self.sex = sex
-        self.files = files or {}
-        ids = np.unique(mesh.tags)
-        for u in ids.tolist():  # tags without a .cell entry
-            if u not in self.organs:
-                self.organs[u] = Organ(id=u, name=f"Organ_{u}")
-        self._group_index = {g: i for i, g in enumerate(TISSUE_GROUPS)}
-
-    # ------------------------------------------------------------ loading
-    @classmethod
-    def load(cls, sex: str = "AM", phits_path: str | os.PathLike | None = None,
-             phantom_dir: str | os.PathLike | None = None, cache=True, verbose=True):
-        f = mrcp_files(sex, phantom_dir=phantom_dir, phits_path=phits_path)
-        mesh = TetMesh.load(f["node"], f["ele"], cache=cache, verbose=verbose)
-        organs = build_organ_table(f["cell"], f["material"])
-        return cls(mesh, organs, sex=sex.upper(), files=f)
-
-    # --------------------------------------------------------- organ info
-    def __repr__(self):
-        b = self.mesh.bounds
-        return (f"<MRCPPhantom {self.sex}: {self.mesh.n_tets:,} tetrahedra, "
-                f"{self.mesh.n_nodes:,} nodes, {len(self.organs)} organs/tissues, "
-                f"bbox x[{b[0,0]:.1f},{b[1,0]:.1f}] y[{b[0,1]:.1f},{b[1,1]:.1f}] "
-                f"z[{b[0,2]:.1f},{b[1,2]:.1f}] cm>")
+    @property
+    def label(self) -> str:
+        return f"{'MRCP' if self.kind == 'mrcp' else 'ICRP110'}-{self.sex}"
 
     @property
     def height(self) -> float:
-        """Phantom height in cm."""
-        b = self.mesh.bounds
+        """Phantom bounding-box height in cm."""
+        b = self.bounds
         return float(b[1, 2] - b[0, 2])
 
+    # --------------------------------------------------------- organ info
     def organ_table(self):
         """Organ list as a pandas DataFrame (id, name, group, density, volume, mass)."""
         import pandas as pd
@@ -69,7 +47,7 @@ class MRCPPhantom:
         return pd.DataFrame(rows).set_index("id").sort_index()
 
     def find(self, pattern: str) -> list[int]:
-        """Organ IDs whose name contains ``pattern`` (case-insensitive, regex)."""
+        """Organ IDs whose name matches ``pattern`` (case-insensitive regex search)."""
         import re
 
         r = re.compile(pattern, re.I)
@@ -82,18 +60,6 @@ class MRCPPhantom:
         if bad:
             raise ValueError(f"Unknown group(s) {bad}; choose from {TISSUE_GROUPS}")
         return [u for u, o in self.organs.items() if o.group in groups]
-
-    def mask(self, include=None, exclude=None, include_groups=None, exclude_groups=None):
-        """Boolean mask over tetrahedra selected by organ IDs and/or tissue groups."""
-        tags = self.mesh.tags
-        m = np.ones(len(tags), bool)
-        inc = list(include or []) + (self.ids_in_groups(include_groups) if include_groups else [])
-        exc = list(exclude or []) + (self.ids_in_groups(exclude_groups) if exclude_groups else [])
-        if inc:
-            m &= np.isin(tags, inc)
-        if exc:
-            m &= ~np.isin(tags, exc)
-        return m
 
     # ------------------------------------------------------------- colours
     def colors_for(self, tags: np.ndarray, color_by: str = "group",
@@ -108,13 +74,14 @@ class MRCPPhantom:
 
         uniq, inv = np.unique(tags, return_inverse=True)
         if color_by == "group":
-            lut = np.array([to_rgba(self.organs[u].color) for u in uniq.tolist()])
+            lut = np.array([to_rgba(self.organs[u].color) if u in self.organs
+                            else to_rgba("#bbbbbb") for u in uniq.tolist()])
         elif color_by == "organ":
             base = mpl.colormaps["tab20"].colors + mpl.colormaps["tab20b"].colors \
                 + mpl.colormaps["tab20c"].colors
-            all_ids = sorted(self.organs)
-            pos = {u: i for i, u in enumerate(all_ids)}
-            lut = np.array([to_rgba(base[(pos[u] * 7) % len(base)]) for u in uniq.tolist()])
+            pos = {u: i for i, u in enumerate(sorted(self.organs))}
+            lut = np.array([to_rgba(base[(pos.get(u, 0) * 7) % len(base)])
+                            for u in uniq.tolist()])
         elif color_by == "value":
             if values is None:
                 raise ValueError("color_by='value' needs values={organ_id: value}")
@@ -150,7 +117,81 @@ class MRCPPhantom:
         return plot_organ_3d(self, organs, ax=ax, **kw)
 
 
+class MRCPPhantom(PhantomBase):
+    """An MRCP adult male (``"AM"``) or female (``"AF"``) phantom.
+
+    Examples
+    --------
+    >>> import phitskit as pk
+    >>> am = pk.load_mrcp("AM")                    # uses %PHITSPATH%
+    >>> am = pk.load_mrcp("AM", phits_path="C:/phits")
+    >>> am.plot_slice("z", 20)
+    """
+
+    kind = "mrcp"
+
+    def __init__(self, mesh: TetMesh, organs: dict[int, Organ], sex: str = "AM",
+                 files: dict[str, Path] | None = None):
+        self.mesh = mesh
+        self.organs = organs
+        self.sex = sex
+        self.files = files or {}
+        for u in np.unique(mesh.tags).tolist():  # tags without a .cell entry
+            if u not in self.organs:
+                self.organs[u] = Organ(id=u, name=f"Organ_{u}")
+
+    @classmethod
+    def load(cls, sex: str = "AM", phits_path: str | os.PathLike | None = None,
+             phantom_dir: str | os.PathLike | None = None, cache=True, verbose=True):
+        f = mrcp_files(sex, phantom_dir=phantom_dir, phits_path=phits_path)
+        mesh = TetMesh.load(f["node"], f["ele"], cache=cache, verbose=verbose)
+        organs = build_organ_table(f["cell"], f["material"])
+        return cls(mesh, organs, sex=sex.upper(), files=f)
+
+    def __repr__(self):
+        b = self.mesh.bounds
+        return (f"<MRCPPhantom {self.sex}: {self.mesh.n_tets:,} tetrahedra, "
+                f"{self.mesh.n_nodes:,} nodes, {len(self.organs)} organs/tissues, "
+                f"bbox x[{b[0,0]:.1f},{b[1,0]:.1f}] y[{b[0,1]:.1f},{b[1,1]:.1f}] "
+                f"z[{b[0,2]:.1f},{b[1,2]:.1f}] cm>")
+
+    @property
+    def bounds(self) -> np.ndarray:
+        return self.mesh.bounds
+
+    def tag_volumes(self) -> dict[int, float]:
+        return self.mesh.tag_volumes()
+
+    def mask(self, include=None, exclude=None, include_groups=None, exclude_groups=None):
+        """Boolean mask over tetrahedra selected by organ IDs and/or tissue groups."""
+        tags = self.mesh.tags
+        m = np.ones(len(tags), bool)
+        inc = list(include or []) + (self.ids_in_groups(include_groups) if include_groups else [])
+        exc = list(exclude or []) + (self.ids_in_groups(exclude_groups) if exclude_groups else [])
+        if inc:
+            m &= np.isin(tags, inc)
+        if exc:
+            m &= ~np.isin(tags, exc)
+        return m
+
+
 def load_mrcp(sex: str = "AM", phits_path=None, phantom_dir=None, cache=True, verbose=True):
-    """Load an ICRP MRCP phantom shipped with PHITS. See :class:`MRCPPhantom`."""
+    """Load an ICRP 145 MRCP phantom shipped with PHITS. See :class:`MRCPPhantom`."""
     return MRCPPhantom.load(sex, phits_path=phits_path, phantom_dir=phantom_dir,
                             cache=cache, verbose=verbose)
+
+
+def load_phantom(kind: str = "mrcp", sex: str = "AM", phits_path=None, **kw):
+    """Load either ICRP phantom shipped with PHITS.
+
+    ``kind="mrcp"`` -> ICRP 145 mesh-type phantom (:class:`MRCPPhantom`);
+    ``kind="voxel"`` -> ICRP 110 voxel phantom (:class:`~phitskit.voxel.VoxelPhantom`).
+    """
+    kind = kind.lower()
+    if kind in ("mrcp", "mesh", "tetra", "icrp145"):
+        return load_mrcp(sex, phits_path=phits_path, **kw)
+    if kind in ("voxel", "icrp110"):
+        from .voxel import load_voxel
+
+        return load_voxel(sex, phits_path=phits_path, **kw)
+    raise ValueError("kind must be 'mrcp' or 'voxel'")

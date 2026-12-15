@@ -1,9 +1,18 @@
 # phitskit
 
 **A Python toolkit coupled with [PHITS](https://phits.jaea.go.jp/).**
-The first module loads the **ICRP Publication 145 mesh-type reference computational phantoms
-(MRCP)** straight from your PHITS installation and visualises them with matplotlib: exact planar
-cuts, shaded 3D-like views, organ surfaces, and PHITS organ-dose tallies mapped onto the anatomy.
+The first module loads **both ICRP adult reference phantoms that ship with PHITS** straight from your
+PHITS installation and visualises them with matplotlib: exact planar cuts, shaded 3D-like views, organ
+surfaces, and PHITS organ-dose tallies mapped onto the anatomy.
+
+| | ICRP Publication 145 **mesh (MRCP)** | ICRP Publication 110 **voxel** |
+|---|---|---|
+| PHITS folder | `sample/icrp/mrcp` | `sample/icrp/voxel` |
+| Geometry | tetrahedral mesh (`LAT=3`, `tfile=`) | repeated lattice (`lat=1`) |
+| Load | `pk.load_mrcp("AM")` | `pk.load_voxel("AM")` |
+| PHITS input | `pk.write_mrcp_input(...)` | `pk.write_voxel_input(...)` |
+
+Both return phantoms with the **same plotting API**. `pk.load_phantom("mrcp" | "voxel", sex)` chooses between them.
 
 ![MRCP-AM and MRCP-AF front views](docs/images/front_views_AM_AF.png)
 
@@ -11,12 +20,12 @@ cuts, shaded 3D-like views, organ surfaces, and PHITS organ-dose tallies mapped 
 
 | | |
 |---|---|
-| **Readers** | TetGen `.node`/`.ele` (PHITS `LAT=3` tetrahedral geometry), MRCP `.cell` and `.material`; binary cache after the first read (≈ 1 s reloads) |
-| **Organ table** | 187 organs/tissues with names, densities, volumes, masses and anatomical tissue groups |
+| **Readers** | MRCP: TetGen `.node`/`.ele`, `.cell`, `.material`. Voxel: PHITS lattice input (`lat=1`, `fill=`, unit-voxel surfaces) and lattice file. Binary cache after the first read (≈ 1 s reloads) |
+| **Organ table** | MRCP: 187 organs/tissues; voxel: 141 ICRP 110 organ IDs. Names, densities, volumes, masses and anatomical tissue groups |
 | **Planar cuts** | exact plane–tetrahedron intersection (`plot_slice`, `plot_orthogonal`), coloured by tissue group, by organ, or by any per-organ value |
 | **3D-like views** | pure-numpy z-buffer renderer of the selection's boundary triangles with surface-normal shading (`plot_projection`, front/back/left/right); a full-body view takes about 4 s |
 | **Organ surfaces** | `plot_organ_3d` for single organs or groups (`Poly3DCollection`) |
-| **PHITS coupling** | `write_mrcp_input` (gshow / 3dshow / dose inputs with absolute phantom paths), `run_phits`, `read_tdeposit_reg` → dose maps |
+| **PHITS coupling** | `write_mrcp_input` / `write_voxel_input` (gshow / 3dshow / dose inputs; the voxel input pulls the organ cells, materials and `[Volume]` from your `male.inp` with `infl:{file}[n1-n2]`), `run_phits`, `read_tdeposit_reg` → dose maps |
 
 ## Installation
 
@@ -47,6 +56,18 @@ am.plot_organ_3d(["^Liver", "Kidney", "Spleen"])
 
 ![Orthogonal cuts](docs/images/orthogonal_cuts_AM.png)
 
+### Voxel phantom (ICRP 110)
+
+```python
+vam = pk.load_voxel("AM")                      # <PHITSPATH>/sample/icrp/voxel/male*.inp
+print(vam)         # <VoxelPhantom AM (ICRP 110): 254x127x222 voxels of 0.2137x0.2137x0.8000 cm ...>
+vam.plot_orthogonal(point=(0, 0, 30))
+vam.plot_projection("front", exclude_groups=["Skin", "Muscle", "Adipose / RST", "Breast"])
+inp = pk.write_voxel_input("runs/ICRP110-AM_dose.inp", "AM", mode="dose", ivoxel=2)
+```
+
+![Voxel vs MRCP](docs/images/voxel_vs_mrcp_AM.png)
+
 ### Coupling with PHITS
 
 ```python
@@ -59,11 +80,14 @@ am.plot_slice("y", 0, color_by="value", values=dose, log=True,
 
 ![Skeleton and organs](docs/images/skeleton_and_organs.png)
 
-## Notebook
+## Notebooks
 
-[`notebooks/01_MRCP_phantom_visualisation.ipynb`](notebooks/01_MRCP_phantom_visualisation.ipynb)
-walks through loading, organ statistics (AM 73.0 kg, AF 60.0 kg), cuts, 3D views, organ surfaces,
-and mapping the dose tally from the PHITS MRCP sample.
+- [`01_MRCP_phantom_visualisation.ipynb`](notebooks/01_MRCP_phantom_visualisation.ipynb): MRCP
+  loading, organ statistics (AM 73.0 kg, AF 60.0 kg), cuts, 3D views, organ surfaces, and mapping the
+  dose tally from the PHITS MRCP sample.
+- [`02_ICRP110_voxel_vs_MRCP.ipynb`](notebooks/02_ICRP110_voxel_vs_MRCP.ipynb): ICRP 110 voxel
+  phantoms (volumes checked against PHITS `[Volume]`; AM 73.15 kg, AF 60.03 kg), the same views,
+  a side-by-side voxel vs. MRCP comparison, and the voxel PHITS input.
 
 ## Coordinates and conventions
 
@@ -74,11 +98,14 @@ which is also the PHITS cell and material number. Region tallies therefore map d
 
 ## Data and citation
 
-The MRCP data are distributed with PHITS with ICRP approval and **may not be redistributed**.
+Both phantom sets are distributed with PHITS with ICRP approval and **may not be redistributed**.
 This repository contains **no phantom data**: phitskit reads the files from
-`<PHITSPATH>/sample/icrp/mrcp/phantoms` on your own computer. When you publish results that use
-the phantoms, cite:
+`<PHITSPATH>/sample/icrp/mrcp/phantoms` and `<PHITSPATH>/sample/icrp/voxel` on your own computer.
+The ICRP 110 organ names in `phitskit.voxel.ICRP110_ORGANS` are the published organ-ID list only.
+When you publish results that use the phantoms, cite:
 
+> ICRP, 2009. Adult Reference Computational Phantoms. ICRP Publication 110. Ann. ICRP 39(2).
+>
 > ICRP, 2020. Adult Mesh-type Reference Computational Phantoms. ICRP Publication 145. Ann. ICRP 49(3).
 
 and the PHITS reference paper for your PHITS version.
@@ -88,7 +115,7 @@ and the PHITS reference paper for your PHITS version.
 ```bash
 pip install -e ".[test]" && pytest
 ```
-The tests use a small synthetic tetrahedral mesh, so they run without the ICRP data.
+The tests use a small synthetic tetrahedral mesh and voxel lattice, so they run without the ICRP data.
 
 ## Roadmap
 - xyz-mesh tally readers (`[t-deposit]`, `[t-track]`) overlaid on the cuts

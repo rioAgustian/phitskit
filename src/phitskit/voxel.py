@@ -1,0 +1,345 @@
+"""ICRP Publication 110 adult reference *voxel* phantoms as distributed with PHITS
+(``<PHITS>/sample/icrp/voxel``: ``male.inp`` + ``male-lattice.inp``, ``female.inp`` +
+``female-lattice.inp``).
+
+The phantom is a PHITS repeated lattice (``lat=1``) of one unit voxel; every lattice
+element holds a universe number equal to the ICRP 110 organ ID (1-141). The universe
+used for the space around the body (555 in the PHITS files) is treated as outside.
+"""
+from __future__ import annotations
+
+import ast
+import hashlib
+import operator
+import os
+import re
+from pathlib import Path
+
+import numpy as np
+
+from .organs import Organ
+from .phantom import PhantomBase
+from .paths import cache_dir, find_phits_path
+
+__all__ = ["ICRP110_ORGANS", "voxel_files", "read_voxel_input", "read_lattice",
+           "VoxelPhantom", "load_voxel"]
+
+# ICRP Publication 110, Annex A: organ identification numbers of the adult phantoms.
+ICRP110_ORGANS = {
+    1: "Adrenal_left", 2: "Adrenal_right", 3: "ET1_basal_cells", 4: "ET2_basal_cells",
+    5: "Oral_mucosa_tongue", 6: "Oral_mucosa_lips_and_cheeks", 7: "Trachea",
+    8: "Bronchi", 9: "Blood_vessels_head", 10: "Blood_vessels_trunk",
+    11: "Blood_vessels_arms", 12: "Blood_vessels_legs",
+    13: "Humeri_upper_cortical", 14: "Humeri_upper_spongiosa",
+    15: "Humeri_upper_medullary_cavity", 16: "Humeri_lower_cortical",
+    17: "Humeri_lower_spongiosa", 18: "Humeri_lower_medullary_cavity",
+    19: "Ulnae_and_radii_cortical", 20: "Ulnae_and_radii_spongiosa",
+    21: "Ulnae_and_radii_medullary_cavity", 22: "Wrists_and_hand_bones_cortical",
+    23: "Wrists_and_hand_bones_spongiosa", 24: "Clavicles_cortical",
+    25: "Clavicles_spongiosa", 26: "Cranium_cortical", 27: "Cranium_spongiosa",
+    28: "Femora_upper_cortical", 29: "Femora_upper_spongiosa",
+    30: "Femora_upper_medullary_cavity", 31: "Femora_lower_cortical",
+    32: "Femora_lower_spongiosa", 33: "Femora_lower_medullary_cavity",
+    34: "Tibiae_fibulae_patellae_cortical", 35: "Tibiae_fibulae_patellae_spongiosa",
+    36: "Tibiae_fibulae_patellae_medullary_cavity", 37: "Ankles_and_foot_bones_cortical",
+    38: "Ankles_and_foot_bones_spongiosa", 39: "Mandible_cortical",
+    40: "Mandible_spongiosa", 41: "Pelvis_cortical", 42: "Pelvis_spongiosa",
+    43: "Ribs_cortical", 44: "Ribs_spongiosa", 45: "Scapulae_cortical",
+    46: "Scapulae_spongiosa", 47: "Cervical_spine_cortical",
+    48: "Cervical_spine_spongiosa", 49: "Thoracic_spine_cortical",
+    50: "Thoracic_spine_spongiosa", 51: "Lumbar_spine_cortical",
+    52: "Lumbar_spine_spongiosa", 53: "Sacrum_cortical", 54: "Sacrum_spongiosa",
+    55: "Sternum_cortical", 56: "Sternum_spongiosa", 57: "Cartilage_head",
+    58: "Cartilage_trunk", 59: "Cartilage_arms", 60: "Cartilage_legs", 61: "Brain",
+    62: "Breast_left_adipose", 63: "Breast_left_glandular", 64: "Breast_right_adipose",
+    65: "Breast_right_glandular", 66: "Eye_lens_left", 67: "Eye_bulb_left",
+    68: "Eye_lens_right", 69: "Eye_bulb_right", 70: "Gall_bladder_wall",
+    71: "Gall_bladder_contents", 72: "Stomach_wall", 73: "Stomach_contents",
+    74: "Small_intestine_wall", 75: "Small_intestine_contents",
+    76: "Ascending_colon_wall", 77: "Ascending_colon_contents",
+    78: "Transverse_colon_wall_right", 79: "Transverse_colon_contents_right",
+    80: "Transverse_colon_wall_left", 81: "Transverse_colon_contents_left",
+    82: "Descending_colon_wall", 83: "Descending_colon_contents",
+    84: "Sigmoid_colon_wall", 85: "Sigmoid_colon_contents", 86: "Rectum_wall",
+    87: "Heart_wall", 88: "Blood_in_heart_chamber", 89: "Kidney_left_cortex",
+    90: "Kidney_left_medulla", 91: "Kidney_left_pelvis", 92: "Kidney_right_cortex",
+    93: "Kidney_right_medulla", 94: "Kidney_right_pelvis", 95: "Liver",
+    96: "Lung_left_blood", 97: "Lung_left_tissue", 98: "Lung_right_blood",
+    99: "Lung_right_tissue", 100: "Lymphatic_nodes_ET", 101: "Lymphatic_nodes_thoracic",
+    102: "Lymphatic_nodes_head", 103: "Lymphatic_nodes_trunk", 104: "Lymphatic_nodes_arms",
+    105: "Lymphatic_nodes_legs", 106: "Muscle_head", 107: "Muscle_trunk",
+    108: "Muscle_arms", 109: "Muscle_legs", 110: "Oesophagus", 111: "Ovary_left",
+    112: "Ovary_right", 113: "Pancreas", 114: "Pituitary_gland", 115: "Prostate",
+    116: "RST_head", 117: "RST_trunk", 118: "RST_arms", 119: "RST_legs",
+    120: "Salivary_glands_parotid", 121: "Salivary_glands_submaxillary_and_sublingual",
+    122: "Skin_head", 123: "Skin_trunk", 124: "Skin_arms", 125: "Skin_legs",
+    126: "Spinal_cord", 127: "Spleen", 128: "Teeth", 129: "Testis_left",
+    130: "Testis_right", 131: "Thymus", 132: "Thyroid", 133: "Tongue", 134: "Tonsils",
+    135: "Ureter_left", 136: "Ureter_right", 137: "Urinary_bladder_wall",
+    138: "Urinary_bladder_contents", 139: "Uterus", 140: "Air_inside_body",
+    141: "Skin_at_top_and_bottom",
+}
+
+_SEX = {"AM": "male", "AF": "female"}
+
+_OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
+        ast.Div: operator.truediv, ast.USub: operator.neg, ast.UAdd: operator.pos}
+
+
+def _num(expr: str) -> float:
+    """Evaluate a simple PHITS arithmetic expression such as ``-27.1399+0.001``."""
+    def ev(n):
+        if isinstance(n, ast.Constant):
+            return float(n.value)
+        if isinstance(n, ast.BinOp):
+            return _OPS[type(n.op)](ev(n.left), ev(n.right))
+        if isinstance(n, ast.UnaryOp):
+            return _OPS[type(n.op)](ev(n.operand))
+        raise ValueError(expr)
+    return ev(ast.parse(expr.replace("**", "^").replace("^", "**"), mode="eval").body)
+
+
+def voxel_files(sex: str = "AM", voxel_dir=None, phits_path=None) -> dict[str, Path]:
+    """Paths of the PHITS input and lattice file of an ICRP 110 voxel phantom."""
+    sex = sex.upper()
+    if sex not in _SEX:
+        raise ValueError("sex must be 'AM' or 'AF'")
+    d = Path(voxel_dir).expanduser() if voxel_dir else \
+        find_phits_path(phits_path) / "sample" / "icrp" / "voxel"
+    f = {"inp": d / f"{_SEX[sex]}.inp", "lattice": d / f"{_SEX[sex]}-lattice.inp"}
+    missing = [str(p) for p in f.values() if not p.exists()]
+    if missing:
+        raise FileNotFoundError("Missing voxel phantom files:\n  " + "\n  ".join(missing))
+    return f
+
+
+def _sections(lines):
+    """``{section_name_lower: (first_line_index, end_index_exclusive)}`` of a PHITS input."""
+    heads = [(i, re.match(r"^\s*\[\s*([^\]]+?)\s*\]", l).group(1).lower())
+             for i, l in enumerate(lines) if re.match(r"^\s*\[\s*[^\]]+\]", l)]
+    out = {}
+    for k, (i, name) in enumerate(heads):
+        end = heads[k + 1][0] if k + 1 < len(heads) else len(lines)
+        out.setdefault(name, (i, end))
+    return out
+
+
+def read_voxel_input(path) -> dict:
+    """Parse the geometry of a PHITS voxel-phantom input (``male.inp`` / ``female.inp``).
+
+    Returns a dict with ``shape`` (nx, ny, nz), ``spacing`` (dx, dy, dz) cm, ``origin``
+    (lower corner, cm), ``cells`` ``{universe: {"cell", "mat", "density"}}``,
+    ``outside`` (universe numbers of void cells), ``mat_names`` ``{mat: name}``,
+    ``lattice_file`` and ``lines`` (1-based line ranges of the [Material],
+    [Mat Name Color], organ-cell and [Volume] blocks, for ``infl:`` re-use).
+    """
+    path = Path(path)
+    lines = path.read_text(errors="replace").splitlines()
+    sec = _sections(lines)
+
+    # ---- surfaces: plane positions
+    surf = {}
+    s0, s1 = sec["surface"]
+    for l in lines[s0 + 1:s1]:
+        t = l.split("$", 1)[0].split("#", 1)[0].split()
+        if len(t) >= 3 and t[0].isdigit() and t[1].lower() in ("px", "py", "pz"):
+            surf[int(t[0])] = (t[1].lower(), _num(t[2]))
+
+    # ---- cells
+    c0, c1 = sec["cell"]
+    cells, outside = {}, []
+    lat = None
+    organ_first = organ_last = None
+    for i in range(c0 + 1, c1):
+        raw = lines[i]
+        s = raw.split("$", 1)[0]
+        if re.match(r"^\s*c\s", s, re.I) or not s.strip():
+            continue
+        m = re.match(r"^\s*(\d+)\s+(\d+)\s+(-?[0-9.Ee+-]+)?.*?\bu\s*=\s*(\d+)", s, re.I)
+        if m and "lat" not in s.lower():
+            u, mat = int(m.group(4)), int(m.group(2))
+            if mat == 0:
+                outside.append(u)
+            else:
+                cells[u] = {"cell": int(m.group(1)), "mat": mat,
+                            "density": abs(float(m.group(3)))}
+            organ_first = organ_first or i + 1
+            organ_last = i + 1
+            continue
+        if re.search(r"\blat\s*=\s*1", s, re.I):
+            geom = re.split(r"\b[a-z]+\s*=", s, maxsplit=1, flags=re.I)[0]
+            toks = geom.split()
+            planes = [abs(int(t)) for t in toks[2:] if re.fullmatch(r"-?\d+", t)]
+            fill = None
+            for j in range(i, min(i + 4, c1)):
+                f = re.search(r"fill\s*=\s*(-?\d+)\s*:\s*(-?\d+)\s+(-?\d+)\s*:\s*(-?\d+)\s+"
+                              r"(-?\d+)\s*:\s*(-?\d+)", lines[j], re.I)
+                if f:
+                    fill = [int(v) for v in f.groups()]
+                    break
+            infl = None
+            for j in range(i, min(i + 5, c1)):
+                g = re.search(r"infl:\s*\{\s*([^}]+?)\s*\}", lines[j], re.I)
+                if g:
+                    infl = g.group(1)
+                    break
+            lat = {"planes": planes, "fill": fill, "infl": infl, "line": i + 1}
+    if lat is None or lat["fill"] is None:
+        raise ValueError(f"{path}: no lat=1 cell with fill=a:b c:d e:f found")
+
+    bounds = {"px": [], "py": [], "pz": []}
+    for p in lat["planes"]:
+        kind, val = surf[p]
+        bounds[kind].append(val)
+    lo = np.array([min(bounds[k]) for k in ("px", "py", "pz")])
+    hi = np.array([max(bounds[k]) for k in ("px", "py", "pz")])
+    f = lat["fill"]
+    shape = (f[1] - f[0] + 1, f[3] - f[2] + 1, f[5] - f[4] + 1)
+    spacing = hi - lo
+    origin = lo - np.array([f[0], f[2], f[4]]) * spacing  # lattice index 0 sits at lo
+
+    # ---- [Mat Name Color]
+    mat_names = {}
+    if "mat name color" in sec:
+        a, b = sec["mat name color"]
+        for l in lines[a + 1:b]:
+            t = l.split("$", 1)[0].split()
+            if len(t) >= 2 and t[0].lower() != "mat":
+                r = re.fullmatch(r"\{?\s*(\d+)\s*-?\s*(\d+)?\s*\}?", t[0])
+                if r:
+                    lo_m = int(r.group(1))
+                    hi_m = int(r.group(2)) if r.group(2) else lo_m
+                    for mm in range(lo_m, hi_m + 1):
+                        mat_names[mm] = t[1]
+
+    rng = lambda name: (sec[name][0] + 2, sec[name][1]) if name in sec else None
+    return {
+        "shape": shape, "spacing": spacing, "origin": origin, "cells": cells,
+        "outside": outside, "mat_names": mat_names, "lattice_file": lat["infl"],
+        "lines": {"material": rng("material"), "mat name color": rng("mat name color"),
+                  "organ cells": (organ_first, organ_last), "volume": rng("volume")},
+    }
+
+
+def read_lattice(path, shape) -> np.ndarray:
+    """Read lattice universe numbers into an (nx, ny, nz) uint16 array.
+
+    PHITS fills a lattice with x varying fastest, then y, then z. Repeat notation
+    (``n R``) is not used by the ICRP files and is not supported.
+    """
+    try:
+        import pandas as pd
+
+        a = pd.read_csv(path, sep=r"\s+", header=None, engine="c", dtype=np.float32,
+                        names=range(64)).to_numpy().ravel()
+        a = a[~np.isnan(a)].astype(np.int64)
+    except ImportError:  # pragma: no cover
+        a = np.array(Path(path).read_text().split(), np.int64)
+    n = int(np.prod(shape))
+    if a.size != n:
+        raise ValueError(f"{path}: expected {n} lattice values {tuple(shape)}, found {a.size}")
+    return a.reshape(shape[2], shape[1], shape[0]).transpose(2, 1, 0).astype(np.uint16).copy()
+
+
+class VoxelPhantom(PhantomBase):
+    """An ICRP 110 adult voxel phantom (``"AM"`` or ``"AF"``).
+
+    ``labels[i, j, k]`` is the organ ID of the voxel whose lower corner is
+    ``origin + (i, j, k) * spacing`` (cm). Outside voxels are 0.
+    """
+
+    kind = "voxel"
+
+    def __init__(self, labels, spacing, origin, organs, sex="AM", files=None, geometry=None):
+        self.labels = labels
+        self.spacing = np.asarray(spacing, float)
+        self.origin = np.asarray(origin, float)
+        self.organs = organs
+        self.sex = sex
+        self.files = files or {}
+        self.geometry = geometry or {}
+
+    @classmethod
+    def load(cls, sex="AM", phits_path=None, voxel_dir=None, cache=True, verbose=True):
+        f = voxel_files(sex, voxel_dir=voxel_dir, phits_path=phits_path)
+        geo = read_voxel_input(f["inp"])
+        labels = None
+        cfile = None
+        if cache:
+            st = f["lattice"].stat()
+            key = hashlib.md5(f"{f['lattice'].resolve()}|{st.st_size}|{st.st_mtime_ns}"
+                              .encode()).hexdigest()[:12]
+            folder = Path(cache) if isinstance(cache, (str, os.PathLike)) else cache_dir()
+            folder.mkdir(parents=True, exist_ok=True)
+            cfile = folder / f"ICRP110-{sex.upper()}_{key}.npz"
+            if cfile.exists():
+                if verbose:
+                    print(f"[phitskit] loading cached voxels {cfile}")
+                labels = np.load(cfile)["labels"]
+        if labels is None:
+            if verbose:
+                print(f"[phitskit] reading {f['lattice'].name} (first time only) ...")
+            labels = read_lattice(f["lattice"], geo["shape"])
+            for u in geo["outside"]:
+                labels[labels == u] = 0
+            if cfile is not None:
+                np.savez_compressed(cfile, labels=labels)
+        dv = float(np.prod(geo["spacing"]))
+        counts = np.bincount(labels.ravel(), minlength=max(ICRP110_ORGANS) + 1)
+        organs = {}
+        for u, c in sorted(geo["cells"].items()):
+            organs[u] = Organ(id=u, name=ICRP110_ORGANS.get(u, f"Organ_{u}"),
+                              density=c["density"], volume=float(counts[u]) * dv
+                              if u < len(counts) else 0.0)
+        return cls(labels, geo["spacing"], geo["origin"], organs, sex=sex.upper(),
+                   files=f, geometry=geo)
+
+    # ------------------------------------------------------------ geometry
+    def __repr__(self):
+        b = self.bounds
+        nx, ny, nz = self.labels.shape
+        return (f"<VoxelPhantom {self.sex} (ICRP 110): {nx}x{ny}x{nz} voxels of "
+                f"{self.spacing[0]:.4f}x{self.spacing[1]:.4f}x{self.spacing[2]:.4f} cm, "
+                f"{len(self.organs)} organs/tissues, bbox x[{b[0,0]:.1f},{b[1,0]:.1f}] "
+                f"y[{b[0,1]:.1f},{b[1,1]:.1f}] z[{b[0,2]:.1f},{b[1,2]:.1f}] cm>")
+
+    @property
+    def bounds(self) -> np.ndarray:
+        return np.vstack([self.origin, self.origin + self.spacing * self.labels.shape])
+
+    @property
+    def voxel_volume(self) -> float:
+        return float(np.prod(self.spacing))
+
+    def tag_volumes(self) -> dict[int, float]:
+        c = np.bincount(self.labels.ravel())
+        return {u: float(c[u]) * self.voxel_volume for u in np.nonzero(c)[0].tolist() if u}
+
+    def centers(self, axis: str) -> np.ndarray:
+        a = "xyz".index(axis)
+        return self.origin[a] + (np.arange(self.labels.shape[a]) + 0.5) * self.spacing[a]
+
+    def index_of(self, axis: str, value: float) -> int:
+        a = "xyz".index(axis)
+        i = int(np.floor((value - self.origin[a]) / self.spacing[a]))
+        return int(np.clip(i, 0, self.labels.shape[a] - 1))
+
+    def mask_volume(self, include=None, exclude=None, include_groups=None, exclude_groups=None):
+        """Boolean (nx, ny, nz) array of selected voxels (outside always excluded)."""
+        sel = np.zeros(max(max(self.organs), int(self.labels.max())) + 1, bool)
+        ids = list(include or []) + (self.ids_in_groups(include_groups) if include_groups else [])
+        if ids:
+            sel[ids] = True
+        else:
+            sel[list(self.organs)] = True
+        exc = list(exclude or []) + (self.ids_in_groups(exclude_groups) if exclude_groups else [])
+        if exc:
+            sel[exc] = False
+        sel[0] = False
+        return sel[self.labels]
+
+
+def load_voxel(sex="AM", phits_path=None, voxel_dir=None, cache=True, verbose=True):
+    """Load an ICRP 110 voxel phantom shipped with PHITS. See :class:`VoxelPhantom`."""
+    return VoxelPhantom.load(sex, phits_path=phits_path, voxel_dir=voxel_dir,
+                             cache=cache, verbose=verbose)

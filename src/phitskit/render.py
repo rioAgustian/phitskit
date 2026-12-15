@@ -140,3 +140,85 @@ def shade(rgba: np.ndarray, normal: np.ndarray, mask: np.ndarray,
     out[..., :3] = np.clip(out[..., :3] * f[..., None] + specular * spec[..., None], 0, 1)
     out[~mask] = rgba[~mask]
     return out
+
+
+# --------------------------------------------------------------------------- voxels
+def voxel_project(labels: np.ndarray, spacing, origin, view: str = "front",
+                  smooth_cm: float = 0.45):
+    """First-hit projection of a labelled voxel grid along a grid axis.
+
+    ``labels`` is (nx, ny, nz) with 0 for empty/unselected voxels. Returns the same
+    ``(label, depth, normal, extent)`` tuple as :func:`project`, so both phantom types
+    share the shading and display code. Normals come from the smoothed depth map,
+    which hides the voxel staircase.
+    """
+    from scipy.ndimage import gaussian_filter
+
+    if view not in VIEWS:
+        raise ValueError(f"view must be one of {list(VIEWS)}")
+    ua, usgn, va, da, dsgn = VIEWS[view]
+    sp = np.asarray(spacing, float)
+    org = np.asarray(origin, float)
+    sel = labels > 0
+    n_d = labels.shape[da]
+    if dsgn > 0:            # viewer on the low-coordinate side
+        first = np.argmax(sel, axis=da)
+    else:                   # viewer on the high-coordinate side
+        first = n_d - 1 - np.argmax(np.flip(sel, axis=da), axis=da)
+    hit = sel.any(axis=da)
+    lab = np.take_along_axis(labels, np.expand_dims(first, da), axis=da).squeeze(da)
+    lab = np.where(hit, lab.astype(np.int64), -1)
+    # depth: distance along the viewing direction (grows away from the viewer)
+    coord = org[da] + (first + (0.0 if dsgn > 0 else 1.0)) * sp[da]
+    depth = np.where(hit, coord * dsgn, np.nan)
+
+    # remaining 2D axes are (ua, va) in increasing axis-index order
+    rem = [a for a in range(3) if a != da]
+    lab2, dep2 = lab, depth
+    if rem.index(ua) == 1:  # make array order (u, v)
+        lab2, dep2 = lab2.T, dep2.T
+    # -> image rows = v from top, columns = u from left
+    lab2, dep2 = np.flipud(lab2.T), np.flipud(dep2.T)
+    if usgn < 0:
+        lab2, dep2 = np.fliplr(lab2), np.fliplr(dep2)
+    du, dv = sp[ua], sp[va]
+
+    filled = lab2 >= 0
+    d = np.where(filled, dep2, np.nanmax(dep2) if filled.any() else 0.0)
+    d = gaussian_filter(d, sigma=(smooth_cm / dv, smooth_cm / du))
+    g_row, g_col = np.gradient(d, dv, du)
+    n = np.dstack([g_col, -g_row, np.ones_like(d)])          # (dD/du, dD/dv, 1)
+    n /= np.linalg.norm(n, axis=2, keepdims=True)
+
+    lo_u, hi_u = org[ua], org[ua] + labels.shape[ua] * sp[ua]
+    if usgn < 0:
+        lo_u, hi_u = -hi_u, -lo_u
+    extent = (lo_u, hi_u, org[va], org[va] + labels.shape[va] * sp[va])
+    return lab2, np.where(filled, dep2, np.nan), n.astype(np.float32), extent
+
+
+def voxel_surface(mask: np.ndarray, spacing, origin):
+    """Exposed voxel faces of a boolean (nx, ny, nz) mask -> quads (F, 4, 3) in cm."""
+    sp = np.asarray(spacing, float)
+    org = np.asarray(origin, float)
+    m = np.pad(mask, 1)
+    quads = []
+    # unit-square corners of a face normal to each axis, at the voxel's + side
+    corner = {0: [(0, 0), (1, 0), (1, 1), (0, 1)]}
+    for ax in range(3):
+        o1, o2 = [a for a in range(3) if a != ax]
+        diff = np.diff(m.astype(np.int8), axis=ax)        # +1: entering, -1: leaving
+        for sign in (1, -1):
+            idx = np.argwhere(diff == sign).astype(float)  # in padded coords
+            if not len(idx):
+                continue
+            # face plane position (padded index i means boundary at i+1-1 = i in grid units)
+            base = idx.copy()
+            base[:, ax] += 1
+            base -= 1                                      # remove padding
+            q = np.repeat(base[:, None, :], 4, axis=1)
+            for k, (a, b) in enumerate(corner[0]):
+                q[:, k, o1] += a
+                q[:, k, o2] += b
+            quads.append(org + q * sp)
+    return np.concatenate(quads) if quads else np.zeros((0, 4, 3))

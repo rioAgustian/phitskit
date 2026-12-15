@@ -18,6 +18,42 @@ _AXNAME = {"x": "x (cm)  [+ = phantom left]", "y": "y (cm)  [+ = posterior]",
 _PLANE = {"x": "Sagittal", "y": "Coronal", "z": "Transverse"}
 
 
+def _label(ph):
+    return getattr(ph, "label", f"MRCP-{ph.sex}")
+
+
+def _voxel_slice(ph, ax, axis, value, color_by, values, cmap, norm,
+                 include, exclude, include_groups, exclude_groups):
+    """Draw one voxel plane with imshow; returns (tags present, in-plane axes)."""
+    from matplotlib.colors import to_rgba
+
+    ai = "xyz".index(axis)
+    k = ph.index_of(axis, value)
+    lab = np.take(ph.labels, k, axis=ai)
+    if include or exclude or include_groups or exclude_groups:
+        sel = np.zeros(int(ph.labels.max()) + 1, bool)
+        ids = list(include or []) + (ph.ids_in_groups(include_groups) if include_groups else [])
+        sel[ids if ids else list(ph.organs)] = True
+        exc = list(exclude or []) + (ph.ids_in_groups(exclude_groups) if exclude_groups else [])
+        if exc:
+            sel[exc] = False
+        sel[0] = False
+        lab = np.where(sel[lab], lab, 0)
+    a, b = [c for c in "xyz" if c != axis]
+    uniq = np.unique(lab[lab > 0])
+    rgba = np.zeros(lab.shape + (4,))
+    if len(uniq):
+        lut = ph.colors_for(uniq, color_by=color_by, values=values, cmap=cmap, norm=norm)
+        on = lab > 0
+        rgba[on] = lut[np.searchsorted(uniq, lab[on])]
+    ia, ib = "xyz".index(a), "xyz".index(b)
+    lo, hi = ph.bounds
+    # array is (n_a, n_b): transpose so rows = b, and draw with origin lower
+    ax.imshow(rgba.transpose(1, 0, 2), origin="lower", interpolation="nearest",
+              extent=(lo[ia], hi[ia], lo[ib], hi[ib]), aspect="auto")
+    return uniq, (a, b)
+
+
 def use_style():
     """Publication style: serif (Times New Roman), inside ticks on all four sides, high dpi."""
     plt.rcParams.update({
@@ -75,16 +111,20 @@ def plot_slice(ph, axis="z", value=0.0, ax=None, color_by="group", values=None,
     its organ's tissue group (``color_by="group"``), a distinct colour per organ
     (``"organ"``), or a scalar per organ such as a PHITS dose (``"value"``).
     """
-    poly, tags, _, (a, b) = ph.mesh.slice(axis, value, mask=ph.mask(
-        include, exclude, include_groups, exclude_groups))
     if ax is None:
         _, ax = plt.subplots(figsize=(6, 6))
     norm = _value_norm(values, log) if color_by == "value" else None
-    col = ph.colors_for(tags, color_by=color_by, values=values, cmap=cmap, norm=norm)
-    pc = PolyCollection(poly, facecolors=col, edgecolors=col if not edges else "0.2",
-                        linewidths=0.05 if edges else 0.15, antialiased=False)
-    ax.add_collection(pc)
-    bmin, bmax = ph.mesh.bounds
+    if getattr(ph, "kind", "mrcp") == "voxel":
+        tags, (a, b) = _voxel_slice(ph, ax, axis, value, color_by, values, cmap, norm,
+                                    include, exclude, include_groups, exclude_groups)
+    else:
+        poly, tags, _, (a, b) = ph.mesh.slice(axis, value, mask=ph.mask(
+            include, exclude, include_groups, exclude_groups))
+        col = ph.colors_for(tags, color_by=color_by, values=values, cmap=cmap, norm=norm)
+        pc = PolyCollection(poly, facecolors=col, edgecolors=col if not edges else "0.2",
+                            linewidths=0.05 if edges else 0.15, antialiased=False)
+        ax.add_collection(pc)
+    bmin, bmax = ph.bounds
     ia, ib = "xyz".index(a), "xyz".index(b)
     ax.set_xlim(bmin[ia], bmax[ia])
     ax.set_ylim(bmin[ib], bmax[ib])
@@ -94,7 +134,7 @@ def plot_slice(ph, axis="z", value=0.0, ax=None, color_by="group", values=None,
     ax.set_xlabel(_AXNAME[a])
     ax.set_ylabel(_AXNAME[b])
     if title:
-        ax.set_title(f"MRCP-{ph.sex}  {_PLANE[axis]} cut, {axis} = {value:g} cm")
+        ax.set_title(f"{_label(ph)}  {_PLANE[axis]} cut, {axis} = {value:g} cm")
     _legend_or_cbar(ph, ax, tags, color_by, legend,
                     (cmap, norm, value_label) if color_by == "value" else None)
     return ax
@@ -132,11 +172,20 @@ def plot_projection(ph, view="front", ax=None, color_by="group", values=None, cm
     import matplotlib as mpl
     from matplotlib.colors import to_rgba
 
-    m = ph.mask(include, exclude, include_groups, exclude_groups)
-    if not m.any():
-        raise ValueError("selection is empty")
-    lab, depth, normal, (u0, u1, v0, v1) = project(
-        ph.mesh.nodes, ph.mesh.tets[m], ph.mesh.tags[m], view=view, pixel=pixel)
+    if getattr(ph, "kind", "mrcp") == "voxel":
+        from .render import voxel_project
+
+        sel = ph.mask_volume(include, exclude, include_groups, exclude_groups)
+        if not sel.any():
+            raise ValueError("selection is empty")
+        lab, depth, normal, (u0, u1, v0, v1) = voxel_project(
+            np.where(sel, ph.labels, 0), ph.spacing, ph.origin, view=view)
+    else:
+        m = ph.mask(include, exclude, include_groups, exclude_groups)
+        if not m.any():
+            raise ValueError("selection is empty")
+        lab, depth, normal, (u0, u1, v0, v1) = project(
+            ph.mesh.nodes, ph.mesh.tets[m], ph.mesh.tags[m], view=view, pixel=pixel)
     filled = lab >= 0
     uniq = np.unique(lab[filled])
     norm = _value_norm(values, log) if color_by == "value" else None
@@ -148,7 +197,8 @@ def plot_projection(ph, view="front", ax=None, color_by="group", values=None, cm
         rgb = shade(rgb, normal, filled)
     if ax is None:
         _, ax = plt.subplots(figsize=(5, 9))
-    ax.imshow(rgb, extent=(u0, u1, v0, v1), origin="upper", interpolation="antialiased")
+    ax.imshow(rgb, extent=(u0, u1, v0, v1), origin="upper", interpolation="antialiased",
+              aspect="auto")
     ua, usgn, va, _, _ = VIEWS[view]
     ax.set_xlabel("xyz"[ua] + " (cm)")
     ax.set_ylabel("xyz"[va] + " (cm)")
@@ -156,7 +206,7 @@ def plot_projection(ph, view="front", ax=None, color_by="group", values=None, cm
         ax.xaxis.set_major_formatter(mpl.ticker.FuncFormatter(lambda t, _: f"{0.0 - t:g}"))
     ax.set_aspect("equal")
     if title:
-        ax.set_title(f"MRCP-{ph.sex}, {view} view")
+        ax.set_title(f"{_label(ph)}, {view} view")
     _legend_or_cbar(ph, ax, uniq, color_by, legend,
                     (cmap, norm, value_label) if color_by == "value" else None)
     return ax
@@ -166,8 +216,9 @@ def plot_organ_3d(ph, organs, ax=None, color_by="group", alpha=1.0, max_faces=30
                   elev=10, azim=-60, seed=0):
     """3D surface of one or more organs (IDs, names/regex, or tissue-group names).
 
-    Uses the boundary triangles of the selected tetrahedra; best for single organs
-    or small groups (large surfaces are randomly thinned to ``max_faces``).
+    MRCP: boundary triangles of the selected tetrahedra. Voxel: exposed voxel faces.
+    Best for single organs or small groups (large surfaces are randomly thinned to
+    ``max_faces``).
     """
     from mpl_toolkits.mplot3d.art3d import Poly3DCollection
     from .organs import TISSUE_GROUPS
@@ -187,17 +238,27 @@ def plot_organ_3d(ph, organs, ax=None, color_by="group", alpha=1.0, max_faces=30
     if ax is None:
         fig = plt.figure(figsize=(7, 7))
         ax = fig.add_subplot(projection="3d")
-    nodes = ph.mesh.nodes
     rng = np.random.default_rng(seed)
     lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
     for u in sorted(set(ids)):
-        mask = ph.mesh.tags == u
-        if not mask.any():
-            continue
-        faces = ph.mesh.boundary_faces(mask)
-        if len(faces) > max_faces:
-            faces = faces[rng.choice(len(faces), max_faces, replace=False)]
-        tri = nodes[faces]
+        if getattr(ph, "kind", "mrcp") == "voxel":
+            from .render import voxel_surface
+
+            msk = ph.labels == u
+            if not msk.any():
+                continue
+            ii = np.argwhere(msk)
+            a0, a1 = ii.min(0), ii.max(0) + 1
+            sub_origin = ph.origin + a0 * ph.spacing
+            tri = voxel_surface(msk[a0[0]:a1[0], a0[1]:a1[1], a0[2]:a1[2]],
+                                ph.spacing, sub_origin)
+        else:
+            mask = ph.mesh.tags == u
+            if not mask.any():
+                continue
+            tri = ph.mesh.nodes[ph.mesh.boundary_faces(mask)]
+        if len(tri) > max_faces:
+            tri = tri[rng.choice(len(tri), max_faces, replace=False)]
         col = ph.colors_for(np.array([u]), color_by=color_by)[0]
         # simple head-light shading
         nrm = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
