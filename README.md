@@ -1,3 +1,5 @@
+<p align="center"><img src="docs/assets/logo.svg" alt="phitskit logo: an owl perched on a python" width="160"></p>
+
 # phitskit
 
 📖 **Documentation: https://rioagustian.github.io/phitskit/**

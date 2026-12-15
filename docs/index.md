@@ -1,3 +1,5 @@
+<p align="center"><img src="assets/logo.svg" alt="phitskit logo: an owl perched on a python" width="140"></p>
+
 # phitskit
 
 **A Python toolkit coupled with [PHITS](https://phits.jaea.go.jp/).**

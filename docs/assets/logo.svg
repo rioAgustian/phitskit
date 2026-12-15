@@ -1,0 +1,34 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128" role="img" aria-labelledby="t">
+  <title id="t">phitskit logo: an owl perched on a python</title>
+  <!-- python: the perch, tail curling up on the left, head on the right -->
+  <path d="M20 86 C10 96 12 112 30 112 L92 112 C106 112 112 104 110 94"
+        fill="none" stroke="#2F7D57" stroke-width="13" stroke-linecap="round"/>
+  <path d="M20 86 C10 96 12 112 30 112 L92 112 C106 112 112 104 110 94"
+        fill="none" stroke="#7CC49A" stroke-width="4" stroke-linecap="round"
+        stroke-dasharray="2 7"/>
+  <ellipse cx="111" cy="86" rx="10" ry="8" fill="#2F7D57"/>
+  <circle cx="114" cy="83.5" r="2.2" fill="#FFF8E6"/>
+  <circle cx="114.6" cy="83.5" r="1.1" fill="#1B1B2F"/>
+  <path d="M120 88 l6 1 m-6 -1 l6 -2" stroke="#D9473F" stroke-width="1.8" stroke-linecap="round"/>
+  <!-- owl -->
+  <path d="M38 34 L34 14 L50 26 Z" fill="#5B3A29"/>
+  <path d="M90 34 L94 14 L78 26 Z" fill="#5B3A29"/>
+  <ellipse cx="64" cy="64" rx="31" ry="40" fill="#7A4E36"/>
+  <ellipse cx="64" cy="76" rx="19" ry="24" fill="#E3C49C"/>
+  <path d="M54 70 q4 4 8 0 M66 70 q4 4 8 0 M50 80 q4 4 8 0 M62 80 q4 4 8 0 M74 80 q4 4 8 0 M56 90 q4 4 8 0 M68 90 q4 4 8 0"
+        fill="none" stroke="#B08A63" stroke-width="1.8" stroke-linecap="round"/>
+  <path d="M34 58 C30 78 36 96 46 102 C42 86 42 70 44 58 Z" fill="#5B3A29"/>
+  <path d="M94 58 C98 78 92 96 82 102 C86 86 86 70 84 58 Z" fill="#5B3A29"/>
+  <circle cx="51" cy="44" r="14" fill="#F5E6CC"/>
+  <circle cx="77" cy="44" r="14" fill="#F5E6CC"/>
+  <circle cx="51" cy="44" r="8.5" fill="#F2A541"/>
+  <circle cx="77" cy="44" r="8.5" fill="#F2A541"/>
+  <circle cx="51" cy="44" r="4.8" fill="#1B1B2F"/>
+  <circle cx="77" cy="44" r="4.8" fill="#1B1B2F"/>
+  <circle cx="53" cy="41.8" r="1.6" fill="#FFFFFF"/>
+  <circle cx="79" cy="41.8" r="1.6" fill="#FFFFFF"/>
+  <path d="M60 52 L68 52 L64 61 Z" fill="#E08A2E"/>
+  <!-- talons gripping the python -->
+  <path d="M52 103 v8 M56 103 v8 M60 103 v7 M68 103 v7 M72 103 v8 M76 103 v8"
+        stroke="#E08A2E" stroke-width="3" stroke-linecap="round"/>
+</svg>
