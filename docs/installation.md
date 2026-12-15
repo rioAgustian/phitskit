@@ -12,10 +12,10 @@
 pip install git+https://github.com/rioAgustian/phitskit
 ```
 
-With Jupyter support:
+With Jupyter support, and with the interactive 3D views (Plotly, scikit-image):
 
 ```bash
-pip install "phitskit[notebook] @ git+https://github.com/rioAgustian/phitskit"
+pip install "phitskit[notebook,interactive] @ git+https://github.com/rioAgustian/phitskit"
 ```
 
 For development (editable install with tests):
@@ -58,9 +58,10 @@ You can also point at a phantom folder directly with `phantom_dir=` (MRCP) or `v
 
 ## ORNL phantom folder
 
-The ORNL stylised phantoms are not part of PHITS. Keep your PHITS inputs in one folder with a
-sub-folder per phantom (`NEWB/NEWB_phits.inp`, …, `AMALE/AMALE_phits.inp`), then either pass
-`ornl_dir=` or set the environment variable once:
+The ORNL stylised phantoms are bundled with phitskit, so nothing is needed. To use your own or
+corrected inputs, keep them in one folder with a sub-folder per phantom
+(`NEWB/NEWB_phits.inp`, …, `AMALE/AMALE_phits.inp`), then either pass `ornl_dir=` or set the
+environment variable once:
 
 ```python
 os.environ["ORNL_PHANTOMS"] = "D:/ORNL_phantoms"

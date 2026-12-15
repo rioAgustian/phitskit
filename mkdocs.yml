@@ -74,6 +74,8 @@ nav:
       - MRCP phantoms (ICRP 145): guide/mrcp.md
       - Voxel phantoms (ICRP 110): guide/voxel.md
       - ORNL stylised phantoms: guide/ornl.md
+      - Interactive 3D: guide/interactive.md
+      - Proton beams and SOBP: guide/proton.md
       - Plotting: guide/plotting.md
       - Coupling with PHITS: guide/phits.md
       - Conventions: guide/conventions.md
@@ -81,6 +83,7 @@ nav:
       - api/index.md
       - Phantoms: api/phantoms.md
       - ORNL phantoms and CSG: api/ornl.md
+      - Proton beams and SOBP: api/proton.md
       - Plotting: api/plotting.md
       - PHITS coupling: api/phits.md
       - Organs: api/organs.md

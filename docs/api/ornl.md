@@ -9,6 +9,8 @@
       inherited_members: false
       members: [check, slice_labels, refine_projection, volume_check, label]
 
+::: phitskit.ornl.bundled_ornl_dir
+
 ::: phitskit.ornl.ornl_file
 
 ::: phitskit.ornl.ornl_group

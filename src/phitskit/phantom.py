@@ -116,6 +116,12 @@ class PhantomBase:
 
         return plot_projection(self, view=view, ax=ax, **kw)
 
+    def plot_3d(self, **kw):
+        """Interactive 3D view (Plotly). See :func:`phitskit.interactive.plot_3d`."""
+        from .interactive import plot_3d
+
+        return plot_3d(self, **kw)
+
     def plot_organ_3d(self, organs, ax=None, **kw):
         """3D organ surfaces. See :func:`phitskit.plotting.plot_organ_3d`."""
         from .plotting import plot_organ_3d

@@ -18,8 +18,14 @@ tori. There are seven members:
 
 ## Files
 
-phitskit reads **PHITS inputs** of these phantoms, for example inputs converted from MCNP. It
-expects one folder per phantom, in any letter case:
+**All seven phantoms are bundled with phitskit** as PHITS inputs (`phitskit/data/ornl`), so
+`pk.load_ornl("AMALE")` works with no setup. They were converted with
+[`tools/mcnp2phits.py`](https://github.com/rioAgustian/phitskit/blob/main/tools/mcnp2phits.py)
+from the MCNP-4B input files of Krstić and Nikezić (2007). **Cite them** when you use these
+phantoms (see [How to cite](#how-to-cite)).
+
+To use your own or corrected inputs instead, point phitskit at a folder with one sub-folder per
+phantom, in any letter case:
 
 ```text
 ORNL_phantoms/
@@ -30,18 +36,37 @@ ORNL_phantoms/
     AMALE/AMALE_phits.inp
 ```
 
-Point phitskit at that folder with `ornl_dir=`, or set the `ORNL_PHANTOMS` environment variable once.
-Any single input can also be loaded with `file=`.
+Pass that folder with `ornl_dir=`, or set the `ORNL_PHANTOMS` environment variable once. Any
+single input can also be loaded with `file=`. The order of precedence is `file=`, then
+`ornl_dir=`, then `ORNL_PHANTOMS`, then the bundled inputs.
 
 ```python
-am  = pk.load_ornl("AMALE", ornl_dir="D:/ORNL_phantoms")
-p5  = pk.load_ornl(5)                              # uses ORNL_PHANTOMS
+am  = pk.load_ornl("AMALE")                        # bundled inputs
+p5  = pk.load_ornl(5)
 nb  = pk.load_phantom("ornl", "newborn")
+own = pk.load_ornl("AMALE", ornl_dir="D:/ORNL_phantoms")
 toy = pk.load_ornl("AMALE", file="my_variant/AMALE_phits.inp")
 ```
 
-Unlike the ICRP phantoms, the ORNL phantoms do not ship with PHITS, so phitskit only reads them
-from your folder.
+## How to cite
+
+The phantom definitions are from ORNL; the MCNP input files are by Krstić and Nikezić, who
+provide them free of charge and ask users to cite their papers. When you use the bundled ORNL
+phantoms, cite:
+
+- M. Cristy and K. F. Eckerman, ORNL/TM-8381, Oak Ridge National Laboratory (1987).
+- K. F. Eckerman, M. Cristy and J. C. Ryman, *The ORNL mathematical phantom series*, ORNL (1996).
+- D. Krstić and D. Nikezić, *Health Physics* 91(3), 249–257 (2006).
+- D. Krstić and D. Nikezić, *Computer Physics Communications* 176, 33–37 (2007).
+  doi:10.1016/j.cpc.2006.06.016
+- D. Krstić and D. Nikezić, *Nucl. Instrum. Methods A* 580(1), 540–543 (2007).
+- D. Krstić and D. Nikezić, *Acta Physica Polonica A* 119(3), 279 (2011), the authors'
+  correction of geometry errors in these inputs. doi:10.12693/APhysPolA.119.279
+- phitskit (this package).
+
+The inputs are distributed as converted, without corrections. Known issues found with the audit
+below are listed in
+[`phitskit/data/ornl/README.md`](https://github.com/rioAgustian/phitskit/blob/main/src/phitskit/data/ornl/README.md).
 
 ## How the geometry is read
 

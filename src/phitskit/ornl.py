@@ -2,9 +2,10 @@
 
 The ORNL family (Cristy & Eckerman 1987; Eckerman, Cristy & Ryman 1996) describes the
 body and organs with quadric surfaces: newborn, 1, 5, 10 and 15 years, adult female and
-adult male. phitskit reads PHITS inputs of these phantoms (for example converted from
-MCNP) and evaluates their surface/cell geometry directly, so every plot shows exactly the
-geometry PHITS will transport through.
+adult male. phitskit ships PHITS inputs of all seven, converted from the MCNP-4B input
+files of Krstić & Nikezić (Comput. Phys. Commun. 176 (2007) 33), and evaluates their
+surface/cell geometry directly, so every plot shows exactly the geometry PHITS will
+transport through. Your own inputs can be used instead with ``ornl_dir=`` or ``file=``.
 
 Expected layout (one folder per phantom, any letter case)::
 
@@ -32,8 +33,8 @@ from .organs import GROUP_COLORS, Organ
 from .paths import cache_dir
 from .voxel import VoxelPhantom
 
-__all__ = ["ORNL_PHANTOMS", "ornl_file", "ornl_group", "organ_cells_of", "ORNLPhantom",
-           "load_ornl"]
+__all__ = ["ORNL_PHANTOMS", "bundled_ornl_dir", "ornl_file", "ornl_group", "organ_cells_of",
+           "ORNLPhantom", "load_ornl"]
 
 # canonical name -> (aliases, description)
 ORNL_PHANTOMS = {
@@ -64,16 +65,19 @@ def _canonical(name: str) -> str:
                      "(aliases such as 'newborn', 5, 'AF', 'AM' also work).")
 
 
+def bundled_ornl_dir() -> Path:
+    """Folder of the ORNL phantom inputs shipped with phitskit (see its README for citations)."""
+    return Path(__file__).resolve().parent / "data" / "ornl"
+
+
 def ornl_file(name: str, ornl_dir=None) -> Path:
     """Path of ``<ornl_dir>/<NAME>/<NAME>_phits.inp`` (case-insensitive).
 
-    ``ornl_dir`` defaults to the ``ORNL_PHANTOMS`` environment variable.
+    ``ornl_dir`` defaults to the ``ORNL_PHANTOMS`` environment variable, then to the
+    inputs bundled with phitskit (:func:`bundled_ornl_dir`).
     """
     canon = _canonical(name)
-    d = ornl_dir or os.environ.get("ORNL_PHANTOMS")
-    if not d:
-        raise FileNotFoundError("Pass ornl_dir=... or set the ORNL_PHANTOMS environment "
-                                "variable to the folder holding the ORNL phantom inputs.")
+    d = ornl_dir or os.environ.get("ORNL_PHANTOMS") or bundled_ornl_dir()
     d = Path(d).expanduser()
     if not d.is_dir():
         raise FileNotFoundError(f"ORNL phantom folder not found: {d}")
@@ -378,7 +382,9 @@ def load_ornl(name="AMALE", ornl_dir=None, resolution=0.2, cache=True, verbose=T
         ``"AMALE"``; aliases such as ``"newborn"``, ``5``, ``"AF"`` and ``"AM"`` also work.
     ornl_dir : str or path, optional
         Folder with one sub-folder per phantom (``<NAME>/<NAME>_phits.inp``). Defaults to
-        the ``ORNL_PHANTOMS`` environment variable.
+        the ``ORNL_PHANTOMS`` environment variable, then to the inputs bundled with phitskit
+        (converted from the MCNP files of Krstić & Nikezić 2007; cite them, see
+        ``phitskit/data/ornl/README.md``).
     resolution : float
         Voxel size (cm) of the cached voxelisation used for 3D views and volumes.
         Planar cuts are evaluated directly from the surfaces.

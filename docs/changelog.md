@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.4.0 — 2026-12-15
+
+**Proton beams (roadmap phases 1-2), interactive 3D, bundled ORNL phantoms**
+
+- `ProtonBeam`, `WaterPhantom` (water cube by default, or cylinder), `write_water_input`
+  (PHITS recommended particle-therapy settings, Gaussian spot and energy spread,
+  multi-energy `<source>` fields, optional `[T-LET]` and r-z map), `write_bragg_library`
+  (with `run_all.bat`/`run_all.sh`).
+- `csda_range_water` (Bethe, I = 75 eV; within 0.12 % of NIST PSTAR, 90-190 MeV),
+  `energy_for_range`.
+- `phitskit.tally`: readers for PHITS tally outputs (1D tables, 2D `hc:` maps, all pages);
+  `read_depth_dose`, `read_let_spectra`, `dose_averaged_let`.
+- `bragg_metrics` (peak, R90/R80/R50/R20, distal fall-off, peak-to-entrance) and
+  `bortfeld_bragg` (Bortfeld 1997 analytical Bragg curve).
+- SOBP: `sobp_energies`, `BraggLibrary` (from PHITS outputs or the analytical model),
+  `design_sobp` (NNLS weights), `SOBPPlan` (plot, table, PHITS beams), `sobp_metrics`.
+- `plot_3d`: interactive Plotly 3D for MRCP, voxel and ORNL phantoms (legend toggles,
+  hover names, opacity per tissue, value colouring, HTML export).
+- The seven ORNL phantoms are bundled (`phitskit/data/ornl`), converted from the MCNP-4B
+  inputs of Krstić & Nikezić (2007), with citations and a list of known issues;
+  `tools/mcnp2phits.py` added.
+- Notebooks `04_proton_bragg_peaks_and_SOBP` and `05_interactive_3d`.
+
 ## 0.3.0 — 2026-12-15
 
 **ORNL stylised (mathematical) phantoms**

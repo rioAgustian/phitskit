@@ -8,6 +8,12 @@
 
 ::: phitskit.plotting.plot_organ_3d
 
+::: phitskit.interactive.plot_3d
+
+::: phitskit.interactive.organ_meshes
+
+::: phitskit.interactive.cluster_decimate
+
 ::: phitskit.plotting.use_style
 
 ::: phitskit.plotting.group_legend

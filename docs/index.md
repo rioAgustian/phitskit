@@ -4,10 +4,11 @@
 
 **A Python toolkit coupled with [PHITS](https://phits.jaea.go.jp/).**
 
-phitskit loads the two ICRP adult reference phantoms that ship with PHITS, and the ORNL stylised
-(mathematical) phantom family from your own PHITS inputs. It visualises them with matplotlib,
-writes PHITS inputs for them, checks their geometry, and maps PHITS tally results back onto the
-anatomy.
+phitskit loads the two ICRP adult reference phantoms that ship with PHITS and the ORNL stylised
+(mathematical) phantom family, which is bundled with phitskit. It visualises them with matplotlib,
+in static figures or interactive 3D, writes PHITS inputs for them, checks their geometry, and
+maps PHITS tally results back onto the anatomy. For proton therapy, it builds pencil beams in
+water, reads PHITS tallies, measures Bragg peaks and designs spread-out Bragg peaks.
 
 ![MRCP-AM and MRCP-AF front views](images/front_views_AM_AF.png)
 
@@ -15,7 +16,7 @@ anatomy.
 
 | | ICRP 145 **mesh-type (MRCP)** | ICRP 110 **voxel** | **ORNL stylised** |
 |---|---|---|---|
-| Source | PHITS `sample/icrp/mrcp` | PHITS `sample/icrp/voxel` | your PHITS inputs (`ORNL_PHANTOMS`) |
+| Source | PHITS `sample/icrp/mrcp` | PHITS `sample/icrp/voxel` | bundled with phitskit (from Krstić & Nikezić, cite them) |
 | PHITS geometry | tetrahedral mesh (`LAT=3`) | repeated lattice (`lat=1`) | quadric surfaces + cells (CSG) |
 | Phantoms | adult male, female | adult male, female | newborn, 1, 5, 10, 15 y, adult female, male |
 | Organ IDs | 100–14000 | 1–141 | cell numbers |
@@ -55,6 +56,11 @@ am.plot_projection("front", exclude_groups=["Skin", "Muscle", "Adipose / RST", "
 - **Shaded 3D-like views.** Pure-numpy renderers: a full-body MRCP view in about 4 s, a voxel view
   in under 1 s.
 - **Organ surfaces.** 3D surfaces of single organs or groups.
+- **Interactive 3D.** `plot_3d()`: rotate with the mouse, zoom with the wheel, click the legend
+  to hide tissues; saves to stand-alone HTML. [Try the demo](guide/interactive.md).
+- **Proton beams.** Pencil beams in a water cube or cylinder, CSDA ranges (Bethe, checked
+  against NIST PSTAR), PHITS tally readers, Bragg-peak metrics, the Bortfeld analytical
+  curve, and SOBP design. See [Proton beams](guide/proton.md).
 - **PHITS coupling.** Write gshow / 3dshow / organ-dose inputs, run PHITS, read
   `[t-deposit]` region tallies and draw organ-dose maps.
 
@@ -62,16 +68,20 @@ am.plot_projection("front", exclude_groups=["Skin", "Muscle", "Adipose / RST", "
 
 - [Installation](installation.md) and [Getting started](getting-started.md)
 - User guide: [MRCP phantoms](guide/mrcp.md), [Voxel phantoms](guide/voxel.md),
-  [ORNL stylised phantoms](guide/ornl.md),
+  [ORNL stylised phantoms](guide/ornl.md), [Interactive 3D](guide/interactive.md),
+  [Proton beams and SOBP](guide/proton.md),
   [Plotting](guide/plotting.md), [Coupling with PHITS](guide/phits.md),
   [Conventions](guide/conventions.md)
 - [API reference](api/index.md)
 - Notebooks on GitHub:
   [`01_MRCP_phantom_visualisation`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/01_MRCP_phantom_visualisation.ipynb),
   [`02_ICRP110_voxel_vs_MRCP`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/02_ICRP110_voxel_vs_MRCP.ipynb),
-  [`03_ORNL_stylised_phantoms`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/03_ORNL_stylised_phantoms.ipynb)
+  [`03_ORNL_stylised_phantoms`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/03_ORNL_stylised_phantoms.ipynb),
+  [`04_proton_bragg_peaks_and_SOBP`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/04_proton_bragg_peaks_and_SOBP.ipynb),
+  [`05_interactive_3d`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/05_interactive_3d.ipynb)
 
 !!! warning "No phantom data in this package"
     The ICRP phantoms are distributed with PHITS with ICRP approval and **may not be
     redistributed**. phitskit contains no phantom data; it reads the ICRP files from your own PHITS
-    installation and the ORNL inputs from your own folder. See [Data and citation](data.md).
+    installation. The bundled ORNL phantoms are free to use with citation of Krstić & Nikezić.
+    See [Data and citation](data.md).

@@ -1,0 +1,479 @@
+[ Title ]
+Input file of  ORNL phantom - Age 5 (Eckerman et al., 1996)
+Converted from MCNP to PHITS. Organ fluence and dose, 2D [T-Track] maps, geometry views.
+
+[ Parameters ]
+ icntl    =           0     $ (D=0) 0: transport, 8: geometry check (GSH)
+ maxcas   =    10000000     $ (D=10) number of particles per one batch
+ maxbch   =          10     $ (D=10) number of batches (total 1E+08 = MCNP nps)
+ negs     =          -1     $ photon-only transport (= MCNP mode p)
+                            $ photon dose in [T-Deposit] by kerma approximation
+
+[ Source ]
+   s-type =   9             $ sphere / spherical shell source (cell 1)
+     proj =  photon         $ kind of incident particle
+       x0 = 0             $ x of sphere centre [cm]
+       y0 = -100          $ y of sphere centre [cm]
+       z0 = 54.8          $ z of sphere centre [cm]
+       r1 =   0.0           $ inner radius [cm] (0 = full sphere)
+       r2 = 1             $ outer radius [cm] (= surface 1)
+      dir =  all            $ isotropic emission
+       e0 = 0.661         $ Cs-137 (Ba-137m) gamma energy [MeV]
+  totfact =   1.0           $ set 0.851 for results per Cs-137 decay (MCNP sp1)
+
+[ Material ]
+mat[1]   Cs 1.0                                                        $ source
+mat[2]   N  0.8          O  0.2                                        $ air
+mat[3]   H  -10.454E-02  C  -22.663E-02  N  -2.490E-02   O  -63.525E-02
+         Na -0.112E-02   Mg -0.013E-02   Si -0.030E-02   P  -0.134E-02 
+         S  -0.204E-02   Cl -0.133E-02   K  -0.208E-02   Ca -0.024E-02 
+         Fe -0.005E-02   Zn -0.003E-02   Rb -0.001E-02   Zr -0.001E-02  $ soft tissue (mass fraction)
+mat[4]   H  -10.134E-02  C  -10.238E-02  N  -2.866E-02   O  -75.752E-02
+         Na -0.184E-02   Mg -0.007E-02   Si -0.006E-02   P  -0.080E-02 
+         S  -0.225E-02   Cl -0.266E-02   K  -0.194E-02   Ca -0.009E-02 
+         Fe -0.037E-02   Zn -0.001E-02   Rb -0.001E-02  $ lung (mass fraction)
+mat[5]   H  -7.337E-02   C  -25.475E-02  N  -3.057E-02   O  -47.893E-02
+         F  -0.025E-02   Na -0.326E-02   Mg -0.112E-02   Si -0.002E-02 
+         P  -5.095E-02   S  -0.173E-02   Cl -0.143E-02   K  -0.153E-02 
+         Ca -10.190E-02  Fe -0.008E-02   Zn -0.005E-02   Rb -0.002E-02 
+         Sr -0.003E-02   Pb -0.001E-02  $ skeleton (mass fraction)
+
+[ Transform ]
+ tr1  2.0 3.75 22.14 0.5105 0.8599 0 -0.8599 0.5105 0 0 0 1 1
+ tr2  -2.0 3.75 22.14 0.5105 -0.8599 0 0.8599 0.5105 0 0 0 1 1   $ right adrenal: mirrored tr1 (MCNP source had tr1 rotation)
+ tr3  -0.59 -2.40 17.49 0.9814 0 -0.1921 -0.0291 0.9884 -0.1490 0.1898 0.1518 0.9700 1
+ tr4  0.77 -1.70 29.60 0.6237 -0.5721 -0.5327 -0.3926 0.3601 -0.8463 0.6760 0.7369 0 1
+ tr5  0 1.69 24.53 0.663545 -0.701214 -0.260782 0.726347 0.687328 0 0.179243 -0.189418 0.965398 1
+
+[ Surface ]
+1       s    0 -100 54.8 1
+2       pz   -130.0
+4       pz   -48.0
+5       pz   0.0
+6       pz   40.8
+7       px   -1000.0
+8       px   1000.0
+9       py   -1000.0
+10      py   1000.0
+11      sq   56.25 131.1025 0 0 0 0 -7374.516 0 0 0        $ trunk-skin
+12      pz   54.8
+13      gq   1 1 0 0 0 -0.1761538 -11.45 0 0.0081 2.035578 $ left leg
+213     gq   1 1 0 0 0 0.1761538 11.45 0 0.0081 2.035578   $ right leg
+313     gq   1 1 0 0 0 -0.1761538 -11.45 0 0 0             $ left leg skin
+413     gq   1 1 0 0 0 0.1761538 11.45 0 0 0               $ right leg skin
+14      sq   81.9025 50.8369 0 0 0 0 -4163.669 0 0 0       $ head1-skin
+15      pz   200.0
+16      sq   54.9081 129.0496 0 0 0 0 -7085.868 0 0 0      $ trunk
+18      sq   80.2816 49.5616 0 0 0 0 -3978.885 0 0 0       $ head1
+19      pz   40.71
+20      pz   -47.91
+21      cz   3.8
+22      pz   44.1
+322     pz   44.19
+23      cz   3.71                                          $ neck
+24      sq   3261.038 2024.127 4163.669 0 0 0 -165781.1 0 0 54.8 $ head2
+524     sq   3105.967 1917.459 3978.885 0 0 0 -153936.7 0 0 54.8 $ head2
+25      sq   6203.72 2356.646 381.6592 0 0 0 -74698.38 -4.87 0 25.35 $ right lung
+26      sq   6203.72 2356.646 381.6592 0 0 0 -74698.38 4.87 0 25.35 $ left lung
+27      pz   26.90
+28      pz   32.30
+29      px   -3.50
+30      py   1.00                                          $ end the section removed from the right lung
+31      pz   25.35
+32      pz   32.60
+33      px   5.00
+34      py   0.50                                          $ end the section removed from the left lung
+35      sq   39.69 88.1721 0 0 0 0 -3499.551 0 0 0         $ liver
+36      pz   15.74
+37      pz   25.06
+38      p    0.061463 0.049164 -0.039904 -1                $ end def the liver
+39      sq   125.0819 141.2057 37.4544 0 0 0 -813.3448 4.58 -3.15 20.40 $ stomach-wall
+40      sq   67.39589 81.92965 17.57706 0 0 0 -311.5375 4.58 -3.15 20.40 $ stomach-contents
+41      sq   35.79868 43.11761 70.90987 0 0 0 -330.8371 0 -3.38 4.66 $ urinary bladder-wall
+42      sq   26.77028 32.61895 55.68144 0 0 0 -220.5041 0 -3.38 4.66 $ bladder-contents
+43      sq   0.173056 0.1296 0.054756 0 0 0 -0.0355044 -0.45 4.988 -0.85 $ testes-left
+44      sq   0.173056 0.1296 0.054756 0 0 0 -0.0355044 0.45 4.988 -0.85 $ testes-right
+45      sq   2078.922 1224.776 2742.449 0 0 0 -83563.53 0 0 54.8 $ brain
+48      sq   0.1024 0.4225 0 0 0 0 -0.043264 0 1.69 0      $ esophagus: thoracic+abdominal portion
+175     sq   0.01 0.1849 0 0 0 0 -0.001849 0 1.69 0
+176   5 cx   0
+177   5 px   0.10
+178   5 px   4.84
+49      sq   3.5344 2.0449 0 0 0 0 -7.227495 -4.87 -1.77 0 $ ULI- upper large intestine  1.ascending colon-wall
+50      sq   2.0164 0.9409 0 0 0 0 -1.897231 -4.87 -1.77 0 $ ascending colon-contents
+51      pz   8.42
+52      pz   13.39
+53      sq   0 0.7569 3.5344 0 0 0 -2.6751874 0 -1.77 14.86 $ ULI 2.transverse colon-wall
+54      sq   0 0.2916 2.4025 0 0 0 -0.700569 0 -1.77 14.86 $ transverse colon-contents
+55      px   6.01
+56      px   -6.01
+57      gq   0.857339 0.390625 0.0194524 0 0.164404 -0.0859456 -7.88541 -0.835175
+           0.219492 17.578                                 $ LLI-lower large intestine 1. descending colon-wall
+58      gq   1.82615 0.629882 0.0324816 0 0.265102 -0.183066 -16.7961 -1.34672 0.558479
+           38.3406                                         $ descending colon-contents
+59      pz   5.08
+61      ty   1.32 0 5.08 3.33 0.88 1.21                    $ LLI 2. sigmoid colon -upper
+62      ty   1.32 0 5.08 3.33 0.46 0.79
+63      ty   1.32 0 0 1.75 0.88 1.21                       $ sigmoid colon -lower
+64      ty   1.32 0 0 1.75 0.46 0.79                       $ sigmoid colon -lower
+65      px   1.32
+66      gq   1 1 0.00710044 0 0 -0.176485 -11.45 0 0.905391 28.7606 $ left leg bone
+67      gq   1 1 0.00710044 0 0 0.176485 11.45 0 0.905391 28.7606 $ right leg bone
+68      gq   1.5625 0.242665 2.71E-20 0 0 0.0310791 -34.1563 0 -0.352126 186.414 $ left arm bone
+69      gq   1.5625 0.242665 2.71E-20 0 0 0.0310791 31.6562 0 0.302399 160.089 $ right arm bone po Eck
+70      pz   40.22
+71      tz   0 3.14 39.78 9.80 0.4491 0.4491               $ clavicles
+72      p    0.56391 1 0 3.14
+73      p    -0.56391 1 0 3.14
+272     p    5.9977 1 0 3.14
+273     p    5.9977 -1 0 -3.14
+74      sq   54.0225 118.3744 0 0 0 0 -6394.881 0 0 0      $ scapulae
+75      sq   54.0225 94.6729 0 0 0 0 -5114.467 0 0 0
+76      p    0.33 -1 0 0                                   $ left
+77      p    1.05 -1 0 0
+78      pz   29.67
+79      pz   39.23
+80      p    0.33 1 0 0                                    $ right
+81      p    1.05 1 0 0
+82      sq   71.9104 41.8609 0 0 0 0 -3010.234 0 -2.85 0   $ pelvis  po Eck
+83      sq   81 47.1969 0 0 0 0 -3822.949 0 -2.25 0
+84      pz   12.82
+85      pz   8.16
+86      py   3.75
+87      py   -2.25
+89      sq   49.1401 88.1721 0 0 0 0 -4332.786 0 0 0
+90      pz   20.53
+91      pz   21.34
+92      pz   22.15
+93      pz   22.96
+94      pz   23.77
+95      pz   24.58
+205     pz   25.39
+96      pz   26.20
+97      pz   27.01
+98      pz   27.82
+99      pz   28.63
+100     pz   29.44
+101     pz   30.25
+102     pz   31.06
+103     pz   31.87
+104     pz   32.68
+105     pz   33.49
+106     pz   34.30
+107     pz   35.11
+108     pz   35.92
+109     pz   36.73
+110     pz   37.54
+111     pz   38.35
+211     pz   39.16
+112     sq   3.5344 1.3225 0 0 0 0 -4.674244 0 4.13 0      $ spine-mid, lower
+113     pz   48.72
+214     pz   20.46
+114     sq   3.5344 1.3225 0 0 0 0 -4.674244 0 0.69 0      $ spine-upper
+116     sq   2875.705 1759.97 3703.696 0 0 0 -136912.3 0 0 54.8 $ skull-cranium
+117     sq   73.96 44.6224 0 0 0 0 -3300.273 0 0 0         $ facial skeleton
+118     sq   64.3204 37.21 0 0 0 0 -2393.362 0 0 0         $ facial skeleton
+119     py   0.0
+120     pz   47.40
+121     pz   56.17
+122     c/z  0 -3.31 1.21                                  $ thyroid
+123     c/z  0 -3.31 0.55
+124     py   -3.31
+125     gq   1 1 -0.52762 -2 0 0 -6.62 6.62 45.5397 -971.696 $ thyroid (inside R)
+126     gq   1 1 -0.52762 2 0 0 6.62 6.62 45.5397 -971.696 $ thyroid (inside R)
+127     gq   1 1 -0.109012 -2 0 0 -6.62 6.62 9.40903 -192.071 $ thyroid (outside r)
+128     gq   1 1 -0.109012 2 0 0 6.62 6.62 9.40903 -192.071 $ thyroid (outside r)
+129     gq   1 1 -0.0586244 -2 0 0 -6.62 6.62 4.27871 -67.1145 $ thyroid (inside R)
+130     gq   1 1 -0.0586244 2 0 0 6.62 6.62 4.27871 -67.1145 $ thyroid (inside R)
+131     gq   1 1 -0.0121125 -2 0 0 -6.62 6.62 0.884032 -5.1742 $ thyroid (outside r)
+132     gq   1 1 -0.0121125 2 0 0 6.62 6.62 0.884032 -5.1742 $ thyroid (outside r)
+133     pz   41.49
+134     px   0
+47      pz   43.56
+135     sq   20.0704 104.8576 20.0704 0 0 0 -205.5209 3.44 4.50 18.94 $ left kidney
+136     sq   20.0704 104.8576 20.0704 0 0 0 -205.5209 -3.44 4.50 18.94 $ right kidney
+365     px   1.31
+137     px   -1.31
+138     sq   2.98855984 309.3096 67.96354 0 0 0 -250.5408 -0.57 0 21.57 $ pancreas
+139     px   -0.57
+339     px   1.72
+140     pz   21.57
+141     sq   28.1409 53.20389 10.0920649 0 0 0 -122.9223 6.40 2.25 21.57 $ spleen
+142     sq   13.50563 41.92563 3.773306 0 0 0 -46.223 0 -5.48 35 $ thymus
+143   1 sq   1.167264 10.69552 0.171727 0 0 0 -1.464216 0 0 0 $ left adrenal
+144   2 sq   1.167264 10.69552 0.171727 0 0 0 -1.464216 0 0 0 $ right adrenal
+145   1 pz   0
+146   3 so   1.499                                         $ gall bladder
+147   3 so   1.414
+148   3 pz   0
+348   3 pz   5.66
+149   3 kz   6.589011 0.05175625
+150   3 kz   6.215385 0.05175625
+151   4 sq   47.05686 138.8438 362.8111 0 0 0 -1539.625 0 0 0 $ HEART left ventricle
+152   4 sq   8.785296 34.01222 144.1008 0 0 0 -207.5052 0 0 0 $ left ventricle (wall+contents)
+153   4 px   0
+154   4 sq   240.8021 710.4997 362.8111 0 0 0 -7878.66 0 0 0 $ right ventricle (wall+contens)
+155   4 sq   155.7953 513.6206 242.9733 0 0 0 -4409.382 0 0 0 $ right ventricle
+156   4 pz   0
+157   4 sq   47.05686 54.69194 142.9149 0 0 0 -606.4735 0 0 0 $ left atrium (wall+contents)-part 1
+158   4 sq   33.89336 39.75807 112.587 0 0 0 -389.5058 0 0 0 $ left atrium (wall+contents)-part 1
+159   4 sq   21.73424 25.26068 142.9149 0 0 0 -280.1131 0 0 0 $ left atrium (wall+contents)-part 2
+160   4 sq   14.10754 16.54862 112.587 0 0 0 -162.1252 0 0 0 $ left atrium (wall+contents)part 2
+161   4 sq   240.8021 279.8728 142.9149 0 0 0 -3103.482 0 0 0 $ right atrium
+162   4 sq   194.876 228.5963 112.587 0 0 0 -2239.535 0 0 0 $ right atrium (wall+contents)
+164     py   -3.65
+165     py   1.65
+166     pz   9.91
+171     pz   -1.69                                         $ male genitalia
+172     p    1 0 0.0880769 -5.725                          $ xz plane
+170     p    1 0 -0.0880769 5.725
+169     p    0 1 0.0880769 -5.725                          $ yz plane
+
+[ Cell ]
+1     1 -1.87     -1
+4     3 -1.04     ((-13 20 -5):(-213 20 -5)) #21           $ legs
+5     2 -0.00129  (((313 4 -5 413):-4):(11 5 -6):(21 6 -22): (14 22 -12):(24
+      12 -15)) 1 2 7 -8 9 -10 #64 #15                      $ outsides of phantom
+6     3 -1.04     ((-23 6 -22 114) #44 #18 #118 ):(-21 22 -322 114):((322 -12
+      -18 116) #41 #43 #17):((-524 12 116) #43 #42)        $ head and neck
+7     3 -1.04     (-5 20 -313 13):(213 -413 -5 20):(4 -20 -313):(4 -20 -413):
+      (-11 16 5 -19):(-11 19 -6 21): (-21 23 6 -22):(22 -322 21 -14):(-14 18
+      322 -12):(12 -24 524)                                $ skin
+8     4 -0.296    (-27:28:-29:30) -25 31                   $ right lung
+9     4 -0.296    (33:34:32) -26 31                        $ left lung
+10    3 -1.04     -35 36 -37 -38                           $ liver
+11    3 -1.04     -39 40 #47                               $ stomach
+12    3 -1.04     -40                                      $ contents
+13    3 -1.04     -41 42                                   $ urinary bladder
+14    3 -1.04     -42                                      $ contents
+15    3 -1.04     (-43):(-44)                              $ testes
+17    3 -1.04     -45                                      $ brain
+18    3 -1.04     (-48 175 37 -19):(-176 177 -178)         $ esophagus:thoracic+abdominal portion
+118   0           -175 37 -19                              $ void in esophagus
+19    3 -1.04     (-49 50 51 -52):(-53 54 -55 56):(-57 58 59 -52):(-61 62 -59
+      65): (-63 64 -65 5)                                  $ transverse colon imp:p=1 $asc., trans. and desc.co
+20    3 -1.04     (-50 51 -52):(-54 -55 56):(-58 59 -52):(-62 -59 65): (-64
+      -65 5)                                               $ contens-colon
+21    5 -1.4      (-66 20 -5):(20 -5 -67)                  $ leg bones
+24    5 -1.4      (-68 -70 5):(-69 -70 5)                  $ arm bones
+25    5 -1.4      (-71 272 -72 -119):(-71 -73 -273 -119)   $ clavicles
+26    5 -1.4      (75 -74 78 -79 119 80 -81):(75 -74 78 -79 119 -76 77) $ scapulae
+28    5 -1.4      ((-83 82 -86 87 5 -85):(82 -83 87 85 -84)) $ pelvis
+29    5 -1.4      ((-75 89 90 -91):(-75 89 92 -93):(-75 89 94 -95):(-75 89 205
+      -96): (-75 89 97 -98):(-75 89 99 -100):(-75 89 101 -102):(-75 89 103
+      -104): (-75 89 105 -106):(-75 89 107 -108):(-75 89 109 -110): (-75 89
+      111 -211)) #24 #25 #26 #10                           $ rib cage
+41    5 -1.4      (-112 84 -214):(-112 214 -19):(19 -113 -114) $ spine
+42    5 -1.4      -116 45                                  $ skull-cranium
+43    5 -1.4      118 -117 120 -121 -119 116               $ facial skeleton
+44    3 -1.04     (((-125 134 -122 6 -133 123 127):(-126 128 -122 123 -134 6
+      -133)): ((-129 131 134 -122 123 133 -47):(-130 132 -134 -122 123 133
+      -47))) ( -122 123 -23 -124 6 -47)                    $ thyroid
+45    3 -1.04     (-135 365):(-136 -137)                   $ REMAINDER  kidneys
+47    3 -1.04     (-138 139 -339):(-138 339 140)           $ pancreas
+48    3 -1.04     -141                                     $ spleen
+49    3 -1.04     -142                                     $ thymus
+50    3 -1.04     (-143 145):(-144 145)                    $ adrenals
+52    3 -1.04     (-146 147 -148):(-149 150 148 -348) #47  $ gall bladder
+53    3 -1.04     (-147 -148):(-150 148 -348) #47          $ gall bladder-contents
+54    3 -1.04     -151 152 153 #56 #57                     $ heart -left ventricle
+55    3 -1.04     -152 153 #56 #57                         $ heart-left ventricle-contents
+56    3 -1.04     -154 155 153 -156 151                    $ right ventricle
+57    3 -1.04     -155 153 -156 151                        $ right ventricle-contents
+58    3 -1.04     (-157 158 -153 156):(-159 160 -153 -156) $ left atrium-part 1 and 2
+59    3 -1.04     (-158 -153 156):(-160 -153 -156)         $ contents of the left atrium
+60    3 -1.04     -161 162 -153 -156 159                   $ right atrium
+61    3 -1.04     -162 -153 -156 159                       $ contents-right atrium
+62    3 -1.04     ((-82 164 -165 52 -36):(-82 49 164 -165 166 -52)) #19 #20 $ small intestine
+63    3 -1.04     ((-16 5 -19):(19 -6 -21 114)) #8 #9 #10 #11 #12 #13 #14 #18
+      #19 #20 #24 #25 #26 #28 #29 #41 #45 #47 #48 #49 #50 #52 #53 #54 #55 #56
+      #57 #58 #59 #60 #61 #62 #118                         $ trunk
+64    3 -1.04     ((171 -5)(172 -170)(-119 169)(313 413)) 43 44 $ male genitalia
+65   -1           -2:-7:8:-9:10:15                         $ outer void
+
+[ Volume ]
+ reg    vol
+ 1      4.18879
+ 4      4380
+ 6      3170
+ 7      536
+ 8      526
+ 9      454
+ 10     562
+ 11     47.2
+ 12     72.2
+ 13     14.0
+ 14     62.2
+ 15     1.57
+ 17     1210
+ 18     11.1
+ 19     93
+ 20     90.91
+ 21     610
+ 24     239
+ 25     13.7
+ 26     50.4
+ 28     151
+ 29     174
+ 41     243
+ 42     339
+ 43     114
+ 44     3.32
+ 45     111
+ 47     22.7
+ 48     46.4
+ 49     28.5
+ 50     5.07
+ 52     3.59
+ 53     18.9
+ 54     52.0
+ 55     30.2
+ 56     19.8
+ 57     32.0
+ 58     9.31
+ 59     34.0
+ 60     8.09
+ 61     32.7
+ 62     265
+ 63     10660
+ 64     23.2
+
+[ T-Track ]
+    title = Organ-averaged photon fluence (MCNP F4 equivalent)
+     mesh =  reg            $ mesh type is region-wise
+      reg = 8 7 10 11 ( 13 14 ) 15 17 18 ( 19 20 ) 21 24 25 26 28 29 41 42 43
+             ( 42 43 ) 44
+   e-type =    2            $ e-mesh is linear given by emin, emax and ne
+       ne =    1            $ number of e-mesh points
+     emin =    0.0          $ minimum energy [MeV]
+     emax =    1.0          $ maximum energy [MeV]
+     unit =    1            $ unit is [1/cm^2/source]
+     axis =  reg            $ axis of output
+     file = track_organs.out
+     part =  photon
+   epsout =    1            $ (D=0) generate eps file by ANGEL
+
+[ T-Deposit ]
+    title = Organ absorbed dose (MCNP F6 equivalent)
+     mesh =  reg            $ mesh type is region-wise
+      reg = 8 7 10 11 12 ( 11 12 ) 13 14 ( 13 14 ) 15 17 18 19 20 ( 19 20 ) 21 24 25
+             26 28 29 41 42 43 ( 42 43 ) 44 ( 21 24 25 26 28 29 41 42 43 )
+             45 47 48 49 50 ( 52 53 ) ( 54 55 56 57 58 59 60 61 ) 62 64
+   output =  dose           $ deposited energy as dose
+     unit =    0            $ unit is [Gy/source]
+     axis =  reg            $ axis of output
+     file = deposit_organs.out
+     part =  all
+   epsout =    1            $ (D=0) generate eps file by ANGEL
+
+[ T-Track ]
+    title = Photon fluence - sagittal (yz, x = -0.5 to 0.5 cm)
+     mesh =  xyz            $ mesh type is xyz scoring mesh
+   x-type =    1            $ x-mesh is given by the below data
+       nx =    1            $ number of x-mesh points
+           -0.49  0.51
+   y-type =    2            $ y-mesh is linear given by ymin, ymax and ny
+       ny =  226            $ number of y-mesh points
+     ymin = -103          $ minimum value of y-mesh points
+     ymax = 10            $ maximum value of y-mesh points
+   z-type =    2            $ z-mesh is linear given by zmin, zmax and nz
+       nz =  227            $ number of z-mesh points
+     zmin = -50           $ minimum value of z-mesh points
+     zmax = 63.5          $ maximum value of z-mesh points
+     part =  photon
+   e-type =    1            $ e-mesh is given by the below data
+       ne =    1            $ number of e-mesh points
+            0.0  1.0
+     unit =    1            $ unit is [1/cm^2/source]
+     axis =   yz            $ axis of output
+     file = track_yz.out    $ file name of output for the above axis
+    gshow =    1            $ 0: no 1:bnd, 2:bnd+mat, 3:bnd+reg 4:bnd+lat
+   epsout =    1            $ (D=0) generate eps file by ANGEL
+
+[ T-Track ]
+    title = Photon fluence - coronal (xz, y = -7.5 to 7.5 cm)
+     mesh =  xyz            $ mesh type is xyz scoring mesh
+   x-type =    2            $ x-mesh is linear given by xmin, xmax and nx
+       nx =   54            $ number of x-mesh points
+     xmin = -13.5         $ minimum value of x-mesh points
+     xmax = 13.5          $ maximum value of x-mesh points
+   y-type =    1            $ y-mesh is given by the below data
+       ny =    1            $ number of y-mesh points
+           -7.49  7.51
+   z-type =    2            $ z-mesh is linear given by zmin, zmax and nz
+       nz =  227            $ number of z-mesh points
+     zmin = -50           $ minimum value of z-mesh points
+     zmax = 63.5          $ maximum value of z-mesh points
+     part =  photon
+   e-type =    1            $ e-mesh is given by the below data
+       ne =    1            $ number of e-mesh points
+            0.0  1.0
+     unit =    1            $ unit is [1/cm^2/source]
+     axis =   xz            $ axis of output
+     file = track_xz.out    $ file name of output for the above axis
+    gshow =    1            $ 0: no 1:bnd, 2:bnd+mat, 3:bnd+reg 4:bnd+lat
+   epsout =    1            $ (D=0) generate eps file by ANGEL
+
+[ T-Track ]
+    title = Photon fluence - transverse at source height (xy, z = 53.3 to 56.3 cm)
+     mesh =  xyz            $ mesh type is xyz scoring mesh
+   x-type =    2            $ x-mesh is linear given by xmin, xmax and nx
+       nx =   54            $ number of x-mesh points
+     xmin = -13.5         $ minimum value of x-mesh points
+     xmax = 13.5          $ maximum value of x-mesh points
+   y-type =    2            $ y-mesh is linear given by ymin, ymax and ny
+       ny =  226            $ number of y-mesh points
+     ymin = -103          $ minimum value of y-mesh points
+     ymax = 10            $ maximum value of y-mesh points
+   z-type =    1            $ z-mesh is given by the below data
+       nz =    1            $ number of z-mesh points
+           53.31  56.31
+     part =  photon
+   e-type =    1            $ e-mesh is given by the below data
+       ne =    1            $ number of e-mesh points
+            0.0  1.0
+     unit =    1            $ unit is [1/cm^2/source]
+     axis =   xy            $ axis of output
+     file = track_xy.out    $ file name of output for the above axis
+    gshow =    1            $ 0: no 1:bnd, 2:bnd+mat, 3:bnd+reg 4:bnd+lat
+   epsout =    1            $ (D=0) generate eps file by ANGEL
+
+[ T-Gshow ]
+    title = Geometry - sagittal (x = 0.01)
+     mesh =  xyz
+   x-type =    1            $ x-mesh is given by the below data
+       nx =    1            $ number of x-mesh points
+           -0.24  0.26
+   y-type =    2            $ y-mesh is linear given by ymin, ymax and ny
+       ny =  452            $ number of y-mesh points
+     ymin = -103          $ minimum value of y-mesh points
+     ymax = 10            $ maximum value of y-mesh points
+   z-type =    2            $ z-mesh is linear given by zmin, zmax and nz
+       nz =  454            $ number of z-mesh points
+     zmin = -50           $ minimum value of z-mesh points
+     zmax = 63.5          $ maximum value of z-mesh points
+     axis =   yz
+   output =    2            $ region boundary + material colour
+     file = gshow_yz.out
+   epsout =    1
+
+[ T-Gshow ]
+    title = Geometry - coronal (y = 0.01)
+     mesh =  xyz
+   x-type =    2            $ x-mesh is linear given by xmin, xmax and nx
+       nx =  108            $ number of x-mesh points
+     xmin = -13.5         $ minimum value of x-mesh points
+     xmax = 13.5          $ maximum value of x-mesh points
+   y-type =    1            $ y-mesh is given by the below data
+       ny =    1            $ number of y-mesh points
+           -0.24  0.26
+   z-type =    2            $ z-mesh is linear given by zmin, zmax and nz
+       nz =  454            $ number of z-mesh points
+     zmin = -50           $ minimum value of z-mesh points
+     zmax = 63.5          $ maximum value of z-mesh points
+     axis =   xz
+   output =    2            $ region boundary + material colour
+     file = gshow_xz.out
+   epsout =    1
+
+[ End ]

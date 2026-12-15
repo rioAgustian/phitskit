@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "phitskit"
-version = "0.3.0"
+version = "0.4.0"
 description = "Python toolkit coupled with PHITS: load and visualise the ICRP adult reference phantoms (ICRP 145 MRCP, ICRP 110 voxel) and ORNL stylised phantoms with matplotlib."
 readme = "README.md"
 requires-python = ">=3.9"
@@ -20,6 +20,7 @@ classifiers = [
 
 [project.optional-dependencies]
 notebook = ["jupyter", "ipykernel"]
+interactive = ["plotly>=5", "scikit-image>=0.19"]
 test = ["pytest"]
 docs = ["mkdocs-material", "mkdocstrings[python]"]
 
@@ -29,3 +30,6 @@ Documentation = "https://rioagustian.github.io/phitskit/"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.setuptools.package-data]
+phitskit = ["data/ornl/README.md", "data/ornl/*/*_phits.inp"]

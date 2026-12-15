@@ -5,14 +5,15 @@
 **Documentation: https://rioagustian.github.io/phitskit/**
 
 **A Python toolkit coupled with [PHITS](https://phits.jaea.go.jp/).**
-The first module loads **both ICRP adult reference phantoms that ship with PHITS** and the
-**ORNL stylised (mathematical) phantom family** from your own PHITS inputs, and visualises them with
-matplotlib: exact planar cuts, shaded 3D-like views, organ surfaces, a geometry audit, and PHITS
-organ-dose tallies mapped onto the anatomy.
+phitskit loads **both ICRP adult reference phantoms that ship with PHITS** and the
+**ORNL stylised (mathematical) phantom family** (bundled) and visualises them with matplotlib or
+in interactive 3D: exact planar cuts, shaded 3D-like views, organ surfaces, a geometry audit, and
+PHITS organ-dose tallies mapped onto the anatomy. For proton therapy it builds pencil beams in a
+water cube, reads PHITS tallies, measures Bragg peaks and designs spread-out Bragg peaks.
 
 | | ICRP 145 **mesh (MRCP)** | ICRP 110 **voxel** | **ORNL stylised** |
 |---|---|---|---|
-| Source | PHITS `sample/icrp/mrcp` | PHITS `sample/icrp/voxel` | your PHITS inputs (`ORNL_PHANTOMS`) |
+| Source | PHITS `sample/icrp/mrcp` | PHITS `sample/icrp/voxel` | bundled (from Krstić & Nikezić, cite them) |
 | Geometry | tetrahedral mesh (`LAT=3`) | repeated lattice (`lat=1`) | quadric surfaces + cells (CSG) |
 | Phantoms | adult male, female | adult male, female | newborn, 1, 5, 10, 15 y, adult female, male |
 | Load | `pk.load_mrcp("AM")` | `pk.load_voxel("AM")` | `pk.load_ornl("AMALE")` |
@@ -40,7 +41,7 @@ All return phantoms with the **same plotting API**. `pk.load_phantom("mrcp" | "v
 ```bash
 pip install git+https://github.com/rioAgustian/phitskit
 # with Jupyter
-pip install "phitskit[notebook] @ git+https://github.com/rioAgustian/phitskit"
+pip install "phitskit[notebook,interactive] @ git+https://github.com/rioAgustian/phitskit"
 ```
 
 Requires Python ≥ 3.9, numpy, matplotlib, pandas, scipy, and **PHITS ≥ 3.02** with its
@@ -79,7 +80,7 @@ inp = pk.write_voxel_input("runs/ICRP110-AM_dose.inp", "AM", mode="dose", ivoxel
 ### ORNL stylised phantoms
 
 ```python
-am = pk.load_ornl("AMALE", ornl_dir="D:/ORNL_phantoms")   # or set ORNL_PHANTOMS
+am = pk.load_ornl("AMALE")                 # bundled; ornl_dir= for your own inputs
 am.plot_projection("front", exclude_groups=["Skin", "Soft tissue"])
 am.check                 # overlapping cells / gaps found while voxelising
 am.volume_check()        # geometry volume vs the input's [Volume] section
@@ -92,6 +93,38 @@ phitskit evaluates the input's own surfaces and cells (`p, s, sq, gq, c/z, kz, t
 99.0–99.9 % of pixels.
 
 ![ORNL family](docs/images/ornl_family.png)
+
+The bundled ORNL inputs were converted to PHITS from the MCNP-4B input files of D. Krstić and
+D. Nikezić (Comput. Phys. Commun. 176 (2007) 33-37), which are free to use with citation. See
+[`src/phitskit/data/ornl/README.md`](src/phitskit/data/ornl/README.md) for the full citation list
+and known issues.
+
+### Interactive 3D
+
+```python
+fig = am.plot_3d(exclude_groups=["Soft tissue"], opacity={"Skin": 0.12})
+fig.show()                       # drag to rotate, scroll to zoom, click the legend to hide tissues
+fig.write_html("am_3d.html")
+```
+
+[Live demo on the documentation site](https://rioagustian.github.io/phitskit/guide/interactive/).
+
+### Proton beams and spread-out Bragg peaks
+
+```python
+water = pk.WaterPhantom()                              # 30 cm water cube
+beam  = pk.ProtonBeam(energy=150)                      # Gaussian spot, 1 % energy spread
+inp   = pk.write_water_input("runs/p150.inp", beam, water, let=True)
+pk.run_phits(inp)
+z, d, err = pk.read_depth_dose("runs/p150_idd.out")
+pk.bragg_metrics(z, d).r80                             # range
+
+lib  = pk.BraggLibrary.from_phits("runs/library")      # or .from_bortfeld(energies)
+plan = pk.design_sobp(lib, proximal=10, distal=15)
+pk.write_water_input("runs/sobp.inp", plan.beams())    # one multi-energy PHITS run
+```
+
+![SOBP](docs/images/sobp_10_15.png)
 
 ### Coupling with PHITS
 
@@ -116,6 +149,9 @@ am.plot_slice("y", 0, color_by="value", values=dose, log=True,
 - [`03_ORNL_stylised_phantoms.ipynb`](notebooks/03_ORNL_stylised_phantoms.ipynb): the ORNL family
   (newborn to adult), exact cuts, 3D views, a geometry audit of the inputs, three generations of
   adult male phantoms, and the ORNL PHITS input.
+- [`04_proton_bragg_peaks_and_SOBP.ipynb`](notebooks/04_proton_bragg_peaks_and_SOBP.ipynb): water
+  cube, proton ranges vs NIST PSTAR, Bragg peaks, PHITS inputs and tally reading, SOBP design.
+- [`05_interactive_3d.ipynb`](notebooks/05_interactive_3d.ipynb): rotatable 3D phantoms.
 
 ## Coordinates and conventions
 
@@ -129,7 +165,7 @@ which is also the PHITS cell and material number. Region tallies therefore map d
 Both phantom sets are distributed with PHITS with ICRP approval and **may not be redistributed**.
 This repository contains **no phantom data**: phitskit reads the files from
 `<PHITSPATH>/sample/icrp/mrcp/phantoms` and `<PHITSPATH>/sample/icrp/voxel` on your own computer,
-and the ORNL inputs from your own folder.
+and bundles only the ORNL inputs, which are free to use with citation.
 The ICRP 110 organ names in `phitskit.voxel.ICRP110_ORGANS` are the published organ-ID list only.
 When you publish results that use the phantoms, cite:
 
@@ -149,7 +185,9 @@ without any phantom data.
 
 ## Roadmap
 - xyz-mesh tally readers (`[t-deposit]`, `[t-track]`) overlaid on the cuts
-- Tetra-mesh sources (`s-type = 24`) for internal dosimetry
+- Proton phase 3: tumour targets inside the phantoms, beam's-eye-view placement
+- Proton phase 4: pencil-beam scanning plans, DVHs and gamma index
+- Proton phase 5-6: LET-weighted and variable-RBE dose; out-of-field neutron dose with the phantoms
 - ORNL organ-dose tables (organ masses from the geometry instead of `[Volume]`)
 - Effective dose with ICRP 103 tissue weighting factors
 
