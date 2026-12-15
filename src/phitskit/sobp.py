@@ -28,7 +28,7 @@ def sobp_energies(proximal, distal, spacing=None, n=None, distal_margin=None):
     """Beam energies [MeV] whose ranges cover ``[proximal, distal]`` cm of water.
 
     The deepest layer's CSDA range lies ``distal_margin`` beyond ``distal`` (default:
-    1.5 x the range straggling sigma, about 0.3 cm at 15 cm) so that the plateau, not the
+    1.5 x the range straggling sigma, about 0.45 cm at 15 cm) so that the plateau, not the
     distal fall-off, covers the target edge. Ranges are spaced by ``spacing`` cm
     (default: about one peak width, 0.02 x distal, within 0.15-0.4 cm) or split into
     ``n`` layers.

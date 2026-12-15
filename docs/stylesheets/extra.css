@@ -8,3 +8,21 @@
 }
 .md-typeset img { border-radius: 4px; }
 .md-typeset table:not([class]) { font-size: 0.72rem; }
+
+/* Colour palette: "night owl" navy with amber, taken from the logo */
+:root, [data-md-color-scheme="default"] {
+  --md-primary-fg-color:        #1B1B2F;
+  --md-primary-fg-color--light: #2E2E4A;
+  --md-primary-fg-color--dark:  #11111F;
+  --md-accent-fg-color:         #F2A541;
+  --md-accent-fg-color--transparent: #F2A5411a;
+  --md-typeset-a-color:         #3A3A8C;
+}
+[data-md-color-scheme="slate"] {
+  --md-primary-fg-color:        #1B1B2F;
+  --md-primary-fg-color--light: #2E2E4A;
+  --md-primary-fg-color--dark:  #11111F;
+  --md-accent-fg-color:         #F2A541;
+  --md-accent-fg-color--transparent: #F2A5411a;
+  --md-typeset-a-color:         #F2A541;
+}

@@ -1,5 +1,12 @@
 # Changelog
 
+## Documentation update — 2026-12-15
+
+- New proton-beam user guide in six pages: overview, Tutorial 1 (a Bragg peak), beam, phantom
+  and tally options, reading PHITS results, Tutorial 2 (a spread-out Bragg peak) and
+  troubleshooting.
+- New colour palette, "night owl" navy with amber, taken from the logo.
+
 ## 0.4.0 — 2026-12-15
 
 **Proton beams (roadmap phases 1-2), interactive 3D, bundled ORNL phantoms**

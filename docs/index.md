@@ -60,7 +60,7 @@ am.plot_projection("front", exclude_groups=["Skin", "Muscle", "Adipose / RST", "
   to hide tissues; saves to stand-alone HTML. [Try the demo](guide/interactive.md).
 - **Proton beams.** Pencil beams in a water cube or cylinder, CSDA ranges (Bethe, checked
   against NIST PSTAR), PHITS tally readers, Bragg-peak metrics, the Bortfeld analytical
-  curve, and SOBP design. See [Proton beams](guide/proton.md).
+  curve, and SOBP design. See [Proton beams](guide/proton/index.md).
 - **PHITS coupling.** Write gshow / 3dshow / organ-dose inputs, run PHITS, read
   `[t-deposit]` region tallies and draw organ-dose maps.
 
@@ -69,7 +69,7 @@ am.plot_projection("front", exclude_groups=["Skin", "Muscle", "Adipose / RST", "
 - [Installation](installation.md) and [Getting started](getting-started.md)
 - User guide: [MRCP phantoms](guide/mrcp.md), [Voxel phantoms](guide/voxel.md),
   [ORNL stylised phantoms](guide/ornl.md), [Interactive 3D](guide/interactive.md),
-  [Proton beams and SOBP](guide/proton.md),
+  [Proton beams and SOBP](guide/proton/index.md),
   [Plotting](guide/plotting.md), [Coupling with PHITS](guide/phits.md),
   [Conventions](guide/conventions.md)
 - [API reference](api/index.md)
