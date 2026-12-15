@@ -2,7 +2,7 @@
 
 # phitskit
 
-📖 **Documentation: https://rioagustian.github.io/phitskit/**
+**Documentation: https://rioagustian.github.io/phitskit/**
 
 **A Python toolkit coupled with [PHITS](https://phits.jaea.go.jp/).**
 The first module loads **both ICRP adult reference phantoms that ship with PHITS** and the
