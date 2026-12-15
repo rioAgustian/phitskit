@@ -93,6 +93,7 @@ class TetMesh:
     # ------------------------------------------------------------------ I/O
     @classmethod
     def from_files(cls, node_file, ele_file) -> "TetMesh":
+        """Read ``.node``/``.ele`` text files directly (no cache)."""
         nid, xyz = read_node(node_file)
         _, conn, attr = read_ele(ele_file)
         # map node IDs (0- or 1-based, possibly non-contiguous) to row indices
@@ -140,10 +141,12 @@ class TetMesh:
     # --------------------------------------------------------- properties
     @property
     def n_tets(self) -> int:
+        """Number of tetrahedra."""
         return len(self.tets)
 
     @property
     def n_nodes(self) -> int:
+        """Number of nodes."""
         return len(self.nodes)
 
     @property

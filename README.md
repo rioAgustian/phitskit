@@ -1,5 +1,7 @@
 # phitskit
 
+📖 **Documentation: https://rioagustian.github.io/phitskit/**
+
 **A Python toolkit coupled with [PHITS](https://phits.jaea.go.jp/).**
 The first module loads **both ICRP adult reference phantoms that ship with PHITS** straight from your
 PHITS installation and visualises them with matplotlib: exact planar cuts, shaded 3D-like views, organ
@@ -124,3 +126,11 @@ The tests use a small synthetic tetrahedral mesh and voxel lattice, so they run 
 
 ## License
 MIT. Author: Rio Agustian Gilang Fernando.
+
+## Building the documentation
+
+```bash
+pip install -e ".[docs]"
+mkdocs serve          # live preview at http://127.0.0.1:8000
+mkdocs gh-deploy      # publish to GitHub Pages
+```

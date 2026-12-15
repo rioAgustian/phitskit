@@ -1,0 +1,86 @@
+site_name: phitskit
+site_description: Python toolkit coupled with PHITS for the ICRP reference phantoms (ICRP 145 MRCP and ICRP 110 voxel).
+site_author: Rio Agustian Gilang Fernando
+site_url: https://rioagustian.github.io/phitskit/
+repo_url: https://github.com/rioAgustian/phitskit
+repo_name: rioAgustian/phitskit
+edit_uri: edit/main/docs/
+copyright: Copyright &copy; 2026 Rio Agustian Gilang Fernando — MIT License. ICRP phantom data are not included.
+
+theme:
+  name: material
+  features:
+    - navigation.tabs
+    - navigation.sections
+    - navigation.top
+    - navigation.footer
+    - toc.follow
+    - search.highlight
+    - content.code.copy
+  palette:
+    - media: "(prefers-color-scheme: light)"
+      scheme: default
+      primary: indigo
+      accent: indigo
+      toggle: {icon: material/weather-night, name: Dark mode}
+    - media: "(prefers-color-scheme: dark)"
+      scheme: slate
+      primary: indigo
+      accent: indigo
+      toggle: {icon: material/weather-sunny, name: Light mode}
+  icon:
+    repo: fontawesome/brands/github
+
+extra_css:
+  - stylesheets/extra.css
+
+markdown_extensions:
+  - admonition
+  - attr_list
+  - md_in_html
+  - tables
+  - toc: {permalink: true}
+  - pymdownx.details
+  - pymdownx.highlight: {anchor_linenums: true}
+  - pymdownx.inlinehilite
+  - pymdownx.superfences
+
+plugins:
+  - search
+  - mkdocstrings:
+      handlers:
+        python:
+          paths: [src]
+          options:
+            docstring_style: numpy
+            show_source: true
+            show_root_heading: true
+            show_root_full_path: false
+            show_symbol_type_heading: true
+            show_signature_annotations: false
+            separate_signature: true
+            members_order: source
+            merge_init_into_class: true
+            filters: ["!^_"]
+            heading_level: 3
+
+nav:
+  - Home: index.md
+  - Installation: installation.md
+  - Getting started: getting-started.md
+  - User guide:
+      - MRCP phantoms (ICRP 145): guide/mrcp.md
+      - Voxel phantoms (ICRP 110): guide/voxel.md
+      - Plotting: guide/plotting.md
+      - Coupling with PHITS: guide/phits.md
+      - Conventions: guide/conventions.md
+  - API reference:
+      - api/index.md
+      - Phantoms: api/phantoms.md
+      - Plotting: api/plotting.md
+      - PHITS coupling: api/phits.md
+      - Organs: api/organs.md
+      - Tetrahedral mesh: api/tetmesh.md
+      - Paths: api/paths.md
+  - Data and citation: data.md
+  - Changelog: changelog.md

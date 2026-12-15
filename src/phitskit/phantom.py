@@ -29,6 +29,7 @@ class PhantomBase:
 
     @property
     def label(self) -> str:
+        """Short name such as ``"MRCP-AM"`` or ``"ICRP110-AF"`` (used in plot titles)."""
         return f"{'MRCP' if self.kind == 'mrcp' else 'ICRP110'}-{self.sex}"
 
     @property
@@ -54,6 +55,7 @@ class PhantomBase:
         return [u for u, o in self.organs.items() if r.search(o.name)]
 
     def ids_in_groups(self, groups) -> list[int]:
+        """Organ IDs that belong to one or more tissue groups (see ``TISSUE_GROUPS``)."""
         if isinstance(groups, str):
             groups = [groups]
         bad = set(groups) - set(TISSUE_GROUPS)
@@ -97,21 +99,25 @@ class PhantomBase:
 
     # -------------------------------------------------------------- plots
     def plot_slice(self, axis="z", value=0.0, ax=None, **kw):
+        """Planar cut at ``axis = value`` cm. See :func:`phitskit.plotting.plot_slice`."""
         from .plotting import plot_slice
 
         return plot_slice(self, axis=axis, value=value, ax=ax, **kw)
 
     def plot_orthogonal(self, point=(0.0, 0.0, 0.0), **kw):
+        """Coronal, sagittal and transverse cuts. See :func:`phitskit.plotting.plot_orthogonal`."""
         from .plotting import plot_orthogonal
 
         return plot_orthogonal(self, point=point, **kw)
 
     def plot_projection(self, view="front", ax=None, **kw):
+        """Shaded 3D-like view. See :func:`phitskit.plotting.plot_projection`."""
         from .plotting import plot_projection
 
         return plot_projection(self, view=view, ax=ax, **kw)
 
     def plot_organ_3d(self, organs, ax=None, **kw):
+        """3D organ surfaces. See :func:`phitskit.plotting.plot_organ_3d`."""
         from .plotting import plot_organ_3d
 
         return plot_organ_3d(self, organs, ax=ax, **kw)
@@ -143,6 +149,7 @@ class MRCPPhantom(PhantomBase):
     @classmethod
     def load(cls, sex: str = "AM", phits_path: str | os.PathLike | None = None,
              phantom_dir: str | os.PathLike | None = None, cache=True, verbose=True):
+        """Load from a PHITS installation; same arguments as :func:`load_mrcp`."""
         f = mrcp_files(sex, phantom_dir=phantom_dir, phits_path=phits_path)
         mesh = TetMesh.load(f["node"], f["ele"], cache=cache, verbose=verbose)
         organs = build_organ_table(f["cell"], f["material"])
@@ -157,9 +164,11 @@ class MRCPPhantom(PhantomBase):
 
     @property
     def bounds(self) -> np.ndarray:
+        """``[[xmin, ymin, zmin], [xmax, ymax, zmax]]`` in cm."""
         return self.mesh.bounds
 
     def tag_volumes(self) -> dict[int, float]:
+        """Volume of every organ computed from the tetrahedra, ``{organ_id: cm³}``."""
         return self.mesh.tag_volumes()
 
     def mask(self, include=None, exclude=None, include_groups=None, exclude_groups=None):
@@ -176,7 +185,26 @@ class MRCPPhantom(PhantomBase):
 
 
 def load_mrcp(sex: str = "AM", phits_path=None, phantom_dir=None, cache=True, verbose=True):
-    """Load an ICRP 145 MRCP phantom shipped with PHITS. See :class:`MRCPPhantom`."""
+    """Load an ICRP 145 mesh-type phantom (MRCP) shipped with PHITS.
+
+    Parameters
+    ----------
+    sex : {"AM", "AF"}
+        Adult male or adult female.
+    phits_path : str or path, optional
+        PHITS root folder. Defaults to ``$PHITSPATH``, then common install locations.
+    phantom_dir : str or path, optional
+        Folder holding ``MRCP-AM.*`` directly; overrides ``phits_path``.
+    cache : bool or str or path
+        ``True`` keeps a binary copy of the mesh in the user cache folder (fast reloads),
+        a path uses that folder, ``False`` disables caching.
+    verbose : bool
+        Print progress messages.
+
+    Returns
+    -------
+    MRCPPhantom
+    """
     return MRCPPhantom.load(sex, phits_path=phits_path, phantom_dir=phantom_dir,
                             cache=cache, verbose=verbose)
 

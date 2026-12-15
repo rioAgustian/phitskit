@@ -21,9 +21,11 @@ classifiers = [
 [project.optional-dependencies]
 notebook = ["jupyter", "ipykernel"]
 test = ["pytest"]
+docs = ["mkdocs-material", "mkdocstrings[python]"]
 
 [project.urls]
 Homepage = "https://github.com/rioAgustian/phitskit"
+Documentation = "https://rioagustian.github.io/phitskit/"
 
 [tool.setuptools.packages.find]
 where = ["src"]

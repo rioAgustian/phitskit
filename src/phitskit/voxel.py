@@ -88,7 +88,7 @@ _OPS = {ast.Add: operator.add, ast.Sub: operator.sub, ast.Mult: operator.mul,
 
 def _num(expr: str) -> float:
     """Evaluate a simple PHITS arithmetic expression such as ``-27.1399+0.001``."""
-    def ev(n):
+    def ev(n):  # noqa: D401 - small recursive evaluator
         if isinstance(n, ast.Constant):
             return float(n.value)
         if isinstance(n, ast.BinOp):
@@ -261,6 +261,7 @@ class VoxelPhantom(PhantomBase):
 
     @classmethod
     def load(cls, sex="AM", phits_path=None, voxel_dir=None, cache=True, verbose=True):
+        """Load from a PHITS installation; same arguments as :func:`load_voxel`."""
         f = voxel_files(sex, voxel_dir=voxel_dir, phits_path=phits_path)
         geo = read_voxel_input(f["inp"])
         labels = None
@@ -305,21 +306,26 @@ class VoxelPhantom(PhantomBase):
 
     @property
     def bounds(self) -> np.ndarray:
+        """``[[xmin, ymin, zmin], [xmax, ymax, zmax]]`` of the lattice in cm."""
         return np.vstack([self.origin, self.origin + self.spacing * self.labels.shape])
 
     @property
     def voxel_volume(self) -> float:
+        """Volume of one voxel in cm³."""
         return float(np.prod(self.spacing))
 
     def tag_volumes(self) -> dict[int, float]:
+        """Volume of every organ from voxel counts, ``{organ_id: cm³}``."""
         c = np.bincount(self.labels.ravel())
         return {u: float(c[u]) * self.voxel_volume for u in np.nonzero(c)[0].tolist() if u}
 
     def centers(self, axis: str) -> np.ndarray:
+        """Voxel-centre coordinates (cm) along ``axis`` (``"x"``, ``"y"`` or ``"z"``)."""
         a = "xyz".index(axis)
         return self.origin[a] + (np.arange(self.labels.shape[a]) + 0.5) * self.spacing[a]
 
     def index_of(self, axis: str, value: float) -> int:
+        """Lattice index of the voxel plane containing coordinate ``value`` (clipped to the grid)."""
         a = "xyz".index(axis)
         i = int(np.floor((value - self.origin[a]) / self.spacing[a]))
         return int(np.clip(i, 0, self.labels.shape[a] - 1))
@@ -340,6 +346,25 @@ class VoxelPhantom(PhantomBase):
 
 
 def load_voxel(sex="AM", phits_path=None, voxel_dir=None, cache=True, verbose=True):
-    """Load an ICRP 110 voxel phantom shipped with PHITS. See :class:`VoxelPhantom`."""
+    """Load an ICRP 110 adult voxel phantom shipped with PHITS.
+
+    Parameters
+    ----------
+    sex : {"AM", "AF"}
+        Adult male (``male.inp``) or adult female (``female.inp``).
+    phits_path : str or path, optional
+        PHITS root folder. Defaults to ``$PHITSPATH``, then common install locations.
+    voxel_dir : str or path, optional
+        Folder holding ``male.inp`` and ``male-lattice.inp`` directly; overrides ``phits_path``.
+    cache : bool or str or path
+        ``True`` keeps a compressed binary copy of the lattice in the user cache folder,
+        a path uses that folder, ``False`` disables caching.
+    verbose : bool
+        Print progress messages.
+
+    Returns
+    -------
+    VoxelPhantom
+    """
     return VoxelPhantom.load(sex, phits_path=phits_path, voxel_dir=voxel_dir,
                              cache=cache, verbose=verbose)

@@ -72,7 +72,7 @@ def use_style():
 
 
 def group_legend(ax, groups, loc="upper left", bbox_to_anchor=(1.02, 1.0), ncol=1, **kw):
-    """Legend of anatomical tissue groups."""
+    """Add a legend of anatomical tissue groups to ``ax`` (only the ``groups`` given)."""
     handles = [Patch(facecolor=GROUP_COLORS[g], edgecolor="0.4", linewidth=0.5, label=g)
                for g in GROUP_COLORS if g in set(groups)]
     return ax.legend(handles=handles, loc=loc, bbox_to_anchor=bbox_to_anchor, ncol=ncol,
@@ -105,11 +105,53 @@ def plot_slice(ph, axis="z", value=0.0, ax=None, color_by="group", values=None,
                cmap="inferno", log=False, value_label="value", include=None, exclude=None,
                include_groups=None, exclude_groups=None, legend=True, edges=False,
                title=True):
-    """Exact cross-section of the phantom at ``axis = value`` (cm).
+    """Planar cut through a phantom at ``axis = value`` (cm).
 
-    Each tetrahedron cut by the plane becomes a filled triangle/quad coloured by
-    its organ's tissue group (``color_by="group"``), a distinct colour per organ
-    (``"organ"``), or a scalar per organ such as a PHITS dose (``"value"``).
+    For an MRCP phantom every tetrahedron crossed by the plane becomes a filled triangle or
+    quadrilateral, so the cut is exact. For a voxel phantom the plane of voxels containing
+    ``value`` is drawn without interpolation. Transverse cuts (``axis="z"``) are shown with
+    anterior up.
+
+    Parameters
+    ----------
+    ph : MRCPPhantom or VoxelPhantom
+    axis : {"x", "y", "z"}
+        Normal of the cutting plane: ``"x"`` sagittal, ``"y"`` coronal, ``"z"`` transverse.
+    value : float
+        Plane position in cm.
+    ax : matplotlib.axes.Axes, optional
+        Axes to draw into; a new figure is created if omitted.
+    color_by : {"group", "organ", "value"}
+        ``"group"``: anatomical colour of the tissue group; ``"organ"``: a distinct colour
+        per organ ID; ``"value"``: colour by ``values`` through ``cmap``.
+    values : dict[int, float], optional
+        Scalar per organ ID for ``color_by="value"``, e.g. organ doses from
+        :func:`phitskit.values_from_tally`. Organs without a value are drawn grey.
+    cmap : str or Colormap
+        Colour map for ``color_by="value"``.
+    log : bool
+        Logarithmic colour scale for ``color_by="value"``.
+    value_label : str
+        Colour-bar label for ``color_by="value"``.
+    include, exclude : list of int, optional
+        Organ IDs to keep / remove (e.g. from ``ph.find("Liver")``).
+    include_groups, exclude_groups : list of str, optional
+        Tissue groups to keep / remove (see ``phitskit.TISSUE_GROUPS``).
+    legend : bool
+        Show the tissue-group legend (``color_by="group"``).
+    edges : bool
+        Outline every tetrahedron cut (MRCP only), useful to inspect the mesh.
+    title : bool
+        Add an automatic title.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+
+    Examples
+    --------
+    >>> am.plot_slice("z", 46)                                   # transverse cut through the heart
+    >>> am.plot_slice("x", 3.5, color_by="organ", legend=False)  # sagittal cut, one colour per organ
     """
     if ax is None:
         _, ax = plt.subplots(figsize=(6, 6))
@@ -142,7 +184,28 @@ def plot_slice(ph, axis="z", value=0.0, ax=None, color_by="group", values=None,
 
 def plot_orthogonal(ph, point=(0.0, 0.0, 0.0), color_by="group", figsize=(14, 7.5),
                     legend=True, **kw):
-    """Coronal, sagittal and transverse cuts through ``point`` = (x, y, z) in cm."""
+    """Coronal, sagittal and transverse cuts through one point, side by side.
+
+    Dashed lines in the coronal and sagittal panels mark where the other cuts lie.
+
+    Parameters
+    ----------
+    ph : MRCPPhantom or VoxelPhantom
+    point : tuple of float
+        ``(x, y, z)`` in cm.
+    color_by : {"group", "organ", "value"}
+        See :func:`plot_slice`.
+    figsize : tuple of float
+        Figure size in inches.
+    legend : bool
+        Show the tissue-group legend next to the transverse panel.
+    **kw
+        Passed to :func:`plot_slice` (e.g. ``values``, ``exclude_groups``).
+
+    Returns
+    -------
+    matplotlib.figure.Figure
+    """
     x, y, z = point
     fig = plt.figure(figsize=figsize)
     gs = fig.add_gridspec(1, 3, width_ratios=[1.0, 0.75, 1.25], wspace=0.35)
@@ -166,8 +229,53 @@ def plot_projection(ph, view="front", ax=None, color_by="group", values=None, cm
                     legend=True, title=True, background="white"):
     """Shaded orthographic 3D-like view of the selected tissues.
 
-    Hide outer tissues to reveal the anatomy, e.g.
-    ``exclude_groups=["Skin", "Muscle", "Adipose / RST", "Breast", "Blood", "Lymph nodes"]``.
+    The first surface of the selection seen along the viewing direction is drawn and shaded
+    with a light from the upper left. MRCP: a z-buffer of the boundary triangles of the
+    selected tetrahedra, shaded with their true normals. Voxel: first voxel hit along each
+    grid line, shaded with normals of the smoothed depth map. Remove outer tissues to reveal
+    the anatomy, e.g.
+    ``exclude_groups=["Skin", "Muscle", "Adipose / RST", "Breast", "Lymph nodes", "Air"]``.
+
+    Parameters
+    ----------
+    ph : MRCPPhantom or VoxelPhantom
+    view : {"front", "back", "left", "right"}
+        Viewing side. ``"left"`` means the viewer stands on the phantom's left (+x).
+        In the front view the phantom's right side is on the image left.
+    ax : matplotlib.axes.Axes, optional
+    color_by : {"group", "organ", "value"}
+        ``"group"``: anatomical colour of the tissue group; ``"organ"``: a distinct colour
+        per organ ID; ``"value"``: colour by ``values`` through ``cmap``.
+    values : dict[int, float], optional
+        Scalar per organ ID for ``color_by="value"``, e.g. organ doses from
+        :func:`phitskit.values_from_tally`. Organs without a value are drawn grey.
+    cmap : str or Colormap
+        Colour map for ``color_by="value"``.
+    log : bool
+        Logarithmic colour scale for ``color_by="value"``.
+    value_label : str
+        Colour-bar label for ``color_by="value"``.
+    include, exclude : list of int, optional
+        Organ IDs to keep / remove (e.g. from ``ph.find("Liver")``).
+    include_groups, exclude_groups : list of str, optional
+        Tissue groups to keep / remove (see ``phitskit.TISSUE_GROUPS``).
+    pixel : float
+        Image pixel size in cm (MRCP only; voxel views use the voxel size).
+    shading : bool
+        Apply lighting; ``False`` gives flat colours.
+    legend, title : bool
+        Legend of the tissue groups shown / automatic title.
+    background : str
+        Background colour.
+
+    Returns
+    -------
+    matplotlib.axes.Axes
+
+    Examples
+    --------
+    >>> am.plot_projection("front")                                        # skin
+    >>> am.plot_projection("left", include_groups=["Cortical bone", "Spongiosa"])  # skeleton
     """
     import matplotlib as mpl
     from matplotlib.colors import to_rgba
@@ -214,11 +322,38 @@ def plot_projection(ph, view="front", ax=None, color_by="group", values=None, cm
 
 def plot_organ_3d(ph, organs, ax=None, color_by="group", alpha=1.0, max_faces=300_000,
                   elev=10, azim=-60, seed=0):
-    """3D surface of one or more organs (IDs, names/regex, or tissue-group names).
+    """3D surfaces of one or more organs with matplotlib's ``Poly3DCollection``.
 
-    MRCP: boundary triangles of the selected tetrahedra. Voxel: exposed voxel faces.
-    Best for single organs or small groups (large surfaces are randomly thinned to
-    ``max_faces``).
+    MRCP: boundary triangles of each organ's tetrahedra. Voxel: exposed voxel faces.
+    Best for single organs or small groups; very large surfaces are randomly thinned to
+    ``max_faces`` per organ.
+
+    Parameters
+    ----------
+    ph : MRCPPhantom or VoxelPhantom
+    organs : int, str or list
+        Organ IDs, name patterns (case-insensitive regular expressions, e.g. ``"^Liver"``,
+        ``"Kidney"``) or tissue-group names (e.g. ``"Lungs"``), in any mix.
+    ax : mpl_toolkits.mplot3d.axes3d.Axes3D, optional
+        3D axes; created if omitted.
+    color_by : {"group", "organ"}
+        Colour scheme.
+    alpha : float
+        Surface opacity.
+    max_faces : int
+        Maximum number of faces drawn per organ.
+    elev, azim : float
+        Initial camera elevation and azimuth in degrees.
+    seed : int
+        Random seed for face thinning.
+
+    Returns
+    -------
+    mpl_toolkits.mplot3d.axes3d.Axes3D
+
+    Examples
+    --------
+    >>> am.plot_organ_3d(["^Liver", "Kidney", "Spleen"])
     """
     from mpl_toolkits.mplot3d.art3d import Poly3DCollection
     from .organs import TISSUE_GROUPS

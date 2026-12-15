@@ -82,6 +82,23 @@ def tissue_group(name: str) -> str:
 
 @dataclass
 class Organ:
+    """One organ or tissue of a phantom.
+
+    Attributes
+    ----------
+    id : int
+        Universe number in PHITS. It is also the cell and material number for the MRCP
+        and the ICRP 110 organ ID for the voxel phantoms.
+    name : str
+        Organ name, e.g. ``"Liver"`` or ``"Femora_upper_cortical"``.
+    density : float or None
+        Mass density in g/cm³.
+    volume : float or None
+        Volume in cm³.
+    group : str
+        Anatomical tissue group, set automatically from ``name`` (see :func:`tissue_group`).
+    """
+
     id: int                      # universe / material / cell number in PHITS
     name: str
     density: float | None = None  # g/cm3
@@ -100,6 +117,7 @@ class Organ:
 
     @property
     def color(self) -> str:
+        """Hex colour of the organ's tissue group."""
         return GROUP_COLORS[self.group]
 
 

@@ -21,13 +21,14 @@ from .phits_io import (read_tdeposit_reg, run_phits, values_from_tally, write_mr
 from .plotting import (group_legend, plot_orthogonal, plot_organ_3d, plot_projection,
                        plot_slice, use_style)
 from .tetmesh import TetMesh, read_ele, read_node
-from .voxel import ICRP110_ORGANS, VoxelPhantom, load_voxel, read_lattice, read_voxel_input
+from .voxel import (ICRP110_ORGANS, VoxelPhantom, load_voxel, read_lattice, read_voxel_input,
+                    voxel_files)
 
 __version__ = "0.2.0"
 
 __all__ = [
     "PhantomBase", "MRCPPhantom", "load_mrcp", "VoxelPhantom", "load_voxel", "load_phantom",
-    "read_voxel_input", "read_lattice", "ICRP110_ORGANS", "write_voxel_input", "TetMesh", "read_node", "read_ele", "Organ",
+    "read_voxel_input", "read_lattice", "voxel_files", "ICRP110_ORGANS", "write_voxel_input", "TetMesh", "read_node", "read_ele", "Organ",
     "tissue_group", "TISSUE_GROUPS", "GROUP_COLORS", "find_phits_path", "mrcp_dir",
     "mrcp_files", "plot_slice", "plot_orthogonal", "plot_projection", "plot_organ_3d",
     "group_legend", "use_style", "write_mrcp_input", "run_phits", "read_tdeposit_reg",
