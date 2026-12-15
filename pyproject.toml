@@ -1,0 +1,29 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "phitskit"
+version = "0.1.0"
+description = "Python toolkit coupled with PHITS: load and visualise the ICRP 145 mesh-type reference computational phantoms (MRCP) with matplotlib."
+readme = "README.md"
+requires-python = ">=3.9"
+license = { text = "MIT" }
+authors = [{ name = "Rio Agustian Gilang Fernando" }]
+keywords = ["PHITS", "ICRP", "MRCP", "phantom", "tetrahedral mesh", "medical physics", "radiation protection"]
+dependencies = ["numpy>=1.21", "matplotlib>=3.5", "pandas>=1.3", "scipy>=1.7"]
+classifiers = [
+  "Programming Language :: Python :: 3",
+  "Topic :: Scientific/Engineering :: Physics",
+  "Topic :: Scientific/Engineering :: Medical Science Apps.",
+]
+
+[project.optional-dependencies]
+notebook = ["jupyter", "ipykernel"]
+test = ["pytest"]
+
+[project.urls]
+Homepage = "https://github.com/rioAgustian/phitskit"
+
+[tool.setuptools.packages.find]
+where = ["src"]

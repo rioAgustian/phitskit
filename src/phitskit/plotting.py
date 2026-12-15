@@ -1,0 +1,223 @@
+"""Matplotlib views of MRCP phantoms: exact planar cuts, orthogonal triplets,
+shaded 3D-like projections and 3D organ surfaces."""
+from __future__ import annotations
+
+import numpy as np
+import matplotlib.pyplot as plt
+from matplotlib.collections import PolyCollection
+from matplotlib.patches import Patch
+
+from .organs import GROUP_COLORS
+from .render import VIEWS, project, shade
+
+__all__ = ["use_style", "plot_slice", "plot_orthogonal", "plot_projection",
+           "plot_organ_3d", "group_legend"]
+
+_AXNAME = {"x": "x (cm)  [+ = phantom left]", "y": "y (cm)  [+ = posterior]",
+           "z": "z (cm)  [+ = superior]"}
+_PLANE = {"x": "Sagittal", "y": "Coronal", "z": "Transverse"}
+
+
+def use_style():
+    """Publication style: serif (Times New Roman), inside ticks on all four sides, high dpi."""
+    plt.rcParams.update({
+        "font.family": "serif",
+        "font.serif": ["Times New Roman", "Times", "Liberation Serif", "DejaVu Serif"],
+        "mathtext.fontset": "stix",
+        "font.size": 11,
+        "axes.linewidth": 1.0,
+        "xtick.direction": "in", "ytick.direction": "in",
+        "xtick.top": True, "ytick.right": True,
+        "xtick.minor.visible": True, "ytick.minor.visible": True,
+        "xtick.major.size": 5, "ytick.major.size": 5,
+        "xtick.minor.size": 2.5, "ytick.minor.size": 2.5,
+        "figure.dpi": 110, "savefig.dpi": 300, "savefig.bbox": "tight",
+    })
+
+
+def group_legend(ax, groups, loc="upper left", bbox_to_anchor=(1.02, 1.0), ncol=1, **kw):
+    """Legend of anatomical tissue groups."""
+    handles = [Patch(facecolor=GROUP_COLORS[g], edgecolor="0.4", linewidth=0.5, label=g)
+               for g in GROUP_COLORS if g in set(groups)]
+    return ax.legend(handles=handles, loc=loc, bbox_to_anchor=bbox_to_anchor, ncol=ncol,
+                     frameon=False, fontsize=9, handlelength=1.2, **kw)
+
+
+def _legend_or_cbar(ph, ax, tags, color_by, legend, mappable_info):
+    if color_by == "group" and legend:
+        group_legend(ax, {ph.organs[u].group for u in np.unique(tags).tolist()})
+    elif color_by == "value" and mappable_info is not None:
+        import matplotlib as mpl
+
+        cmap, norm, label = mappable_info
+        sm = mpl.cm.ScalarMappable(norm=norm, cmap=cmap)
+        cb = plt.colorbar(sm, ax=ax, fraction=0.046, pad=0.04, shrink=0.6)
+        cb.set_label(label)
+
+
+def _value_norm(values, log):
+    import matplotlib as mpl
+
+    v = np.array([x for x in values.values() if x is not None and np.isfinite(x)], float)
+    if log:
+        v = v[v > 0]
+        return mpl.colors.LogNorm(v.min(), v.max())
+    return mpl.colors.Normalize(v.min(), v.max())
+
+
+def plot_slice(ph, axis="z", value=0.0, ax=None, color_by="group", values=None,
+               cmap="inferno", log=False, value_label="value", include=None, exclude=None,
+               include_groups=None, exclude_groups=None, legend=True, edges=False,
+               title=True):
+    """Exact cross-section of the phantom at ``axis = value`` (cm).
+
+    Each tetrahedron cut by the plane becomes a filled triangle/quad coloured by
+    its organ's tissue group (``color_by="group"``), a distinct colour per organ
+    (``"organ"``), or a scalar per organ such as a PHITS dose (``"value"``).
+    """
+    poly, tags, _, (a, b) = ph.mesh.slice(axis, value, mask=ph.mask(
+        include, exclude, include_groups, exclude_groups))
+    if ax is None:
+        _, ax = plt.subplots(figsize=(6, 6))
+    norm = _value_norm(values, log) if color_by == "value" else None
+    col = ph.colors_for(tags, color_by=color_by, values=values, cmap=cmap, norm=norm)
+    pc = PolyCollection(poly, facecolors=col, edgecolors=col if not edges else "0.2",
+                        linewidths=0.05 if edges else 0.15, antialiased=False)
+    ax.add_collection(pc)
+    bmin, bmax = ph.mesh.bounds
+    ia, ib = "xyz".index(a), "xyz".index(b)
+    ax.set_xlim(bmin[ia], bmax[ia])
+    ax.set_ylim(bmin[ib], bmax[ib])
+    if axis == "z":            # radiological convention: anterior up -> flip y
+        ax.invert_yaxis()
+    ax.set_aspect("equal")
+    ax.set_xlabel(_AXNAME[a])
+    ax.set_ylabel(_AXNAME[b])
+    if title:
+        ax.set_title(f"MRCP-{ph.sex}  {_PLANE[axis]} cut, {axis} = {value:g} cm")
+    _legend_or_cbar(ph, ax, tags, color_by, legend,
+                    (cmap, norm, value_label) if color_by == "value" else None)
+    return ax
+
+
+def plot_orthogonal(ph, point=(0.0, 0.0, 0.0), color_by="group", figsize=(14, 7.5),
+                    legend=True, **kw):
+    """Coronal, sagittal and transverse cuts through ``point`` = (x, y, z) in cm."""
+    x, y, z = point
+    fig = plt.figure(figsize=figsize)
+    gs = fig.add_gridspec(1, 3, width_ratios=[1.0, 0.75, 1.25], wspace=0.35)
+    axc, axs, axt = (fig.add_subplot(gs[i]) for i in range(3))
+    plot_slice(ph, "y", y, ax=axc, color_by=color_by, legend=False, **kw)
+    plot_slice(ph, "x", x, ax=axs, color_by=color_by, legend=False, **kw)
+    plot_slice(ph, "z", z, ax=axt, color_by=color_by, legend=False, **kw)
+    for a, v in ((axc, None),):
+        a.axhline(z, color="k", lw=0.6, ls="--")
+        a.axvline(x, color="k", lw=0.6, ls="--")
+    axs.axhline(z, color="k", lw=0.6, ls="--")
+    axs.axvline(y, color="k", lw=0.6, ls="--")
+    if legend and color_by == "group":
+        group_legend(axt, {o.group for o in ph.organs.values()})
+    return fig
+
+
+def plot_projection(ph, view="front", ax=None, color_by="group", values=None, cmap="inferno",
+                    log=False, value_label="value", include=None, exclude=None,
+                    include_groups=None, exclude_groups=None, pixel=0.25, shading=True,
+                    legend=True, title=True, background="white"):
+    """Shaded orthographic 3D-like view of the selected tissues.
+
+    Hide outer tissues to reveal the anatomy, e.g.
+    ``exclude_groups=["Skin", "Muscle", "Adipose / RST", "Breast", "Blood", "Lymph nodes"]``.
+    """
+    import matplotlib as mpl
+    from matplotlib.colors import to_rgba
+
+    m = ph.mask(include, exclude, include_groups, exclude_groups)
+    if not m.any():
+        raise ValueError("selection is empty")
+    lab, depth, normal, (u0, u1, v0, v1) = project(
+        ph.mesh.nodes, ph.mesh.tets[m], ph.mesh.tags[m], view=view, pixel=pixel)
+    filled = lab >= 0
+    uniq = np.unique(lab[filled])
+    norm = _value_norm(values, log) if color_by == "value" else None
+    lut = ph.colors_for(uniq, color_by=color_by, values=values, cmap=cmap, norm=norm)
+    rgb = np.zeros(lab.shape + (4,))
+    rgb[...] = to_rgba(background)
+    rgb[filled] = lut[np.searchsorted(uniq, lab[filled])]
+    if shading:
+        rgb = shade(rgb, normal, filled)
+    if ax is None:
+        _, ax = plt.subplots(figsize=(5, 9))
+    ax.imshow(rgb, extent=(u0, u1, v0, v1), origin="upper", interpolation="antialiased")
+    ua, usgn, va, _, _ = VIEWS[view]
+    ax.set_xlabel("xyz"[ua] + " (cm)")
+    ax.set_ylabel("xyz"[va] + " (cm)")
+    if usgn < 0:  # image axis is -coordinate: label ticks with the true coordinate
+        ax.xaxis.set_major_formatter(mpl.ticker.FuncFormatter(lambda t, _: f"{0.0 - t:g}"))
+    ax.set_aspect("equal")
+    if title:
+        ax.set_title(f"MRCP-{ph.sex}, {view} view")
+    _legend_or_cbar(ph, ax, uniq, color_by, legend,
+                    (cmap, norm, value_label) if color_by == "value" else None)
+    return ax
+
+
+def plot_organ_3d(ph, organs, ax=None, color_by="group", alpha=1.0, max_faces=300_000,
+                  elev=10, azim=-60, seed=0):
+    """3D surface of one or more organs (IDs, names/regex, or tissue-group names).
+
+    Uses the boundary triangles of the selected tetrahedra; best for single organs
+    or small groups (large surfaces are randomly thinned to ``max_faces``).
+    """
+    from mpl_toolkits.mplot3d.art3d import Poly3DCollection
+    from .organs import TISSUE_GROUPS
+
+    if isinstance(organs, (str, int)):
+        organs = [organs]
+    ids = []
+    for o in organs:
+        if isinstance(o, (int, np.integer)):
+            ids.append(int(o))
+        elif o in TISSUE_GROUPS:
+            ids += ph.ids_in_groups(o)
+        else:
+            ids += ph.find(o)
+    if not ids:
+        raise ValueError(f"No organ matches {organs}")
+    if ax is None:
+        fig = plt.figure(figsize=(7, 7))
+        ax = fig.add_subplot(projection="3d")
+    nodes = ph.mesh.nodes
+    rng = np.random.default_rng(seed)
+    lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
+    for u in sorted(set(ids)):
+        mask = ph.mesh.tags == u
+        if not mask.any():
+            continue
+        faces = ph.mesh.boundary_faces(mask)
+        if len(faces) > max_faces:
+            faces = faces[rng.choice(len(faces), max_faces, replace=False)]
+        tri = nodes[faces]
+        col = ph.colors_for(np.array([u]), color_by=color_by)[0]
+        # simple head-light shading
+        nrm = np.cross(tri[:, 1] - tri[:, 0], tri[:, 2] - tri[:, 0])
+        nrm /= np.linalg.norm(nrm, axis=1, keepdims=True) + 1e-12
+        light = np.array([np.cos(np.radians(azim)), np.sin(np.radians(azim)), 0.6])
+        light /= np.linalg.norm(light)
+        f = 0.35 + 0.65 * np.abs(nrm @ light)
+        fc = np.tile(col, (len(tri), 1))
+        fc[:, :3] *= f[:, None]
+        fc[:, 3] = alpha
+        ax.add_collection3d(Poly3DCollection(tri, facecolors=fc, edgecolors="none"))
+        lo = np.minimum(lo, tri.reshape(-1, 3).min(0))
+        hi = np.maximum(hi, tri.reshape(-1, 3).max(0))
+    ctr, r = (lo + hi) / 2, (hi - lo).max() / 2
+    ax.set_xlim(ctr[0] - r, ctr[0] + r)
+    ax.set_ylim(ctr[1] - r, ctr[1] + r)
+    ax.set_zlim(ctr[2] - r, ctr[2] + r)
+    ax.set_box_aspect((1, 1, 1))
+    ax.view_init(elev=elev, azim=azim)
+    ax.set_xlabel("x (cm)")
+    ax.set_ylabel("y (cm)")
+    ax.set_zlabel("z (cm)")
+    return ax
