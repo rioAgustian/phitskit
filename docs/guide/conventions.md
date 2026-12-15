@@ -2,7 +2,7 @@
 
 ## Coordinates
 
-Both phantom types use the ICRP coordinate system, in **cm**:
+All three phantom types use the same coordinate system, in **cm**:
 
 | Axis | Positive direction |
 |---|---|
@@ -10,8 +10,9 @@ Both phantom types use the ICRP coordinate system, in **cm**:
 | +y | **posterior** (towards the back) |
 | +z | **superior** (towards the head) |
 
-The phantoms stand upright and are centred near the origin. The liver lies at −x and the
-spleen at +x, posterior.
+The phantoms stand upright. The ICRP phantoms are centred near the origin; the ORNL phantoms
+have z = 0 at the base of the trunk (legs below, head above). In every phantom the liver lies
+at −x and the spleen at +x, posterior.
 
 ### How the plots are oriented
 
@@ -32,9 +33,10 @@ Tick labels always show true coordinates, including on axes that are mirrored fo
 |---|---|---|
 | MRCP | 100–14000 (187 organs and sub-regions) | universe = cell = material number; `.ele` attribute |
 | ICRP 110 voxel | 1–141 (`pk.ICRP110_ORGANS`) | universe = cell number; lattice values |
+| ORNL stylised | the cell numbers of the input (e.g. 10 liver, 44 thyroid, 63 trunk) | cell number |
 
 Because the PHITS region (cell) number equals the organ ID, `[t-deposit] mesh=reg` results map
-directly onto either phantom.
+directly onto every phantom type.
 
 ## Units
 
@@ -49,7 +51,9 @@ directly onto either phantom.
 ## Tissue groups
 
 Every organ is assigned to one anatomical group by matching its name, case-insensitively, against
-the patterns below. The first match wins.
+the patterns below. The first match wins. ORNL cells are grouped by
+[`ornl_group`](../api/ornl.md#phitskit.ornl.ornl_group), which also uses the material
+(lung, skeleton) and separates heart wall from heart contents (blood).
 [`tissue_group(name)`](../api/organs.md#phitskit.organs.tissue_group) applies the rules, and
 `pk.GROUP_COLORS` holds the colours.
 
@@ -81,6 +85,7 @@ the patterns below. The first match wins.
 | <span class="swatch" style="background:#3F9C93"></span> | Glands | `#3F9C93` | `thyroid|thymus|adrenal|salivary|prostate|testis|ovar|uter|tonsil` |
 | <span class="swatch" style="background:#C79F7C"></span> | Other soft tissue | `#C79F7C` | anything not matched above |
 | <span class="swatch" style="background:#E8F2FA"></span> | Air | `#E8F2FA` | `^air` |
+| <span class="swatch" style="background:#D9A08A"></span> | Soft tissue | `#D9A08A` | ORNL phantoms only: generic body tissue (legs, trunk, head and neck) |
 
 Group names are the values accepted by `include_groups=` / `exclude_groups=`. They are listed in
 `pk.TISSUE_GROUPS`.

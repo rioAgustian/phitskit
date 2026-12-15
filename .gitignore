@@ -17,3 +17,6 @@ MRCP-*.cell
 MRCP-*.material
 *.npz
 site/
+# ORNL phantom inputs are read from your own folder, never committed
+ORNL_phantoms/
+*_phits.inp

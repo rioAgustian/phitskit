@@ -1,6 +1,6 @@
 # Plotting
 
-All four plot functions take an MRCP or a voxel phantom, and are also available as phantom
+All four plot functions take an MRCP, voxel or ORNL phantom, and are also available as phantom
 methods (`am.plot_slice(...)` is `pk.plot_slice(am, ...)`). Each one draws into a new figure or
 into the matplotlib `ax=` you pass.
 
@@ -32,7 +32,8 @@ am.plot_orthogonal((0, 0, 30))  # all three through (0, 0, 30) cm
 
 For **MRCP** the cut is exact: every tetrahedron crossed by the plane becomes a filled
 triangle or quadrilateral. For **voxel** phantoms the plane of voxels containing the coordinate
-is drawn without interpolation.
+is drawn without interpolation. For **ORNL** phantoms the plane is evaluated directly from the
+PHITS surfaces at `slice_resolution` (default 0.1 cm).
 
 ![Transverse series](../images/transverse_series_AM.png)
 
@@ -109,6 +110,8 @@ The light comes from the upper left.
   about 4 s.
 - **Voxel:** the first voxel hit along each grid line, shaded with normals from the smoothed
   depth map, which softens the voxel staircase. It takes under 1 s.
+- **ORNL:** as voxel, then the exact surfaces are re-evaluated along each ray, so shells thinner
+  than a voxel (the skin) stay visible. An adult takes 1–2 s.
 
 `view="left"` means the viewer stands on the phantom's left side (+x). In the front view the
 phantom's right side appears on the image left. `shading=False` gives flat colours.
@@ -122,7 +125,7 @@ vam.plot_organ_3d([95, 127])                                     # organ IDs
 ```
 
 These use matplotlib's `Poly3DCollection`: boundary triangles for MRCP and exposed voxel faces
-for voxel phantoms. Matplotlib's 3D renderer is slow for very large surfaces, so each organ is
+for voxel and ORNL phantoms. Matplotlib's 3D renderer is slow for very large surfaces, so each organ is
 randomly thinned to `max_faces` (default 300 000). Single organs and small groups work best.
 
 ![Organ surfaces](../images/organ_surfaces_3d.png)

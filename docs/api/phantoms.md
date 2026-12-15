@@ -24,6 +24,8 @@
     options:
       inherited_members: false
 
+ORNL stylised phantoms are documented on [ORNL phantoms and CSG](ornl.md).
+
 ### Voxel readers
 
 ::: phitskit.voxel.voxel_files

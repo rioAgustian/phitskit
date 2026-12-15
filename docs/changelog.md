@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.3.0 — 2026-12-15
+
+**ORNL stylised (mathematical) phantoms**
+
+- `phitskit.csg`: numpy evaluator for PHITS/MCNP combinatorial geometry: `p, px/py/pz,
+  s/so/sx/sy/sz, sq, gq, cx/cy/cz, c/x c/y c/z, kx/ky/kz, tx/ty/tz` surfaces, `[Transform]`
+  (*M* = ±1), cells with `:`, parentheses, `#n` and `#(...)`. Agrees with PHITS `[T-Gshow]` on
+  99.0–99.9 % of pixels for all seven ORNL phantoms.
+- `ORNLPhantom`, `load_ornl`: the ORNL family (newborn … adult male) from PHITS inputs;
+  cached 0.2 cm voxelisation; planar cuts evaluated directly from the surfaces; exact
+  first-surface refinement of projections; ORNL tissue grouping (new group *Soft tissue*).
+- Geometry audit: overlapping cells and gaps (`check`), geometry volume vs. `[Volume]`
+  (`volume_check`), and `left_right_check` (also available for voxel phantoms).
+- `write_ornl_input`: gshow / 3dshow / dose inputs reusing the phantom input via `infl:`.
+- `load_phantom("ornl", name)`.
+- Notebook `03_ORNL_stylised_phantoms`.
+
 ## 0.2.0 — 2026-12-15
 
 **ICRP 110 voxel phantoms**

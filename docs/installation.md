@@ -56,6 +56,17 @@ pk.voxel_files("AM")      # paths of male.inp and male-lattice.inp
 You can also point at a phantom folder directly with `phantom_dir=` (MRCP) or `voxel_dir=`
 (voxel). This is useful if you keep a copy of the phantoms elsewhere.
 
+## ORNL phantom folder
+
+The ORNL stylised phantoms are not part of PHITS. Keep your PHITS inputs in one folder with a
+sub-folder per phantom (`NEWB/NEWB_phits.inp`, …, `AMALE/AMALE_phits.inp`), then either pass
+`ornl_dir=` or set the environment variable once:
+
+```python
+os.environ["ORNL_PHANTOMS"] = "D:/ORNL_phantoms"
+pk.ornl_file("AMALE")     # path of AMALE/AMALE_phits.inp
+```
+
 ## Cache folder
 
 The first load parses the large text files (about 460 MB for MRCP-AM) and saves a binary copy.
@@ -68,5 +79,6 @@ Later loads take about a second.
 
 Set `PHITSKIT_CACHE` to use another folder, pass `cache="D:/somewhere"` to a loader, or
 `cache=False` to disable caching. The cache key includes each source file's path, size and
-modification time, so an updated phantom file is re-read automatically. The cache holds phantom
+modification time (for ORNL inputs, the file content and the voxel size), so an updated phantom
+file is re-read automatically. The cache holds phantom
 data: keep it on your own computer and do not share it.

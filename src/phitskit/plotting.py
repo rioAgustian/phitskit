@@ -23,13 +23,21 @@ def _label(ph):
 
 
 def _voxel_slice(ph, ax, axis, value, color_by, values, cmap, norm,
-                 include, exclude, include_groups, exclude_groups):
+                 include, exclude, include_groups, exclude_groups, slice_resolution=0.1):
     """Draw one voxel plane with imshow; returns (tags present, in-plane axes)."""
     from matplotlib.colors import to_rgba
 
     ai = "xyz".index(axis)
-    k = ph.index_of(axis, value)
-    lab = np.take(ph.labels, k, axis=ai)
+    lo, hi = ph.bounds
+    a, b = [c for c in "xyz" if c != axis]
+    ia, ib = "xyz".index(a), "xyz".index(b)
+    if hasattr(ph, "slice_labels"):      # CSG phantom: evaluate the plane from the surfaces
+        lab2d, extent = ph.slice_labels(axis, value, resolution=slice_resolution)
+        lab = lab2d.T
+    else:
+        k = ph.index_of(axis, value)
+        lab = np.take(ph.labels, k, axis=ai)
+        extent = (lo[ia], hi[ia], lo[ib], hi[ib])
     if include or exclude or include_groups or exclude_groups:
         sel = np.zeros(int(ph.labels.max()) + 1, bool)
         ids = list(include or []) + (ph.ids_in_groups(include_groups) if include_groups else [])
@@ -39,18 +47,15 @@ def _voxel_slice(ph, ax, axis, value, color_by, values, cmap, norm,
             sel[exc] = False
         sel[0] = False
         lab = np.where(sel[lab], lab, 0)
-    a, b = [c for c in "xyz" if c != axis]
     uniq = np.unique(lab[lab > 0])
     rgba = np.zeros(lab.shape + (4,))
     if len(uniq):
         lut = ph.colors_for(uniq, color_by=color_by, values=values, cmap=cmap, norm=norm)
         on = lab > 0
         rgba[on] = lut[np.searchsorted(uniq, lab[on])]
-    ia, ib = "xyz".index(a), "xyz".index(b)
-    lo, hi = ph.bounds
     # array is (n_a, n_b): transpose so rows = b, and draw with origin lower
     ax.imshow(rgba.transpose(1, 0, 2), origin="lower", interpolation="nearest",
-              extent=(lo[ia], hi[ia], lo[ib], hi[ib]), aspect="auto")
+              extent=extent, aspect="auto")
     return uniq, (a, b)
 
 
@@ -104,12 +109,13 @@ def _value_norm(values, log):
 def plot_slice(ph, axis="z", value=0.0, ax=None, color_by="group", values=None,
                cmap="inferno", log=False, value_label="value", include=None, exclude=None,
                include_groups=None, exclude_groups=None, legend=True, edges=False,
-               title=True):
+               title=True, slice_resolution=0.1):
     """Planar cut through a phantom at ``axis = value`` (cm).
 
     For an MRCP phantom every tetrahedron crossed by the plane becomes a filled triangle or
     quadrilateral, so the cut is exact. For a voxel phantom the plane of voxels containing
-    ``value`` is drawn without interpolation. Transverse cuts (``axis="z"``) are shown with
+    ``value`` is drawn without interpolation. For an ORNL stylised phantom the plane is
+    evaluated directly from the PHITS surfaces at ``slice_resolution``. Transverse cuts (``axis="z"``) are shown with
     anterior up.
 
     Parameters
@@ -143,6 +149,9 @@ def plot_slice(ph, axis="z", value=0.0, ax=None, color_by="group", values=None,
         Outline every tetrahedron cut (MRCP only), useful to inspect the mesh.
     title : bool
         Add an automatic title.
+    slice_resolution : float
+        Pixel size in cm for ORNL (CSG) phantoms, whose cuts are evaluated directly from
+        the surfaces. Ignored for MRCP and voxel phantoms.
 
     Returns
     -------
@@ -156,9 +165,10 @@ def plot_slice(ph, axis="z", value=0.0, ax=None, color_by="group", values=None,
     if ax is None:
         _, ax = plt.subplots(figsize=(6, 6))
     norm = _value_norm(values, log) if color_by == "value" else None
-    if getattr(ph, "kind", "mrcp") == "voxel":
+    if getattr(ph, "kind", "mrcp") in ("voxel", "ornl"):
         tags, (a, b) = _voxel_slice(ph, ax, axis, value, color_by, values, cmap, norm,
-                                    include, exclude, include_groups, exclude_groups)
+                                    include, exclude, include_groups, exclude_groups,
+                                    slice_resolution)
     else:
         poly, tags, _, (a, b) = ph.mesh.slice(axis, value, mask=ph.mask(
             include, exclude, include_groups, exclude_groups))
@@ -280,7 +290,7 @@ def plot_projection(ph, view="front", ax=None, color_by="group", values=None, cm
     import matplotlib as mpl
     from matplotlib.colors import to_rgba
 
-    if getattr(ph, "kind", "mrcp") == "voxel":
+    if getattr(ph, "kind", "mrcp") in ("voxel", "ornl"):
         from .render import voxel_project
 
         sel = ph.mask_volume(include, exclude, include_groups, exclude_groups)
@@ -288,6 +298,10 @@ def plot_projection(ph, view="front", ax=None, color_by="group", values=None, cm
             raise ValueError("selection is empty")
         lab, depth, normal, (u0, u1, v0, v1) = voxel_project(
             np.where(sel, ph.labels, 0), ph.spacing, ph.origin, view=view)
+        if hasattr(ph, "refine_projection"):   # CSG phantom: exact first surface per ray
+            ids = np.unique(ph.labels[sel]).tolist()
+            lab, depth = ph.refine_projection(lab, depth, view, (u0, u1, v0, v1),
+                                              cells=[i for i in ids if i])
     else:
         m = ph.mask(include, exclude, include_groups, exclude_groups)
         if not m.any():
@@ -376,7 +390,7 @@ def plot_organ_3d(ph, organs, ax=None, color_by="group", alpha=1.0, max_faces=30
     rng = np.random.default_rng(seed)
     lo, hi = np.full(3, np.inf), np.full(3, -np.inf)
     for u in sorted(set(ids)):
-        if getattr(ph, "kind", "mrcp") == "voxel":
+        if getattr(ph, "kind", "mrcp") in ("voxel", "ornl"):
             from .render import voxel_surface
 
             msk = ph.labels == u

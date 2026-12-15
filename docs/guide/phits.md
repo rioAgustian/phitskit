@@ -2,14 +2,14 @@
 
 phitskit closes the loop between Python and PHITS:
 
-1. **Write** a PHITS input for a phantom: [`write_mrcp_input`](../api/phits.md#phitskit.phits_io.write_mrcp_input) or [`write_voxel_input`](../api/phits.md#phitskit.phits_io.write_voxel_input)
+1. **Write** a PHITS input for a phantom: [`write_mrcp_input`](../api/phits.md#phitskit.phits_io.write_mrcp_input), [`write_voxel_input`](../api/phits.md#phitskit.phits_io.write_voxel_input) or [`write_ornl_input`](../api/phits.md#phitskit.phits_io.write_ornl_input)
 2. **Run** PHITS: [`run_phits`](../api/phits.md#phitskit.phits_io.run_phits)
 3. **Read** the organ tally: [`read_tdeposit_reg`](../api/phits.md#phitskit.phits_io.read_tdeposit_reg)
 4. **Map** the result onto the anatomy: `plot_slice(..., color_by="value", values=dose)`
 
 ## 1. Writing inputs
 
-Both writers support three modes:
+All three writers support three modes:
 
 | `mode` | PHITS | Tally |
 |---|---|---|
@@ -69,6 +69,17 @@ As in the PHITS sample, run once with `ivoxel=2` to write the binary lattice
 (`ICRP110-AM-lattice.bin`), then use `ivoxel=1`. In dose mode the tally covers cells 1–141 in
 Gy per source particle (`unit = 0`), using the volumes from `[Volume]`.
 
+### ORNL
+
+```python
+inp = pk.write_ornl_input("runs/ORNL-AMALE_dose.inp", "AMALE", mode="dose")
+```
+
+The phantom input's own `[Source]`, `[Material]`, `[Transform]`, `[Surface]`, `[Cell]` and
+`[Volume]` are pulled in with `infl:{file}[n1-n2]`. The dose tally covers every organ cell. Run
+the [geometry audit](ornl.md#geometry-audit) first: PHITS uses the `[Volume]` entries for the
+organ masses.
+
 ## 2. Running PHITS
 
 ```python
@@ -92,7 +103,7 @@ tally = pk.read_tdeposit_reg("runs/MRCP-AM_dose_reg.out")  # {region: (value, re
 dose  = pk.values_from_tally(tally, max_rel_err=0.2)       # {organ_id: value}, noisy ones dropped
 ```
 
-In both phantom types the region (cell) number equals the organ ID, so the result maps
+In every phantom type the region (cell) number equals the organ ID, so the result maps
 straight onto the phantom.
 
 ## 4. Organ-dose maps

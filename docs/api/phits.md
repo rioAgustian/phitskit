@@ -4,6 +4,8 @@
 
 ::: phitskit.phits_io.write_voxel_input
 
+::: phitskit.phits_io.write_ornl_input
+
 ::: phitskit.phits_io.run_phits
 
 ::: phitskit.phits_io.read_tdeposit_reg

@@ -2,26 +2,29 @@
 
 **A Python toolkit coupled with [PHITS](https://phits.jaea.go.jp/).**
 
-phitskit loads the two ICRP adult reference phantoms that ship with PHITS straight from your PHITS
-installation, visualises them with matplotlib, writes PHITS inputs for them, and maps PHITS tally
-results back onto the anatomy.
+phitskit loads the two ICRP adult reference phantoms that ship with PHITS, and the ORNL stylised
+(mathematical) phantom family from your own PHITS inputs. It visualises them with matplotlib,
+writes PHITS inputs for them, checks their geometry, and maps PHITS tally results back onto the
+anatomy.
 
 ![MRCP-AM and MRCP-AF front views](images/front_views_AM_AF.png)
 
-## Two phantom types, one API
+## Three phantom types, one API
 
-| | ICRP Publication 145 **mesh-type (MRCP)** | ICRP Publication 110 **voxel** |
-|---|---|---|
-| PHITS folder | `sample/icrp/mrcp/phantoms` | `sample/icrp/voxel` |
-| PHITS geometry | tetrahedral mesh (`LAT=3`, `tfile=`) | repeated lattice (`lat=1`, `fill=`) |
-| Size (AM) | 8.2 M tetrahedra, 1.2 M nodes | 254 × 127 × 222 voxels |
-| Organ IDs | 100–14000 (187 organs/tissues) | 1–141 |
-| Load | [`pk.load_mrcp("AM")`](api/phantoms.md#phitskit.phantom.load_mrcp) | [`pk.load_voxel("AM")`](api/phantoms.md#phitskit.voxel.load_voxel) |
-| PHITS input | [`pk.write_mrcp_input(...)`](api/phits.md#phitskit.phits_io.write_mrcp_input) | [`pk.write_voxel_input(...)`](api/phits.md#phitskit.phits_io.write_voxel_input) |
+| | ICRP 145 **mesh-type (MRCP)** | ICRP 110 **voxel** | **ORNL stylised** |
+|---|---|---|---|
+| Source | PHITS `sample/icrp/mrcp` | PHITS `sample/icrp/voxel` | your PHITS inputs (`ORNL_PHANTOMS`) |
+| PHITS geometry | tetrahedral mesh (`LAT=3`) | repeated lattice (`lat=1`) | quadric surfaces + cells (CSG) |
+| Phantoms | adult male, female | adult male, female | newborn, 1, 5, 10, 15 y, adult female, male |
+| Organ IDs | 100–14000 | 1–141 | cell numbers |
+| Load | [`load_mrcp("AM")`](api/phantoms.md#phitskit.phantom.load_mrcp) | [`load_voxel("AM")`](api/phantoms.md#phitskit.voxel.load_voxel) | [`load_ornl("AMALE")`](api/ornl.md#phitskit.ornl.load_ornl) |
+| PHITS input | [`write_mrcp_input`](api/phits.md#phitskit.phits_io.write_mrcp_input) | [`write_voxel_input`](api/phits.md#phitskit.phits_io.write_voxel_input) | [`write_ornl_input`](api/phits.md#phitskit.phits_io.write_ornl_input) |
 
-Both loaders return a phantom with the same methods: `organ_table()`, `find()`, `plot_slice()`,
+Every loader returns a phantom with the same methods: `organ_table()`, `find()`, `plot_slice()`,
 `plot_orthogonal()`, `plot_projection()` and `plot_organ_3d()`. Code written for one phantom type
-runs unchanged on the other.
+runs unchanged on the others. `pk.load_phantom("mrcp" | "voxel" | "ornl", name)` chooses the type.
+
+![Three generations of adult male phantoms](images/three_generations_AM.png)
 
 ## In five lines
 
@@ -39,7 +42,10 @@ am.plot_projection("front", exclude_groups=["Skin", "Muscle", "Adipose / RST", "
 ## Features
 
 - **Readers.** TetGen `.node`/`.ele`, MRCP `.cell`/`.material`, PHITS voxel inputs and lattice
-  files. A binary cache brings later loads down to about a second.
+  files, and PHITS surface/cell (CSG) geometry. A binary cache brings later loads down to about a
+  second.
+- **Geometry audit.** Overlapping cells, gaps, geometry volume vs. `[Volume]`, and left/right
+  symmetry of a converted input, before any transport run.
 - **Organ table.** Names, densities, volumes, masses and an anatomical tissue group for every
   organ. Volumes are checked against the values PHITS uses.
 - **Planar cuts.** Exact plane–tetrahedron intersection for MRCP and voxel planes for ICRP 110,
@@ -54,14 +60,16 @@ am.plot_projection("front", exclude_groups=["Skin", "Muscle", "Adipose / RST", "
 
 - [Installation](installation.md) and [Getting started](getting-started.md)
 - User guide: [MRCP phantoms](guide/mrcp.md), [Voxel phantoms](guide/voxel.md),
+  [ORNL stylised phantoms](guide/ornl.md),
   [Plotting](guide/plotting.md), [Coupling with PHITS](guide/phits.md),
   [Conventions](guide/conventions.md)
 - [API reference](api/index.md)
 - Notebooks on GitHub:
   [`01_MRCP_phantom_visualisation`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/01_MRCP_phantom_visualisation.ipynb),
-  [`02_ICRP110_voxel_vs_MRCP`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/02_ICRP110_voxel_vs_MRCP.ipynb)
+  [`02_ICRP110_voxel_vs_MRCP`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/02_ICRP110_voxel_vs_MRCP.ipynb),
+  [`03_ORNL_stylised_phantoms`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/03_ORNL_stylised_phantoms.ipynb)
 
 !!! warning "No phantom data in this package"
     The ICRP phantoms are distributed with PHITS with ICRP approval and **may not be
-    redistributed**. phitskit contains no phantom data; it reads the files from your own PHITS
-    installation. See [Data and citation](data.md).
+    redistributed**. phitskit contains no phantom data; it reads the ICRP files from your own PHITS
+    installation and the ORNL inputs from your own folder. See [Data and citation](data.md).

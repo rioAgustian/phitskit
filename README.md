@@ -3,18 +3,22 @@
 📖 **Documentation: https://rioagustian.github.io/phitskit/**
 
 **A Python toolkit coupled with [PHITS](https://phits.jaea.go.jp/).**
-The first module loads **both ICRP adult reference phantoms that ship with PHITS** straight from your
-PHITS installation and visualises them with matplotlib: exact planar cuts, shaded 3D-like views, organ
-surfaces, and PHITS organ-dose tallies mapped onto the anatomy.
+The first module loads **both ICRP adult reference phantoms that ship with PHITS** and the
+**ORNL stylised (mathematical) phantom family** from your own PHITS inputs, and visualises them with
+matplotlib: exact planar cuts, shaded 3D-like views, organ surfaces, a geometry audit, and PHITS
+organ-dose tallies mapped onto the anatomy.
 
-| | ICRP Publication 145 **mesh (MRCP)** | ICRP Publication 110 **voxel** |
-|---|---|---|
-| PHITS folder | `sample/icrp/mrcp` | `sample/icrp/voxel` |
-| Geometry | tetrahedral mesh (`LAT=3`, `tfile=`) | repeated lattice (`lat=1`) |
-| Load | `pk.load_mrcp("AM")` | `pk.load_voxel("AM")` |
-| PHITS input | `pk.write_mrcp_input(...)` | `pk.write_voxel_input(...)` |
+| | ICRP 145 **mesh (MRCP)** | ICRP 110 **voxel** | **ORNL stylised** |
+|---|---|---|---|
+| Source | PHITS `sample/icrp/mrcp` | PHITS `sample/icrp/voxel` | your PHITS inputs (`ORNL_PHANTOMS`) |
+| Geometry | tetrahedral mesh (`LAT=3`) | repeated lattice (`lat=1`) | quadric surfaces + cells (CSG) |
+| Phantoms | adult male, female | adult male, female | newborn, 1, 5, 10, 15 y, adult female, male |
+| Load | `pk.load_mrcp("AM")` | `pk.load_voxel("AM")` | `pk.load_ornl("AMALE")` |
+| PHITS input | `pk.write_mrcp_input(...)` | `pk.write_voxel_input(...)` | `pk.write_ornl_input(...)` |
 
-Both return phantoms with the **same plotting API**. `pk.load_phantom("mrcp" | "voxel", sex)` chooses between them.
+All return phantoms with the **same plotting API**. `pk.load_phantom("mrcp" | "voxel" | "ornl", name)` chooses the type.
+
+![Three generations of adult male phantoms](docs/images/three_generations_AM.png)
 
 ![MRCP-AM and MRCP-AF front views](docs/images/front_views_AM_AF.png)
 
@@ -70,6 +74,23 @@ inp = pk.write_voxel_input("runs/ICRP110-AM_dose.inp", "AM", mode="dose", ivoxel
 
 ![Voxel vs MRCP](docs/images/voxel_vs_mrcp_AM.png)
 
+### ORNL stylised phantoms
+
+```python
+am = pk.load_ornl("AMALE", ornl_dir="D:/ORNL_phantoms")   # or set ORNL_PHANTOMS
+am.plot_projection("front", exclude_groups=["Skin", "Soft tissue"])
+am.check                 # overlapping cells / gaps found while voxelising
+am.volume_check()        # geometry volume vs the input's [Volume] section
+am.left_right_check()    # lopsided paired organs point to surface typos
+pk.write_ornl_input("runs/ORNL-AMALE_dose.inp", "AMALE", mode="dose")
+```
+
+phitskit evaluates the input's own surfaces and cells (`p, s, sq, gq, c/z, kz, tz, ...`,
+`[Transform]`, `:`/`#`). For all seven ORNL phantoms it agrees with PHITS `[T-Gshow]` on
+99.0–99.9 % of pixels.
+
+![ORNL family](docs/images/ornl_family.png)
+
 ### Coupling with PHITS
 
 ```python
@@ -90,6 +111,9 @@ am.plot_slice("y", 0, color_by="value", values=dose, log=True,
 - [`02_ICRP110_voxel_vs_MRCP.ipynb`](notebooks/02_ICRP110_voxel_vs_MRCP.ipynb): ICRP 110 voxel
   phantoms (volumes checked against PHITS `[Volume]`; AM 73.15 kg, AF 60.03 kg), the same views,
   a side-by-side voxel vs. MRCP comparison, and the voxel PHITS input.
+- [`03_ORNL_stylised_phantoms.ipynb`](notebooks/03_ORNL_stylised_phantoms.ipynb): the ORNL family
+  (newborn to adult), exact cuts, 3D views, a geometry audit of the inputs, three generations of
+  adult male phantoms, and the ORNL PHITS input.
 
 ## Coordinates and conventions
 
@@ -102,7 +126,8 @@ which is also the PHITS cell and material number. Region tallies therefore map d
 
 Both phantom sets are distributed with PHITS with ICRP approval and **may not be redistributed**.
 This repository contains **no phantom data**: phitskit reads the files from
-`<PHITSPATH>/sample/icrp/mrcp/phantoms` and `<PHITSPATH>/sample/icrp/voxel` on your own computer.
+`<PHITSPATH>/sample/icrp/mrcp/phantoms` and `<PHITSPATH>/sample/icrp/voxel` on your own computer,
+and the ORNL inputs from your own folder.
 The ICRP 110 organ names in `phitskit.voxel.ICRP110_ORGANS` are the published organ-ID list only.
 When you publish results that use the phantoms, cite:
 
@@ -117,11 +142,13 @@ and the PHITS reference paper for your PHITS version.
 ```bash
 pip install -e ".[test]" && pytest
 ```
-The tests use a small synthetic tetrahedral mesh and voxel lattice, so they run without the ICRP data.
+The tests use a small synthetic tetrahedral mesh, voxel lattice and stylised phantom, so they run
+without any phantom data.
 
 ## Roadmap
 - xyz-mesh tally readers (`[t-deposit]`, `[t-track]`) overlaid on the cuts
 - Tetra-mesh sources (`s-type = 24`) for internal dosimetry
+- ORNL organ-dose tables (organ masses from the geometry instead of `[Volume]`)
 - Effective dose with ICRP 103 tissue weighting factors
 
 ## License

@@ -330,6 +330,30 @@ class VoxelPhantom(PhantomBase):
         i = int(np.floor((value - self.origin[a]) / self.spacing[a]))
         return int(np.clip(i, 0, self.labels.shape[a] - 1))
 
+    def left_right_check(self, min_volume=0.5):
+        """Volume of every organ on the phantom's right (x < 0) and left (x > 0) side.
+
+        Paired organs (lungs, kidneys, thyroid lobes, ...) and midline organs should be close
+        to symmetric; a large ratio in an organ that should be symmetric points to an error
+        in a surface definition. Returns a pandas DataFrame sorted by asymmetry.
+        """
+        import pandas as pd
+
+        xc = self.centers("x")
+        right = np.bincount(self.labels[xc < 0].ravel(), minlength=65536)
+        left = np.bincount(self.labels[xc > 0].ravel(), minlength=65536)
+        dv = self.voxel_volume
+        rows = []
+        for u, o in self.organs.items():
+            r, l_ = right[u] * dv, left[u] * dv
+            if r + l_ < min_volume:
+                continue
+            rows.append(dict(id=u, name=o.name, right_cm3=r, left_cm3=l_,
+                             left_over_right=l_ / r if r else np.inf))
+        df = pd.DataFrame(rows).set_index("id")
+        dev = np.abs(np.log(df["left_over_right"].replace(0, 1e-9).astype(float)))
+        return df.assign(_dev=dev).sort_values("_dev", ascending=False).drop(columns="_dev")
+
     def mask_volume(self, include=None, exclude=None, include_groups=None, exclude_groups=None):
         """Boolean (nx, ny, nz) array of selected voxels (outside always excluded)."""
         sel = np.zeros(max(max(self.organs), int(self.labels.max())) + 1, bool)

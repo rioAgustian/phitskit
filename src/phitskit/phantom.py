@@ -213,7 +213,10 @@ def load_phantom(kind: str = "mrcp", sex: str = "AM", phits_path=None, **kw):
     """Load either ICRP phantom shipped with PHITS.
 
     ``kind="mrcp"`` -> ICRP 145 mesh-type phantom (:class:`MRCPPhantom`);
-    ``kind="voxel"`` -> ICRP 110 voxel phantom (:class:`~phitskit.voxel.VoxelPhantom`).
+    ``kind="voxel"`` -> ICRP 110 voxel phantom (:class:`~phitskit.voxel.VoxelPhantom`);
+    ``kind="ornl"`` -> ORNL stylised phantom (:class:`~phitskit.ornl.ORNLPhantom`); then
+    ``sex`` is the phantom name (``"NEWB"`` ... ``"AMALE"``) and ``ornl_dir=`` is needed
+    unless ``ORNL_PHANTOMS`` is set.
     """
     kind = kind.lower()
     if kind in ("mrcp", "mesh", "tetra", "icrp145"):
@@ -222,4 +225,8 @@ def load_phantom(kind: str = "mrcp", sex: str = "AM", phits_path=None, **kw):
         from .voxel import load_voxel
 
         return load_voxel(sex, phits_path=phits_path, **kw)
-    raise ValueError("kind must be 'mrcp' or 'voxel'")
+    if kind in ("ornl", "stylised", "stylized", "mathematical"):
+        from .ornl import load_ornl
+
+        return load_ornl(sex, **kw)
+    raise ValueError("kind must be 'mrcp', 'voxel' or 'ornl'")
