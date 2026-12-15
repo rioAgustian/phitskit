@@ -6,35 +6,41 @@ block of proton therapy.
 
 ![SOBP](../../images/sobp_10_15.png)
 
+## One line per simulation
+
+You never write a PHITS input or open a PHITS output file. One call does everything:
+
+```python
+import phitskit as pk
+
+res = pk.simulate_water(pk.ProtonBeam(150))   # write the input, run PHITS, read the results
+res.plot()                                    # depth-dose curve with its error band
+res.metrics.r80                               # range: 15.6 cm
+```
+
+```text
+ProtonBeam + WaterPhantom
+          |
+   simulate_water()   writes the PHITS input   ->  runs PHITS  ->  reads every tally
+          |                                                         checks for errors
+          v
+     WaterResult:  depth dose, errors, Gy, range and peak metrics, lateral profiles, LET, plots
+```
+
+Each run is kept in its own folder under `phitskit_runs/`. Ask for the same simulation again and
+phitskit loads the finished run in a fraction of a second instead of running PHITS again.
+Without PHITS, the same call uses an analytical Bragg-curve model (Bortfeld 1997), so you can
+learn everything first and run PHITS later.
+
 ## What you will learn
 
 | Page | You will |
 |---|---|
-| [Tutorial 1: a Bragg peak](first-bragg-peak.md) | set up a beam and a water cube, run PHITS, plot the depth dose and measure the range |
-| [Beam, phantom and tally options](options.md) | change the energy, spot size, phantom shape, tallies and number of histories |
-| [Reading PHITS results](results.md) | read depth-dose, lateral and LET tallies, units and statistical errors |
-| [Tutorial 2: a spread-out Bragg peak](sobp.md) | combine many energies into a flat dose over a target depth |
+| [Tutorial 1: a Bragg peak](first-bragg-peak.md) | simulate a 150 MeV beam in a water cube and measure its range |
+| [Beam, phantom and simulation options](options.md) | change the energy, spot, phantom, histories and scored quantities |
+| [Working with results](results.md) | use the result object; read any PHITS tally file |
+| [Tutorial 2: a spread-out Bragg peak](sobp.md) | make a flat dose over a target depth from many energies |
 | [Troubleshooting](troubleshooting.md) | fix the common problems |
-
-## How phitskit and PHITS work together
-
-phitskit never transports particles itself. It does three jobs around PHITS:
-
-1. **Write** the PHITS input: geometry, materials, beam and tallies.
-2. **Run** PHITS (optional; you can also run the input yourself).
-3. **Read and analyse** the PHITS tally files: depth dose, range, peak shape, SOBP weights.
-
-```text
-ProtonBeam + WaterPhantom  ->  write_water_input()  ->  p150.inp
-                                                          |
-                                                   PHITS (run_phits)
-                                                          |
-             bragg_metrics(), design_sobp()  <-  read_depth_dose()  <-  p150_idd.out
-```
-
-phitskit also has an **analytical Bragg-curve model** (Bortfeld 1997). It gives a realistic
-curve in a fraction of a second without PHITS, so you can learn the tools first and use PHITS
-for the real answer.
 
 ## The physics in five ideas
 
@@ -64,14 +70,18 @@ target depth: the **spread-out Bragg peak** ([Tutorial 2](sobp.md)).
 ## Before you start
 
 - phitskit installed (see [Installation](../../installation.md)).
-- PHITS installed, if you want to run the simulations. phitskit finds it through the
-  `PHITSPATH` environment variable or the usual locations (`C:/phits`, `~/phits`, ...).
-- Without PHITS you can still follow both tutorials with the analytical model. Each tutorial
-  shows where to switch.
+- PHITS installed, if you want Monte Carlo results. Check that phitskit finds it:
+
+    ```python
+    pk.check_phits()        # PHITS found at C:\phits
+    ```
+
+    phitskit looks at the `PHITSPATH` environment variable and the usual locations
+    (`C:/phits`, `~/phits`, ...). Without PHITS, the tutorials still work with the analytical model.
 
 The notebook
 [`04_proton_bragg_peaks_and_SOBP`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/04_proton_bragg_peaks_and_SOBP.ipynb)
-contains all the code from these pages in one place.
+contains all the code from these pages.
 
 *References: T. Bortfeld, Med. Phys. 24, 2024 (1997); ICRU Report 49 and NIST PSTAR (stopping
 powers and ranges); PHITS `recommendation/ParticleTherapy`.*

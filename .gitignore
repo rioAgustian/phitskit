@@ -17,3 +17,6 @@ MRCP-*.cell
 MRCP-*.material
 *.npz
 site/
+
+# simulation runs made by phitskit
+phitskit_runs/

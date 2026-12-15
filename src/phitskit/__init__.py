@@ -30,15 +30,19 @@ from .beam import (ProtonBeam, WaterPhantom, csda_range_water, energy_for_range,
                    write_bragg_library, write_water_input)
 from .bragg import BraggMetrics, bortfeld_bragg, bragg_metrics
 from .sobp import BraggLibrary, SOBPPlan, design_sobp, sobp_energies, sobp_metrics
+from .simulate import (DEFAULT_RUN_DIR, PHITSRunError, SOBPResult, WaterResult, check_phits,
+                       run_bragg_library, simulate_sobp, simulate_water)
 from .tally import Map, Table, Tally, dose_averaged_let, read_depth_dose, read_let_spectra, read_tally
 from .ornl import ORNL_PHANTOMS, ORNLPhantom, bundled_ornl_dir, load_ornl, ornl_file
 from .tetmesh import TetMesh, read_ele, read_node
 from .voxel import (ICRP110_ORGANS, VoxelPhantom, load_voxel, read_lattice, read_voxel_input,
                     voxel_files)
 
-__version__ = "0.4.0"
+__version__ = "0.5.0"
 
 __all__ = [
+    "simulate_water", "simulate_sobp", "run_bragg_library", "check_phits", "WaterResult",
+    "SOBPResult", "PHITSRunError", "DEFAULT_RUN_DIR",
     "PhantomBase", "MRCPPhantom", "load_mrcp", "VoxelPhantom", "load_voxel", "load_phantom",
     "read_voxel_input", "read_lattice", "voxel_files", "ICRP110_ORGANS",
     "ORNLPhantom", "load_ornl", "ornl_file", "ORNL_PHANTOMS", "write_ornl_input",

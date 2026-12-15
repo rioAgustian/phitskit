@@ -1,0 +1,101 @@
+"""End-to-end tests of the one-call API with a fake PHITS that writes real-format outputs,
+plus parser tests on PHITS's own sample outputs when a PHITS installation is present."""
+from pathlib import Path
+
+import numpy as np
+import pytest
+
+import phitskit as pk
+
+FAKE = Path(__file__).parent / "fake_phits"
+
+
+@pytest.fixture
+def fake_phits(tmp_path, monkeypatch):
+    monkeypatch.setenv("PHITSPATH", str(FAKE))
+    monkeypatch.chdir(tmp_path)
+    return tmp_path
+
+
+def test_simulate_water_full(fake_phits):
+    r = pk.simulate_water(pk.ProtonBeam(150), lateral=True, let=True, verbose=False)
+    assert r.source == "phits" and not r.cached
+    assert r.input_file.name == "run.inp" and r.folder.parent.name == "phitskit_runs"
+    assert abs(r.metrics.r80 - 15.64) < 0.1
+    assert r.dose[-1] == pytest.approx(1.2345e-101)          # Fortran E-less exponent
+    assert r.dose_gy is not None and np.all(r.dose_gy >= 0)
+    assert r.lateral_dose.shape == (40, 60)
+    assert np.all(np.diff(r.lateral_r) > 0) and np.all(np.diff(r.lateral_z) > 0)
+    k = np.argmin(abs(r.lateral_z - 5))
+    assert np.argmax(r.lateral_dose[:, k]) == 0               # peak on the axis
+    assert r.lateral_err is not None
+    assert len(r.let_z) == 300 and r.let_d[150] > r.let_d[10]
+    df = r.to_dataframe()
+    assert {"z_cm", "dose", "rel_err", "dose_Gy_per_source"} <= set(df.columns)
+
+
+def test_cache_and_rerun(fake_phits):
+    a = pk.simulate_water(pk.ProtonBeam(120), verbose=False)
+    b = pk.simulate_water(pk.ProtonBeam(120), verbose=False)
+    assert b.cached and b.folder == a.folder and np.allclose(a.dose, b.dose)
+    c = pk.simulate_water(pk.ProtonBeam(120), histories=10_000, verbose=False)
+    assert not c.cached and c.folder != a.folder            # other settings, other folder
+    d = pk.simulate_water(pk.ProtonBeam(120), rerun=True, verbose=False)
+    assert not d.cached and d.folder == a.folder
+
+
+def test_phits_error_is_reported(fake_phits):
+    with pytest.raises(pk.PHITSRunError, match="s-type = 99"):
+        pk.simulate_water(pk.ProtonBeam(150), title="FAIL on purpose", verbose=False)
+
+
+def test_model_backend_without_phits(tmp_path, monkeypatch):
+    monkeypatch.setenv("PHITSPATH", str(tmp_path / "nowhere"))
+    monkeypatch.setattr(pk.simulate, "find_phits_path",
+                        lambda p=None: (_ for _ in ()).throw(FileNotFoundError("no PHITS")))
+    with pytest.warns(UserWarning, match="Bortfeld"):
+        r = pk.simulate_water(pk.ProtonBeam(150), verbose=False)
+    assert r.source == "model" and r.dose_gy is None
+    with pytest.raises(FileNotFoundError):
+        pk.simulate_water(pk.ProtonBeam(150), backend="phits", verbose=False)
+
+
+def test_simulate_sobp(fake_phits):
+    s = pk.simulate_sobp(10, 15, library_histories=10_000, check_histories=10_000, verbose=False)
+    assert s.check is not None and s.check.source == "phits"
+    assert s.plan.metrics["flatness"] < 0.02
+    assert s.metrics["flatness"] < 0.03
+    assert 14.9 < s.metrics["distal_90"] < 15.4
+    again = pk.simulate_sobp(10, 15, library_histories=10_000, check_histories=10_000, verbose=False)
+    assert again.check.cached
+    assert len(s.table()) == int((s.plan.weights > 0).sum())
+
+
+# ---------------------------------------------------------------- PHITS's own sample outputs
+def _phits_root():
+    try:
+        return pk.find_phits_path()
+    except FileNotFoundError:
+        return None
+
+
+_ROOT = _phits_root()
+_PT = None if _ROOT is None else _ROOT / "recommendation" / "ParticleTherapy"
+needs_samples = pytest.mark.skipif(_PT is None or not (_PT / "dose.out").exists(),
+                                   reason="PHITS recommendation/ParticleTherapy outputs not found")
+
+
+@needs_samples
+def test_real_phits_depth_dose():
+    z, d, e = pk.read_depth_dose(_PT / "dose.out")
+    assert len(z) == 100 and np.all(d > 0) and np.all(e >= 0)
+    t = pk.read_tally(_PT / "dose.out")
+    assert t.tables[0].xlabel.startswith("z") and t.tables[0].page["r_range"] == (0.0, 1.0)
+
+
+@needs_samples
+def test_real_phits_let_samepage_z():
+    zl, zu, L, S = pk.read_let_spectra(_PT / "let-distribution.out")
+    assert len(zl) == S.shape[0] and np.all(zu > zl) and S.shape[1] == len(L)
+    letd = pk.dose_averaged_let(L, S)
+    assert np.nanmax(letd) > np.nanmin(letd)

@@ -111,18 +111,20 @@ fig.write_html("am_3d.html")
 
 ### Proton beams and spread-out Bragg peaks
 
-```python
-water = pk.WaterPhantom()                              # 30 cm water cube
-beam  = pk.ProtonBeam(energy=150)                      # Gaussian spot, 1 % energy spread
-inp   = pk.write_water_input("runs/p150.inp", beam, water, let=True)
-pk.run_phits(inp)
-z, d, err = pk.read_depth_dose("runs/p150_idd.out")
-pk.bragg_metrics(z, d).r80                             # range
+One call writes the PHITS input, runs PHITS, checks it and reads every tally. No `.inp` or
+`.out` files to handle; finished runs are reused automatically.
 
-lib  = pk.BraggLibrary.from_phits("runs/library")      # or .from_bortfeld(energies)
-plan = pk.design_sobp(lib, proximal=10, distal=15)
-pk.write_water_input("runs/sobp.inp", plan.beams())    # one multi-energy PHITS run
+```python
+res = pk.simulate_water(pk.ProtonBeam(150), lateral=True, let=True)   # 30 cm water cube
+res.plot(model=True)            # depth dose with error band, plus the analytical model
+res.metrics.r80                 # range [cm]
+res.plot_lateral(); res.plot_let()
+
+sobp = pk.simulate_sobp(proximal=10, distal=15)   # energies, library, weights, PHITS check
+sobp.plot(); sobp.table()
 ```
+
+`pk.read_tally` reads any PHITS tally file (1D, 2D, all pages, `samepage` layouts, error files).
 
 ![SOBP](docs/images/sobp_10_15.png)
 

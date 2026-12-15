@@ -4,19 +4,63 @@ A single Bragg peak covers only a few millimetres. To give a uniform dose to a t
 15 cm deep, you add Bragg peaks of many energies, each with the right weight. The sum is a
 **spread-out Bragg peak** (SOBP).
 
-The workflow has five steps:
-
-1. Choose the target depth.
-2. Choose the beam energies.
-3. Make a library of pristine (single-energy) Bragg peaks: with the model or with PHITS.
-4. Find the weights that make the dose flat.
-5. Check the plan with one PHITS run that delivers all the energies together.
-
-## Step 1. Choose the target
+## The whole SOBP in one call
 
 ```python
 import phitskit as pk
 
+sobp = pk.simulate_sobp(proximal=10, distal=15)
+sobp.plot()
+sobp.table()
+```
+
+This one call does four things:
+
+1. chooses the beam energies that cover 10 to 15 cm,
+2. simulates one Bragg peak per energy with PHITS (the *library*),
+3. finds the weights that make the dose flat between 10 and 15 cm,
+4. runs PHITS once more with all the weighted energies together, to check the result.
+
+```text
+SOBP 10-15 cm: 20 energies from 115.8 to 148.3 MeV
+[1/20] 148.288 MeV: done (R80 ... cm)
+...
+[20/20] 115.781 MeV: done (R80 ... cm)
+Weights found: flatness of the plan ... %
+Checking the plan with one PHITS run of all energies together ...
+SOBP 10-15 cm, 19 energies, library: PHITS (phitskit_runs/sobp_10-15cm/library)
+PHITS check run: flatness ... %, proximal 90 % ... cm, distal 90 % ... cm, ...
+```
+
+![SOBP](../../images/sobp_10_15.png)
+
+Everything is kept in `phitskit_runs/sobp_10-15cm/`. Calling `simulate_sobp(10, 15)` again
+loads the finished runs, so you can redesign the weights (Step 4 below) without running the
+library again. Without PHITS, the library comes from the analytical model and there is no
+check run.
+
+| `simulate_sobp` option | Meaning | Default |
+|---|---|---|
+| `proximal`, `distal` | target depth [cm] | (required) |
+| `phantom` | a `WaterPhantom` | 30 cm cube |
+| `library_histories` | histories per library energy | 100 000 |
+| `check_histories` | histories of the check run | 500 000 |
+| `check` | run the PHITS check | `True` |
+| `spacing`, `n` | layer spacing [cm] or number of layers | automatic |
+| `distal_weight`, `margin` | fine-tuning of the weights (see Step 4) | 0, 0 |
+| `energy_spread`, `spot_sigma` | beam settings for every layer | 0.01, 0.3 cm |
+| `let` | score LET in the check run | `False` |
+| `backend`, `rerun`, `folder` | as for `simulate_water` | |
+
+The result has `sobp.plan` (energies and weights), `sobp.library`, `sobp.check` (the PHITS check
+run, a `WaterResult`) and `sobp.metrics` (measured on the check run when there is one).
+
+The rest of this tutorial goes through the same steps one by one, so you can see what happens
+inside.
+
+## Step 1. Choose the target
+
+```python
 proximal, distal = 10.0, 15.0     # the plateau should cover 10 to 15 cm of water
 water = pk.WaterPhantom()
 ```
@@ -35,8 +79,8 @@ print(len(energies), energies[:3], energies[-3:])
 `sobp_energies` returns 20 energies, from the deepest to the shallowest:
 
 - The **deepest** layer reaches slightly beyond 15 cm (by 1.5 times the range-straggling sigma,
-  about 4.5 mm here). Without this margin, the distal edge of the target would sit on the falling edge
-  of the last peak and receive too little dose.
+  about 4.5 mm here). Without this margin, the distal edge of the target would sit on the
+  falling edge of the last peak and receive too little dose.
 - The **other** layers are spaced about one peak width apart in range (here 0.3 cm). Closer
   layers give a smoother plateau but more energies to deliver.
 
@@ -44,39 +88,13 @@ Change the spacing with `spacing=` (cm) or the number of layers with `n=`.
 
 ## Step 3. Make the library of Bragg peaks
 
-### Option A: the analytical model (no PHITS)
-
 ```python
-lib = pk.BraggLibrary.from_bortfeld(energies)
+lib = pk.run_bragg_library(energies, water, histories=100_000)    # PHITS
+lib = pk.BraggLibrary.from_bortfeld(energies)                     # or the analytical model
 ```
 
-This takes less than a second. Use it to learn the method and to try different targets.
-
-### Option B: PHITS
-
-Write one input per energy, run them all, then read the results:
-
-```python
-pk.write_bragg_library("runs/library", energies, water, maxcas=20000, maxbch=10)
-```
-
-Run the inputs: double-click `runs/library/run_all.bat` on Windows, or run `sh run_all.sh` in
-that folder on Linux or macOS. From Python:
-
-```python
-from pathlib import Path
-for inp in sorted(Path("runs/library").glob("*/*.inp")):
-    pk.run_phits(inp)
-```
-
-Then load the curves:
-
-```python
-lib = pk.BraggLibrary.from_phits("runs/library")
-```
-
-`from_phits` finds every `*_idd.out` file under the folder and reads each energy from the input
-file next to it.
+`run_bragg_library` simulates each energy (or loads it, if it has been run before) and returns
+all the depth-dose curves on one depth grid.
 
 ## Step 4. Find the weights
 
@@ -85,8 +103,6 @@ plan = pk.design_sobp(lib, proximal, distal)
 plan.plot()
 plan.metrics
 ```
-
-![SOBP](../../images/sobp_10_15.png)
 
 `design_sobp` finds the non-negative weights that make the summed dose as flat as possible
 between 10 and 15 cm (a non-negative least-squares fit). With the analytical library:
@@ -136,25 +152,24 @@ plan = pk.design_sobp(lib, proximal, distal, distal_weight=0.5) # penalise dose 
 - `distal_weight` adds a penalty on the dose beyond the target, which sharpens the distal
   fall-off at a small cost in flatness.
 
+The same options work in `simulate_sobp(..., margin=0.2)`: the library runs are reused and only
+the check run is repeated.
+
 ## Step 5. Check the plan with PHITS
 
 The weights came from separate runs. To check them, deliver all the energies in one run:
 
 ```python
-inp = pk.write_water_input("runs/sobp/sobp.inp", plan.beams(), water,
-                           maxcas=50000, maxbch=20)
-pk.run_phits(inp)
-
-z, dose, err = pk.read_depth_dose("runs/sobp/sobp_idd.out")
-pk.sobp_metrics(z, dose, proximal, distal)
+check = pk.simulate_water(plan.beams(), water, histories=500_000)
+pk.sobp_metrics(check.z, check.dose, proximal, distal)
 ```
 
-`plan.beams()` returns a list of `(ProtonBeam, weight)` pairs. `write_water_input` writes them
-as `<source>` subsections, so PHITS samples each energy in proportion to its weight. Pass
-`plan.beams(energy_spread=..., spot_sigma=...)` if your library used other beam settings.
+`plan.beams()` returns a list of `(ProtonBeam, weight)` pairs; PHITS samples each energy in
+proportion to its weight. Pass `plan.beams(energy_spread=..., spot_sigma=...)` if your library
+used other beam settings.
 
 What to expect: with a PHITS library and the default histories, the flatness is usually about
-1 to 2 %, limited by Monte Carlo noise in the library curves. Use more histories in Step 3 for a
+1 to 2 %, limited by Monte Carlo noise in the library curves. Use more library histories for a
 flatter plateau.
 
 ## Exercises
@@ -163,10 +178,12 @@ flatter plateau.
    How do `entrance_to_plateau` and the number of layers change?
 2. Compare `spacing=0.2` with `spacing=0.6`. When does the plateau start to ripple?
 3. Make the library with `energy_spread=0.005`. Do you need more or fewer layers?
-4. Add `let=True` in Step 5 and plot the dose-averaged LET across the SOBP. Where is it highest?
+4. Use `simulate_sobp(10, 15, let=True)` and plot `sobp.check.plot_let()`. Where is the LET
+   highest?
 
-API: [`sobp_energies`](../../api/proton.md#phitskit.sobp.sobp_energies),
-[`BraggLibrary`](../../api/proton.md#phitskit.sobp.BraggLibrary),
+API: [`simulate_sobp`](../../api/proton.md#phitskit.simulate.simulate_sobp),
+[`sobp_energies`](../../api/proton.md#phitskit.sobp.sobp_energies),
+[`run_bragg_library`](../../api/proton.md#phitskit.simulate.run_bragg_library),
 [`design_sobp`](../../api/proton.md#phitskit.sobp.design_sobp),
 [`SOBPPlan`](../../api/proton.md#phitskit.sobp.SOBPPlan),
 [`sobp_metrics`](../../api/proton.md#phitskit.sobp.sobp_metrics).

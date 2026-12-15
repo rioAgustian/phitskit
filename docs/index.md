@@ -58,9 +58,10 @@ am.plot_projection("front", exclude_groups=["Skin", "Muscle", "Adipose / RST", "
 - **Organ surfaces.** 3D surfaces of single organs or groups.
 - **Interactive 3D.** `plot_3d()`: rotate with the mouse, zoom with the wheel, click the legend
   to hide tissues; saves to stand-alone HTML. [Try the demo](guide/interactive.md).
-- **Proton beams.** Pencil beams in a water cube or cylinder, CSDA ranges (Bethe, checked
-  against NIST PSTAR), PHITS tally readers, Bragg-peak metrics, the Bortfeld analytical
-  curve, and SOBP design. See [Proton beams](guide/proton/index.md).
+- **Proton beams.** One call simulates a pencil beam in a water cube: phitskit writes the PHITS
+  input, runs PHITS and reads the results (depth dose, errors, Gy, lateral profiles, LET).
+  Also: CSDA ranges (checked against NIST PSTAR), Bragg-peak metrics, the Bortfeld analytical
+  curve, SOBP design and a reader for any PHITS tally. See [Proton beams](guide/proton/index.md).
 - **PHITS coupling.** Write gshow / 3dshow / organ-dose inputs, run PHITS, read
   `[t-deposit]` region tallies and draw organ-dose maps.
 

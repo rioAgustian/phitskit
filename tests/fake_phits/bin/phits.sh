@@ -1,0 +1,136 @@
+#!/usr/bin/env python3
+"""A stand-in for PHITS used by the phitskit test suite.
+
+It reads a water-phantom input written by phitskit and writes tally files in the same
+layout as real PHITS 3.3x outputs (input echo, #newpage:, page lines, x:/y: titles, h:
+tables with r.err, hc: maps with a separate _err file, '# sum over', restart block).
+The numbers come from the Bortfeld model plus noise; only the file format matters here.
+A title containing FAIL imitates a PHITS input error (phits.out only, no tallies).
+"""
+import re
+import sys
+from pathlib import Path
+
+import numpy as np
+
+inp = Path(sys.argv[1])
+text = inp.read_text()
+here = inp.parent
+rng = np.random.default_rng(1)
+
+if "FAIL" in text.split("[ Parameters ]")[0]:
+    (here / "phits.out").write_text(" Error: unknown parameter in [ Source ] at line 17\n"
+                                    "  >>> s-type = 99\n Program terminated.\n")
+    sys.exit(0)
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
+from phitskit.bragg import bortfeld_bragg  # noqa: E402
+
+src = text.split("[ Source ]")[1].split("[ Material ]")[0]
+blocks = re.split(r"<source>\s*=", src)
+beams = []
+if len(blocks) == 1:
+    blocks = ["1.0\n" + blocks[0]]
+else:
+    blocks = blocks[1:]
+for b in blocks:
+    w = float(b.split()[0])
+    m = re.search(r"eg0\s*=\s*([\d.Ee+-]+)", b) or re.search(r"\be0\s*=\s*([\d.Ee+-]+)", b)
+    beams.append((float(m.group(1)), w))
+
+
+def f(x):
+    """Format like PHITS, with Fortran's E-less three-digit exponents for tiny values."""
+    s = f"{x:11.4E}"
+    if abs(x) > 0 and abs(np.log10(abs(x))) >= 99.5:
+        mant, exp = f"{x:.4E}".split("E")
+        s = f"{mant}{exp[0]}{exp[1:].zfill(3)}"
+    return s
+
+
+def tallies(name):
+    return [t for t in re.split(r"\n(?=\[ )", text) if t.startswith(name)]
+
+
+def get(t, key):
+    return float(re.search(rf"^\s*{key}\s*=\s*([\d.Ee+-]+)", t, re.M).group(1))
+
+
+def fname(t):
+    return re.search(r"file\s*=\s*(\S+)", t).group(1)
+
+
+def depth_dose(z):
+    d = sum(w * bortfeld_bragg(z, E, 0.01) for E, w in beams)
+    return d * 5.0          # absolute scale shared by every run, like MeV/source
+
+
+restart = ("\n# Information for Restart Calculation\n# This calculation was newly started\n"
+           "# istdev =  2 # 1:Batch variance, 2:History variance\n")
+
+for k, t in enumerate(tallies("[ T-Deposit ]")):
+    zmin, zmax, nz = get(t, "zmin"), get(t, "zmax"), int(get(t, "nz"))
+    rmax, nr = get(t, "rmax"), int(get(t, "nr"))
+    edges = np.linspace(zmin, zmax, nz + 1)
+    zc = 0.5 * (edges[1:] + edges[:-1])
+    echo = "\n".join(t.strip().splitlines()) + "\n"
+    if re.search(r"axis\s*=\s*z\b", t):
+        d = depth_dose(zc)
+        d = d * (1 + 0.004 * rng.standard_normal(nz))
+        rmax_range = max(E for E, _ in beams) ** 1.77 * 0.0022
+        d[zc > rmax_range + 2.5] = 1.2345e-101                # tiny tail values
+        err = np.where(d > 1e-50, 0.003 + 0.002 * rng.random(nz), 0.0)
+        rows = "\n".join(f"  {f(a)}  {f(b)}  {f(v)}  {e:6.4f}" for a, b, v, e in
+                         zip(edges[:-1], edges[1:], d, err))
+        body = (f"{echo}\n#newpage:\n#   no. =  1   ir  =  1\n"
+                f"#   r = (   {0.0:.4E}  -   {rmax:.4E}  )\n\nx: z [cm]\ny: Dose [MeV/source]\n"
+                "p: xlin ylin afac(0.8) form(0.9)\n"
+                "h: n            x            y(all     ),hh0l n\n"
+                "#  z-lower      z-upper        all       r.err\n"
+                f"{rows}\n\n#   sum over                 {f(d.sum())}  0.0021\n\n"
+                "'no. =  1,  ir =  1'\nmsuc: {\\huge depth dose}\ne:\n" + restart)
+        (here / fname(t)).write_text(body)
+    else:                                                     # axis = rz map
+        redges = np.linspace(0, rmax, nr + 1)
+        rc = 0.5 * (redges[1:] + redges[:-1])
+        dd = depth_dose(zc)
+        sig = 0.3 + 0.02 * zc
+        M = dd[None, :] * np.exp(-0.5 * (rc[:, None] / sig[None, :]) ** 2) / sig[None, :] ** 2
+        # PHITS-like plot: x = z (left to right), y = r (top to bottom = descending)
+        vals = M[::-1, :]
+        err = np.full_like(vals, 0.02)
+        for out, arr in ((fname(t), vals), (fname(t).replace(".out", "_err.out"), err)):
+            data = " ".join(f"{v:10.3E}" for v in arr.ravel())
+            data = "\n".join(data[i:i + 110] for i in range(0, len(data), 110))
+            body = (f"{echo}\n#newpage:\n#   no. =  1   part. = all\n\nx: z [cm]\ny: r [cm]\n"
+                    f"#  nr = {nr}   nz = {nz}\n# ( ( data(z,r), z = 1, nz ), r = nr, 1, -1 )\n\n"
+                    f"hc:  y = {rc[-1]:12.6f} to {rc[0]:12.6f} by {rc[1] - rc[0]:12.6f} ; "
+                    f"x = {zc[0]:12.6f} to {zc[-1]:12.6f} by {zc[1] - zc[0]:12.6f} ;\n{data}\n\n"
+                    "hc: y= 0.005 to 0.995 by 0.01 ; x= 0.5 to 0.5 by 1 ;\n"
+                    + " ".join(str(i) for i in range(1, 101)) + "\n" + restart)
+            (here / out).write_text(body)
+
+for t in tallies("[ T-LET ]"):
+    zmin, zmax, nz = get(t, "zmin"), get(t, "zmax"), int(get(t, "nz"))
+    rmax = get(t, "rmax")
+    lmin, lmax, nl = get(t, "lmin"), get(t, "lmax"), int(get(t, "nl"))
+    le = np.logspace(np.log10(lmin), np.log10(lmax), nl + 1)
+    lc = np.sqrt(le[1:] * le[:-1])
+    edges = np.linspace(zmin, zmax, nz + 1)
+    zc = 0.5 * (edges[1:] + edges[:-1])
+    R = max(E for E, _ in beams) ** 1.77 * 0.0022
+    pages = [f"{t.strip()}\n"]
+    for i, z in enumerate(zc):
+        L0 = 0.8 + 6.0 / max(R - z, 0.15) ** 0.6 if z < R + 0.2 else 0.5
+        spec = np.exp(-0.5 * (np.log(lc / L0) / 0.25) ** 2) * (z < R + 0.2)
+        rows = "\n".join(f"  {f(a)}  {f(b)}  {f(v)}  {0.01 if v > 0 else 0:6.4f}"
+                         for a, b, v in zip(le[:-1], le[1:], spec))
+        pages.append(f"#newpage:\n#   no. = {i + 1:2d}   ir  =  1   iz  = {i + 1:2d}\n"
+                     f"#   r = (   {0.0:.4E}  -   {rmax:.4E}  )\n"
+                     f"#   z = (   {edges[i]:.4E}  -   {edges[i + 1]:.4E}  )\n\n"
+                     "x: LET [keV/um]\ny: Dose [MeV/(keV/um)/source]\n"
+                     "h: n            x            y(all     ),hh0l n\n"
+                     f"#  let-lwr      let-upr        all       r.err\n{rows}\n\n")
+    (here / fname(t)).write_text("".join(pages) + restart)
+
+(here / "phits.out").write_text("           [ Summary for the end of job ]\n   end of execution\n")

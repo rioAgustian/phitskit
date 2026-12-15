@@ -1,7 +1,7 @@
-# Beam, phantom and tally options
+# Beam, phantom and simulation options
 
-This page lists every option for proton simulations in water and explains the PHITS input that
-phitskit writes.
+This page lists every option for proton simulations in water. The last section shows the PHITS
+input that phitskit writes for you, for those who want to see or change it.
 
 ## The beam
 
@@ -68,32 +68,53 @@ The front face is always at `z = 0`, centred on the beam axis. The phantom is su
 
 !!! warning "Make the phantom deep enough"
     A 30 cm cube holds Bragg peaks up to about 210 MeV. If the range is within 1 cm of the
-    back face, `write_water_input` warns you. Use a deeper phantom, for example
+    back face, phitskit warns you. Use a deeper phantom, for example
     `size=(30, 30, 40)`.
 
 `water.plot(beam)` draws the set-up from the side, with the expected range of each beam. Pass
 `tally_radius=` to also draw the tally cylinder.
 
-## The input writer
+## The simulation
 
 ```python
-pk.write_water_input(path, beam, phantom=None, maxcas=20000, maxbch=10, dz=0.1,
-                     tally_radius=None, lateral=False, let=False, rz_bins=(40, 4.0),
-                     title=None)
+res = pk.simulate_water(beam, phantom=None, histories=200_000, batches=10, dz=0.1,
+                        tally_radius=None, lateral=False, let=False, rz_bins=(40, 4.0),
+                        folder=None, name=None, rerun=False, backend="auto",
+                        phits_path=None, timeout=None, title=None, verbose=True)
 ```
 
 | Option | Meaning | Default |
 |---|---|---|
-| `path` | the `.inp` file to write; output files are named after it | (required) |
 | `beam` | a `ProtonBeam`, or a list of `(ProtonBeam, weight)` for several energies | (required) |
 | `phantom` | a `WaterPhantom` | 30 cm cube |
-| `maxcas`, `maxbch` | histories per batch and number of batches | 20 000 and 10 |
-| `dz` | depth-bin width of the depth-dose tally [cm] | 0.1 (1 mm) |
-| `tally_radius` | radius of the depth-dose tally cylinder [cm] | half the phantom width |
-| `lateral` | add an r-z dose map for lateral profiles | `False` |
+| `histories` | total number of source particles | 200 000 |
+| `batches` | number of PHITS batches the histories are split into | 10 |
+| `dz` | depth-bin width [cm] | 0.1 (1 mm) |
+| `tally_radius` | radius of the depth-dose tally [cm] | half the phantom width |
+| `lateral` | also score an r-z dose map (lateral profiles) | `False` |
 | `rz_bins` | `(number of radial bins, maximum radius in cm)` of the r-z map | `(40, 4.0)` |
-| `let` | add a `[T-LET]` tally for LET spectra | `False` |
-| `title` | the `[Title]` of the input | automatic |
+| `let` | also score LET spectra (dose-averaged LET) | `False` |
+| `folder` | run folder | `phitskit_runs/<name>_<id>` |
+| `name` | readable part of the default folder name | e.g. `proton_150MeV` |
+| `rerun` | run PHITS even if the same run has finished before | `False` |
+| `backend` | `"auto"` (PHITS if installed, else the model), `"phits"` or `"model"` | `"auto"` |
+| `phits_path` | PHITS folder, if phitskit cannot find it | automatic |
+| `timeout` | stop PHITS after this many seconds | none |
+| `title` | title of the PHITS input | automatic |
+
+### Run folders and reuse
+
+Every run gets its own folder, `phitskit_runs/<name>_<id>`. The `<id>` is a short code made
+from the full PHITS input, so:
+
+- the **same settings** always map to the same folder, and a finished run there is loaded
+  instead of run again (`res.cached` is then `True`);
+- **different settings** (another energy, more histories, another phantom) get a new folder and
+  never overwrite older results.
+
+The folder holds the input (`run.inp`), PHITS's log (`phits.out`), the tally files
+(`run_idd.out`, `run_rz.out`, `run_let.out`) and a small `phitskit_run.json` written when the run
+finished. Delete a folder to forget that run.
 
 ### Integral or central-axis depth dose
 
@@ -104,7 +125,8 @@ depth dose instead. A narrow tally collects fewer events, so it needs more histo
 
 ### Number of histories
 
-The total is `maxcas x maxbch` source protons (200 000 by default). The statistical error falls
+`histories` is the total number of source protons (200 000 by default); phitskit splits it into
+`batches` PHITS batches. The statistical error falls
 as one over the square root of the number of histories: four times more histories halve the
 error. Use fewer histories for quick tests and more for final results and SOBP libraries.
 
@@ -112,30 +134,45 @@ error. Use fewer histories for quick tests and more for final results and SOBP l
 
 ```python
 beams = [(pk.ProtonBeam(120), 0.3), (pk.ProtonBeam(150), 0.7)]
-pk.write_water_input("runs/two/two.inp", beams, water)
+res = pk.simulate_water(beams, water)
 ```
 
-Each `(beam, weight)` pair becomes a `<source> =` subsection, so the weights are the relative
-number of protons of each energy. [Tutorial 2](sobp.md) uses this to deliver a whole SOBP in a
-single run.
+The weights are the relative numbers of protons of each energy. [Tutorial 2](sobp.md) uses this
+to deliver a whole SOBP in a single run.
 
 ### A library of single energies
 
 ```python
-files = pk.write_bragg_library("runs/library", [100, 120, 150], water,
-                               energy_spread=0.01, spot_sigma=0.3,
-                               maxcas=20000, maxbch=10, dz=0.1, let=False)
+lib = pk.run_bragg_library([100, 120, 150], water, histories=100_000)
 ```
 
-This writes one folder and one input per energy (`p100_000/p100_000.inp`, ...), plus
-`run_all.bat` (Windows) and `run_all.sh` (Linux and macOS), which run every input one after
-another. Use the same phantom and `dz` for all energies, so that their curves share one depth
-grid.
+This runs (or loads) one simulation per energy and returns a `BraggLibrary`: the depth-dose
+curves of all energies on one depth grid, ready for SOBP design.
 
-## What is in the input
+## Advanced: the PHITS input
 
-Here is the input written by
-`write_water_input("p150.inp", pk.ProtonBeam(150), lateral=True, let=True)`, section by section.
+You do not need this section to use phitskit. It is for those who want to see the PHITS input,
+change it by hand, or run PHITS themselves.
+
+**Where it is.** Every run folder contains the input as `run.inp`. `res.input_file` gives its
+path.
+
+**Writing inputs without running them.** `write_water_input` writes the same input as
+`simulate_water`, but does not run PHITS:
+
+```python
+inp = pk.write_water_input("my_runs/p150.inp", pk.ProtonBeam(150), water,
+                           maxcas=20000, maxbch=10, dz=0.1, lateral=True, let=True)
+pk.run_phits(inp)                                         # optional: run it from Python
+z, dose, err = pk.read_depth_dose("my_runs/p150_idd.out")  # read the result
+```
+
+`write_bragg_library(folder, energies, phantom)` writes one input per energy, plus `run_all.bat`
+(Windows) and `run_all.sh` (Linux and macOS) to run them all. Use this to run many inputs on
+another computer or a cluster.
+
+**What is in it.** Here is the input for `pk.ProtonBeam(150)` with `lateral=True, let=True`,
+section by section.
 
 **Parameters.** PHITS's recommended settings for particle therapy (from the PHITS folder
 `recommendation/ParticleTherapy`):
@@ -213,4 +250,4 @@ mat[2]   N -0.755   O -0.232   Ar -0.013      $ air
 | r-z map | `<stem>_rz.out` | `rz_bins` radial bins, 5 x `dz` depth bins | MeV/cm³ per source proton |
 | LET spectra | `<stem>_let.out` | one radial bin, 1 mm depth bins, 150 log LET bins from 0.01 to 1000 keV/µm | MeV/(keV/µm) per source proton |
 
-How to read each file is on the next page: [Reading PHITS results](results.md).
+How to read these files yourself is explained in [Working with results](results.md#reading-any-phits-tally).

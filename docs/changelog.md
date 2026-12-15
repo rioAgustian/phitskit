@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.5.0 — 2026-12-15
+
+**One-call simulations and a parser tested on real PHITS outputs**
+
+- `simulate_water(beam, ...)` writes the PHITS input, runs PHITS, checks that it finished and
+  reads every tally into a `WaterResult` (depth dose, errors, Gy, Bragg metrics, lateral map,
+  LET, plots, DataFrame). Runs are kept in `phitskit_runs/<name>_<id>` and reused when the
+  settings are the same (`rerun=True` to force). `backend="auto"` falls back to the analytical
+  model when PHITS is not installed.
+- `simulate_sobp(proximal, distal)` chooses the energies, runs the library, designs the weights
+  and checks the plan with one PHITS run. `run_bragg_library(energies)` returns a
+  `BraggLibrary` directly. `check_phits()` reports where PHITS is.
+- `PHITSRunError` quotes the end of `phits.out` when PHITS fails.
+- Tally reader fixes, found on PHITS's own sample outputs:
+    - `[T-LET]` written with `samepage = z` (all depth bins as columns of one table) was read
+      as a single depth bin; both page layouts are now read.
+    - Bin ranges on separate page lines (`#   z = ( a - b )`) are parsed (`page["z_range"]`).
+    - Axis titles (`x: z [cm]`) are kept, and `Map.oriented("r", "z")` orients 2D maps.
+    - 2D maps drawn as contours (`h2:`) and other ANGEL map types are read.
+    - Relative errors of 2D maps are read from `<file>_err.out` (`Map.error`).
+    - Fortran numbers without `E` (`1.2345-100`) are read as one number.
+    - `Table.series()` returns every curve of a table (several particles or bins).
+- Documentation: the proton guide is rewritten around the one-call API.
+
 ## Documentation update — 2026-12-15
 
 - New proton-beam user guide in six pages: overview, Tutorial 1 (a Bragg peak), beam, phantom

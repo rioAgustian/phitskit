@@ -1,5 +1,21 @@
 # Proton beams, Bragg peaks and SOBP
 
+## One-call simulations
+
+::: phitskit.simulate.simulate_water
+
+::: phitskit.simulate.WaterResult
+
+::: phitskit.simulate.simulate_sobp
+
+::: phitskit.simulate.SOBPResult
+
+::: phitskit.simulate.run_bragg_library
+
+::: phitskit.simulate.check_phits
+
+::: phitskit.simulate.PHITSRunError
+
 ## Beams and water phantoms
 
 ::: phitskit.beam.ProtonBeam

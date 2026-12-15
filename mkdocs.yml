@@ -79,8 +79,8 @@ nav:
       - Proton beams:
           - Overview: guide/proton/index.md
           - "Tutorial 1: a Bragg peak": guide/proton/first-bragg-peak.md
-          - Beam, phantom and tally options: guide/proton/options.md
-          - Reading PHITS results: guide/proton/results.md
+          - Beam, phantom and simulation options: guide/proton/options.md
+          - Working with results: guide/proton/results.md
           - "Tutorial 2: a spread-out Bragg peak": guide/proton/sobp.md
           - Troubleshooting: guide/proton/troubleshooting.md
       - Plotting: guide/plotting.md
