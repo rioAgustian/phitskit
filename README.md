@@ -39,10 +39,14 @@ All return phantoms with the **same plotting API**. `pk.load_phantom("mrcp" | "v
 ## Installation
 
 ```bash
-pip install git+https://github.com/rioAgustian/phitskit
-# with Jupyter
-pip install "phitskit[notebook,interactive] @ git+https://github.com/rioAgustian/phitskit"
+# fast: small source archive, no git needed ([interactive] adds the Plotly 3D views)
+pip install "phitskit[interactive] @ https://github.com/rioAgustian/phitskit/archive/refs/heads/main.zip"
 ```
+
+Prebuilt wheels are attached to each [release](https://github.com/rioAgustian/phitskit/releases).
+Avoid `git+https://...`: it clones the whole repository (~30 MB with notebooks and images) and
+builds on your machine. Add the `notebook` extra only if Jupyter is not installed yet. See
+[Installation](https://rioagustian.github.io/phitskit/installation/) for conda and other options.
 
 Requires Python ≥ 3.9, numpy, matplotlib, pandas, scipy, and **PHITS ≥ 3.02** with its
 `sample/icrp/mrcp` folder.

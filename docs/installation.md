@@ -8,17 +8,49 @@
 
 ## Install from GitHub
 
-```bash
-pip install git+https://github.com/rioAgustian/phitskit
-```
-
-With Jupyter support, and with the interactive 3D views (Plotly, scikit-image):
+The quickest way is the source archive of `main`. It is a small download (a few hundred kB)
+and needs no `git`:
 
 ```bash
-pip install "phitskit[notebook,interactive] @ git+https://github.com/rioAgustian/phitskit"
+pip install "phitskit[interactive] @ https://github.com/rioAgustian/phitskit/archive/refs/heads/main.zip"
 ```
 
-For development (editable install with tests):
+Drop `[interactive]` if you do not need the Plotly 3D views. Inside a Jupyter notebook, use
+`%pip install ...` so the package goes into the kernel's environment.
+
+Each tagged release also carries a prebuilt wheel, which installs without any build step.
+Replace the version with the one you want from the
+[releases page](https://github.com/rioAgustian/phitskit/releases):
+
+```bash
+pip install "phitskit[interactive] @ https://github.com/rioAgustian/phitskit/releases/download/v0.7.0/phitskit-0.7.0-py3-none-any.whl"
+```
+
+!!! tip "Why not `git+https://...`?"
+    `pip install git+https://github.com/rioAgustian/phitskit` still works, but it clones the
+    whole repository (example notebooks with their outputs, docs images: about 30 MB) and
+    builds the package on your machine, which is much slower, especially on Windows.
+
+### Optional extras
+
+| Extra | Adds | When you need it |
+|---|---|---|
+| `interactive` | plotly, scikit-image | rotatable 3D phantoms and BSA views |
+| `notebook` | jupyter, ipykernel | only if Jupyter is **not** installed yet; it is a large download |
+| `test` | pytest | running the test suite |
+| `docs` | mkdocs-material, mkdocstrings | building this documentation |
+
+If you use Anaconda, install the heavy scientific packages with conda first, so pip only
+fetches phitskit itself:
+
+```bash
+conda install numpy scipy pandas matplotlib plotly scikit-image
+pip install --no-deps "phitskit @ https://github.com/rioAgustian/phitskit/archive/refs/heads/main.zip"
+```
+
+## For development
+
+Editable install with tests:
 
 ```bash
 git clone https://github.com/rioAgustian/phitskit

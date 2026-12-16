@@ -1,0 +1,12 @@
+# Keep GitHub's source archives (archive/*.zip, *.tar.gz) small: these folders are not
+# needed to install phitskit, so `pip install https://github.com/.../archive/...zip`
+# downloads a few hundred kB instead of the ~30 MB working tree.
+notebooks/ export-ignore
+docs/ export-ignore
+tests/ export-ignore
+tools/ export-ignore
+mkdocs.yml export-ignore
+.github/ export-ignore
+
+# Notebooks are large JSON; don't try to diff them line by line.
+*.ipynb -diff

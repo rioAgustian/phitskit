@@ -2,6 +2,16 @@
 
 ## Unreleased
 
+**Faster installation**
+
+- Recommended install is now the source archive of `main` (a few hundred kB, no `git`) or a
+  prebuilt wheel from the GitHub releases, instead of `git+https://...`, which cloned about
+  30 MB of notebooks and docs images and built the package locally.
+- `.gitattributes` keeps notebooks, docs, tests and tools out of GitHub's source archives.
+- New GitHub Actions workflow builds the wheel and sdist on every `v*` tag and attaches them
+  to the release.
+- Docs: table of optional extras; the large `notebook` extra is only for setups without Jupyter.
+
 **BNCT: interactive 3D view of the beam shaping assemblies**
 
 - `bsa.plot_3d()` (also `BSAModel.plot_3d()` and `pk.plot_bsa_3d`): Plotly 3D model of a BSA,
