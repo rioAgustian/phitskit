@@ -35,7 +35,7 @@ The red line is the proton beam and the dashed red circle is the beam port.
 ## Usage
 
 ```python
-pip install "phitskit[interactive] @ https://github.com/rioAgustian/phitskit/archive/refs/heads/main.zip"
+pip install "phitskit[interactive]"
 ```
 
 ```python

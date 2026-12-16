@@ -6,24 +6,23 @@
 - numpy, matplotlib, pandas, scipy (installed automatically)
 - **PHITS ≥ 3.02** with its `sample/icrp` folder. The phantoms are read from there.
 
-## Install from GitHub
+## Install from PyPI
 
-The quickest way is the source archive of `main`. It is a small download (a few hundred kB)
-and needs no `git`:
+```bash
+pip install "phitskit[interactive]"
+```
+
+This downloads a prebuilt wheel (about 160 kB) with no build step. Drop `[interactive]` if you
+do not need the Plotly 3D views. Inside a Jupyter notebook, use `%pip install ...` so the
+package goes into the kernel's environment. To upgrade later: `pip install -U phitskit`.
+
+## Latest development version
+
+To get changes on `main` that are not released yet, install the small source archive
+(a few hundred kB, no `git` needed):
 
 ```bash
 pip install "phitskit[interactive] @ https://github.com/rioAgustian/phitskit/archive/refs/heads/main.zip"
-```
-
-Drop `[interactive]` if you do not need the Plotly 3D views. Inside a Jupyter notebook, use
-`%pip install ...` so the package goes into the kernel's environment.
-
-Each tagged release also carries a prebuilt wheel, which installs without any build step.
-Replace the version with the one you want from the
-[releases page](https://github.com/rioAgustian/phitskit/releases):
-
-```bash
-pip install "phitskit[interactive] @ https://github.com/rioAgustian/phitskit/releases/download/v0.8.0/phitskit-0.8.0-py3-none-any.whl"
 ```
 
 !!! tip "Why not `git+https://...`?"
@@ -45,7 +44,7 @@ fetches phitskit itself:
 
 ```bash
 conda install numpy scipy pandas matplotlib plotly scikit-image
-pip install --no-deps "phitskit @ https://github.com/rioAgustian/phitskit/archive/refs/heads/main.zip"
+pip install --no-deps phitskit
 ```
 
 ## For development

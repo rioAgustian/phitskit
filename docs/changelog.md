@@ -1,6 +1,8 @@
 # Changelog
 
-## 0.9.0 — unreleased
+## 0.9.0 — 2026-12-16
+
+First release on PyPI: `pip install "phitskit[interactive]"`.
 
 **BNCT: organ dosimetry in the MRCP phantoms**
 
