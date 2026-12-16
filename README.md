@@ -59,8 +59,8 @@ print(am)          # <MRCPPhantom AM: 8,233,413 tetrahedra, 1,222,593 nodes, 187
 am.organ_table()                               # pandas DataFrame
 am.plot_orthogonal(point=(0, 0, 30))           # coronal / sagittal / transverse cuts
 am.plot_slice("z", 46, color_by="organ")       # exact transverse cut, one colour per organ
-am.plot_projection("front", exclude_groups=["Skin", "Muscle", "Adipose / RST", "Breast"])
-am.plot_organ_3d(["^Liver", "Kidney", "Spleen"])
+am.plot_projection("front", exclude_groups=["skin", "muscle", "adipose/RST", "breast"])
+am.plot_organ_3d(["^Liver", "Kidney", "spleen"])
 ```
 
 ![Orthogonal cuts](docs/images/orthogonal_cuts_AM.png)
@@ -71,7 +71,7 @@ am.plot_organ_3d(["^Liver", "Kidney", "Spleen"])
 vam = pk.load_voxel("AM")                      # <PHITSPATH>/sample/icrp/voxel/male*.inp
 print(vam)         # <VoxelPhantom AM (ICRP 110): 254x127x222 voxels of 0.2137x0.2137x0.8000 cm ...>
 vam.plot_orthogonal(point=(0, 0, 30))
-vam.plot_projection("front", exclude_groups=["Skin", "Muscle", "Adipose / RST", "Breast"])
+vam.plot_projection("front", exclude_groups=["skin", "muscle", "adipose/RST", "breast"])
 inp = pk.write_voxel_input("runs/ICRP110-AM_dose.inp", "AM", mode="dose", ivoxel=2)
 ```
 
@@ -81,7 +81,7 @@ inp = pk.write_voxel_input("runs/ICRP110-AM_dose.inp", "AM", mode="dose", ivoxel
 
 ```python
 am = pk.load_ornl("AMALE")                 # bundled; ornl_dir= for your own inputs
-am.plot_projection("front", exclude_groups=["Skin", "Soft tissue"])
+am.plot_projection("front", exclude_groups=["skin", "soft_tissue"])
 am.check                 # overlapping cells / gaps found while voxelising
 am.volume_check()        # geometry volume vs the input's [Volume] section
 am.left_right_check()    # lopsided paired organs point to surface typos
@@ -102,7 +102,7 @@ and known issues.
 ### Interactive 3D
 
 ```python
-fig = am.plot_3d(exclude_groups=["Soft tissue"], opacity={"Skin": 0.12})
+fig = am.plot_3d(exclude_groups=["soft_tissue"], opacity={"skin": 0.12})
 fig.show()                       # drag to rotate, scroll to zoom, click the legend to hide tissues
 fig.write_html("am_3d.html")
 ```

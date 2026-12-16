@@ -143,8 +143,8 @@ phitskit has two parts: **phantoms**, and **radiation therapy** beams (proton an
     pk.use_style()
     am = pk.load_mrcp("AM", phits_path="C:/phits")      # or load_voxel / load_ornl
     am.plot_orthogonal(point=(0, 0, 30))
-    am.plot_projection("front", exclude_groups=["Skin", "Muscle", "Adipose / RST", "Breast"])
-    am.plot_3d(exclude_groups=["Skin"]).write_html("am_3d.html")  # needs [interactive]
+    am.plot_projection("front", exclude_groups=["skin", "muscle", "adipose/RST", "breast"])
+    am.plot_3d(exclude_groups=["skin"]).write_html("am_3d.html")  # needs [interactive]
     ```
 
     ![Transverse series through MRCP-AM](images/transverse_series_AM.png)

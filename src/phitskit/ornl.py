@@ -48,7 +48,7 @@ ORNL_PHANTOMS = {
 }
 
 _CACHE_VERSION = 2
-_SOFT = "Soft tissue"
+_SOFT = "soft_tissue"
 if _SOFT not in GROUP_COLORS:  # generic ORNL body tissue (muscle + fat lumped together)
     GROUP_COLORS[_SOFT] = "#D9A08A"
     from . import organs as _organs
@@ -94,17 +94,17 @@ def ornl_group(name: str, material: str) -> str:
     """Tissue group of an ORNL cell from its comment and material comment."""
     n, m = name.lower(), material.lower()
     if "lung" in m or "lung" in n:
-        return "Lungs"
+        return "lungs"
     if "skeleton" in m or "bone" in m:
-        return "Cortical bone"
+        return "cortical_bone"
     rules = [
-        ("skin", "Skin"), ("breast", "Breast"), ("brain", "Brain / CNS"),
-        ("thyroid", "Glands"), ("thymus", "Glands"), ("adrenal", "Glands"),
-        ("testes", "Glands"), ("ovar", "Glands"), ("uterus", "Glands"),
-        ("genitalia", "Glands"),
+        ("skin", "skin"), ("breast", "breast"), ("brain", "brain/CNS"),
+        ("thyroid", "glands"), ("thymus", "glands"), ("adrenal", "glands"),
+        ("testes", "glands"), ("ovar", "glands"), ("uterus", "glands"),
+        ("genitalia", "glands"),
         ("atrium", None), ("ventricle", None), ("heart", None),
-        ("liver", "Liver"), ("kidney", "Kidneys"), ("spleen", "Spleen"),
-        ("pancreas", "Pancreas"), ("bladder", None), ("esophagus", "GI tract"),
+        ("liver", "liver"), ("kidney", "kidneys"), ("spleen", "spleen"),
+        ("pancreas", "pancreas"), ("bladder", None), ("esophagus", "GI_tract"),
         ("stomach", None), ("colon", None), ("intestine", None),
     ]
     for key, grp in rules:
@@ -113,10 +113,10 @@ def ornl_group(name: str, material: str) -> str:
                 return grp
             contents = "content" in n
             if key in ("atrium", "ventricle", "heart"):
-                return "Blood" if contents else "Heart"
+                return "blood" if contents else "heart"
             if key == "bladder" and "gall" not in n:
-                return "Urinary"
-            return "GI contents" if contents else "GI tract"
+                return "urinary"
+            return "GI_contents" if contents else "GI_tract"
     return _SOFT
 
 

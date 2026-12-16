@@ -100,13 +100,18 @@ class BSAMaterial:
     sab: str | None = None
     color: str = "#cccccc"
     gas: bool = False
+    description: str = ""     # longer text for input comments; ``label`` is the short name
+
+    @property
+    def comment(self) -> str:
+        return self.description or self.label.replace("_", " ")
 
     def lines(self, n: int, predefined: bool = True) -> list[str]:
         if predefined and self.alias:
-            return [f"mat[{n}]   @{self.alias}@   $ {self.label}, {self.density:g} g/cm3 "
+            return [f"mat[{n}]   @{self.alias}@   $ {self.comment}, {self.density:g} g/cm3 "
                     "(PHITS predefined material)"]
         comp = "  ".join(f"{el} {-frac:.7f}" for el, frac in self.composition)
-        L = [f"mat[{n}]   {comp}" + ("  gas=1" if self.gas else "") + f"   $ {self.label}"]
+        L = [f"mat[{n}]   {comp}" + ("  gas=1" if self.gas else "") + f"   $ {self.comment}"]
         if self.sab:
             L.append(f"mt{n}     {self.sab}")
         return L
@@ -133,34 +138,39 @@ _LIFPE_COMP, _LIFPE_DENS = _lif_pe(0.5)
 # Compositions and densities of the PHITS predefined material database
 # (predefined_material.dat, PHITS manual appendix "Predefined materials").
 BSA_MATERIALS = {
-    "be": BSAMaterial("be", "beryllium target", 1.848, (("Be", 1.0),), "BERYLLIUM", "be.20t",
+    "be": BSAMaterial("be", "beryllium_target", 1.848, (("Be", 1.0),), "BERYLLIUM", "be.20t",
                       "#7FB3D5"),
-    "water": BSAMaterial("water", "cooling water", 1.0,
+    "water": BSAMaterial("water", "cooling_water", 1.0,
                          _fractions((("H", 0.1118983), ("O", 0.8881017))), "WATER", "lwtr.20t",
                          "#5DADE2"),
     "pb": BSAMaterial("pb", "lead", 11.35, (("Pb", 1.0),), "LEAD", None, "#4D5656"),
     "fe": BSAMaterial("fe", "iron", 7.874, (("Fe", 1.0),), "IRON", None, "#A04000"),
     "al": BSAMaterial("al", "aluminium", 2.6989, (("Al", 1.0),), "ALUMINUM", None, "#D5D8DC"),
-    "caf2": BSAMaterial("caf2", "calcium fluoride", 3.18,
+    "caf2": BSAMaterial("caf2", "calcium_fluoride", 3.18,
                         _fractions((("F", 1.547576), ("Ca", 1.632424))), "CAF2", None, "#F7DC6F"),
-    "cd": BSAMaterial("cd", "cadmium (thermal neutron filter)", 8.65, (("Cd", 1.0),), "CADMIUM",
-                      None, "#8E44AD"),
+    "cd": BSAMaterial("cd", "cadmium", 8.65, (("Cd", 1.0),), "CADMIUM",
+                      None, "#8E44AD",
+                      description="cadmium (thermal neutron filter)"),
     "pe": BSAMaterial("pe", "polyethylene", 0.93,
                       _fractions((("H", 0.1336583), ("C", 0.7963417))), "PE", "poly.20t",
                       "#F2F3F4"),
-    "lifpe": BSAMaterial("lifpe", "polyethylene + natural LiF (50/50 by mass)", _LIFPE_DENS,
-                         _LIFPE_COMP, None, "poly.20t", "#82E0AA"),
+    "lifpe": BSAMaterial("lifpe", "LiF-polyethylene", _LIFPE_DENS,
+                         _LIFPE_COMP, None, "poly.20t", "#82E0AA",
+                      description="polyethylene + natural LiF (50/50 by mass)"),
     # materials of the Ardana & Sardjono BSA (densities and compositions of the authors' input)
-    "lif": BSAMaterial("lif", "lithium fluoride (natural Li)", 2.635,
-                       _fractions((("Li", 0.267275), ("F", 0.731667))), None, None, "#58D68D"),
-    "b4c": BSAMaterial("b4c", "boron carbide (natural B)", 2.52,
-                       _fractions((("B", 0.782492), ("C", 0.217329))), None, None, "#6E2C00"),
-    "pbf2": BSAMaterial("pbf2", "lead fluoride", 7.55,
+    "lif": BSAMaterial("lif", "lithium_fluoride", 2.635,
+                       _fractions((("Li", 0.267275), ("F", 0.731667))), None, None, "#58D68D",
+                      description="lithium fluoride (natural Li)"),
+    "b4c": BSAMaterial("b4c", "boron_carbide", 2.52,
+                       _fractions((("B", 0.782492), ("C", 0.217329))), None, None, "#6E2C00",
+                      description="boron carbide (natural B)"),
+    "pbf2": BSAMaterial("pbf2", "lead_fluoride", 7.55,
                         _fractions((("Pb", 207.2), ("F", 2 * 18.998403))), None, None, "#F0B27A"),
     "bi": BSAMaterial("bi", "bismuth", 9.78, (("Bi", 1.0),), None, None, "#48C9B0"),
-    "tissue": BSAMaterial("tissue", "ICRU four-component soft tissue (kerma only)", 1.0,
+    "tissue": BSAMaterial("tissue", "ICRU_soft_tissue", 1.0,
                           (("H", 0.101172), ("C", 0.111), ("N", 0.026), ("O", 0.761828)),
-                          "TISSUEICRU", "lwtr.20t", "#F5B7B1"),
+                          "TISSUEICRU", "lwtr.20t", "#F5B7B1",
+                      description="ICRU four-component soft tissue (kerma only)"),
     "air": BSAMaterial("air", "air", 0.00120484,
                        _fractions((("C", 1.503641e-07), ("N", 0.0009099761),
                                    ("O", 0.0002792591), ("Ar", 1.545449e-05))), "AIR", None,
@@ -349,7 +359,7 @@ class BSAModel:
                         arrowprops=dict(arrowstyle="-|>", color="#C0392B", lw=1.6))
             ax.text(zlo + 1, 1.5, "p", color="#C0392B", fontsize=10)
             ax.axvline(self.port_z, color="#C0392B", ls="--", lw=0.8)
-            ax.text(self.port_z + 0.8, R * 0.85, "beam port", color="#C0392B", fontsize=8, rotation=90)
+            ax.text(self.port_z + 0.8, R * 0.85, "beam_port", color="#C0392B", fontsize=8, rotation=90)
         ax.set_xlabel("z (cm)  [beam direction]")
         ax.set_ylabel("x (cm)")
         ax.set_title(self.name, fontsize=10)
@@ -357,7 +367,7 @@ class BSAModel:
             present = [k for k in keys if (mat == k).any()]
             handles = [Patch(facecolor=BSA_MATERIALS[k].color if k in BSA_MATERIALS else "#1B2631",
                              edgecolor="0.4", label=BSA_MATERIALS[k].label if k in BSA_MATERIALS
-                             else "void (vacuum)") for k in present]
+                             else "void") for k in present]
             ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(1.01, 1), fontsize=8,
                       frameon=False)
         return ax
@@ -534,57 +544,57 @@ class KansaiBSA:
             z = z + t
 
         z = self.target_z - self.rear_pb_length
-        slab("target assembly (upstream of Be)", self.rear_pb_length,
-             [(self.bore_radius, "void", "beam / target bore"),
-              (self.r_pb_rear, "pb", "Pb around target"),
-              (R, "pe", "polyethylene shield")], 1)
-        slab("Be target", self.t_target,
-             [(rt, "be", "Be target"),
-              (self.bore_radius, "void", "gap around target"),
-              (self.r_pb_rear, "pb", "Pb around target"),
-              (R, "pe", "polyethylene shield")], 1)
-        slab("cooling water", self.t_cooling_water,
-             [(rt, "water", "cooling water"),
-              (self.bore_radius, "void", "gap around target"),
-              (self.r_pb_rear, "pb", "Pb around target"),
-              (R, "pe", "polyethylene shield")], 1)
-        slab("Pb moderator", self.t_pb_moderator,
-             [(self.r_moderator, "pb", "Pb moderator"),
-              (self.r_pb_rear, "pb", "Pb reflector"),
-              (R, "pe", "polyethylene shield")], 1)
+        slab("target_assembly_upstream_of_Be", self.rear_pb_length,
+             [(self.bore_radius, "void", "beam/target_bore"),
+              (self.r_pb_rear, "pb", "Pb_around_target"),
+              (R, "pe", "polyethylene_shield")], 1)
+        slab("Be_target", self.t_target,
+             [(rt, "be", "Be_target"),
+              (self.bore_radius, "void", "gap_around_target"),
+              (self.r_pb_rear, "pb", "Pb_around_target"),
+              (R, "pe", "polyethylene_shield")], 1)
+        slab("cooling_water", self.t_cooling_water,
+             [(rt, "water", "cooling_water"),
+              (self.bore_radius, "void", "gap_around_target"),
+              (self.r_pb_rear, "pb", "Pb_around_target"),
+              (R, "pe", "polyethylene_shield")], 1)
+        slab("Pb_moderator", self.t_pb_moderator,
+             [(self.r_moderator, "pb", "Pb_moderator"),
+              (self.r_pb_rear, "pb", "Pb_reflector"),
+              (R, "pe", "polyethylene_shield")], 1)
         slab("Fe", self.t_fe,
-             [(self.r_moderator, "fe", "Fe moderator"),
-              (self.r_pb_mid, "pb", "Pb reflector"),
-              (R, "pe", "polyethylene shield")], 2)
+             [(self.r_moderator, "fe", "Fe_moderator"),
+              (self.r_pb_mid, "pb", "Pb_reflector"),
+              (R, "pe", "polyethylene_shield")], 2)
         slab("Al", self.t_al,
-             [(self.r_moderator, "al", "Al moderator"),
-              (self.r_pb_mid, "pb", "Pb reflector"),
-              (R, "pe", "polyethylene shield")], 4)
+             [(self.r_moderator, "al", "Al_moderator"),
+              (self.r_pb_mid, "pb", "Pb_reflector"),
+              (R, "pe", "polyethylene_shield")], 4)
         slab("CaF2", self.t_caf2,
-             [(self.r_caf2, "caf2", "CaF2 moderator"),
-              (self.r_moderator, "al", "Al sleeve"),
-              (self.r_pb_front, "pb", "Pb reflector"),
-              (R, "pe", "polyethylene shield")], 8)
-        slab("Al (front)", self.t_al_front,
-             [(self.r_moderator, "al", "Al (front)"),
-              (self.r_pb_front, "pb", "Pb reflector"),
-              (R, "pe", "polyethylene shield")], 16)
-        slab("Cd filter", self.t_cd,
-             [(self.r_moderator, "cd", "Cd filter"),
-              (self.r_pb_front, "pb", "Pb reflector"),
-              (R, "pe", "polyethylene shield")], 16)
-        slab("Pb gamma shield", self.t_gamma_pb,
-             [(self.r_collimator_plate, "pb", "Pb gamma-ray shield"),
-              (R, "pe", "polyethylene shield")], 16)
+             [(self.r_caf2, "caf2", "CaF2_moderator"),
+              (self.r_moderator, "al", "Al_sleeve"),
+              (self.r_pb_front, "pb", "Pb_reflector"),
+              (R, "pe", "polyethylene_shield")], 8)
+        slab("Al_front", self.t_al_front,
+             [(self.r_moderator, "al", "Al_front"),
+              (self.r_pb_front, "pb", "Pb_reflector"),
+              (R, "pe", "polyethylene_shield")], 16)
+        slab("Cd_filter", self.t_cd,
+             [(self.r_moderator, "cd", "Cd_filter"),
+              (self.r_pb_front, "pb", "Pb_reflector"),
+              (R, "pe", "polyethylene_shield")], 16)
+        slab("Pb_gamma_shield", self.t_gamma_pb,
+             [(self.r_collimator_plate, "pb", "Pb_gamma-ray_shield"),
+              (R, "pe", "polyethylene_shield")], 16)
         slab("collimator", self.t_collimator,
-             [(ra, "air", "collimator aperture"),
-              (self.r_collimator_plate, "lifpe", "LiF-polyethylene collimator"),
-              (R, "air", "air beside collimator")], 16)
+             [(ra, "air", "collimator_aperture"),
+              (self.r_collimator_plate, "lifpe", "LiF-polyethylene_collimator"),
+              (R, "air", "air_beside_collimator")], 16)
         if self.collimator_extension > 0:
-            slab("extension collimator", self.collimator_extension,
-                 [(ra, "air", "extension aperture"),
-                  (ra + self.extension_wall, "lifpe", "LiF-polyethylene extension"),
-                  (R, "air", "air beside extension")], 16)
+            slab("extension_collimator", self.collimator_extension,
+                 [(ra, "air", "extension_aperture"),
+                  (ra + self.extension_wall, "lifpe", "LiF-polyethylene_extension"),
+                  (R, "air", "air_beside_extension")], 16)
         assert abs(z - self.port_z) < 1e-6
         notes = [f"{f}: {self._STATUS[f][0]}" for f in self._STATUS if self._STATUS[f][0] != _PUB]
         m = BSAModel("Kansai BNCT Medical Center BSA (NeuCure / C-BENS type), phitskit model",
@@ -775,25 +785,25 @@ class ArdanaSardjonoBSA:
             if b - a > 1e-9:
                 S.append(Slab(name, round(a, 6), round(b, 6), [Segment(*g) for g in segs], imp))
 
-        bore = [(self.beamline_bore, "void", "beam line vacuum"),
-                (self.beamline_radius, "al", "Al beam pipe")]
-        refl = [(Rr, "pbf2", "PbF2 reflector"), (R, "pb", "Pb gamma shield")]
-        slab("Pb shield behind the reflector", zr, zr + self.var_8,
-             bore + [(R, "pb", "Pb gamma shield")])
-        slab("beam line", zr + self.var_8, 0.0, bore + refl)
-        slab("Be target", 0.0, self.target_thickness,
-             [(self.target_radius, "be", "Be target"), (r6, "al", "Al moderator 1")] + refl)
-        slab("moderator 1", self.target_thickness, z1, [(r6, "al", "Al moderator 1")] + refl, 2)
+        bore = [(self.beamline_bore, "void", "beam_line_vacuum"),
+                (self.beamline_radius, "al", "Al_beam_pipe")]
+        refl = [(Rr, "pbf2", "PbF2_reflector"), (R, "pb", "Pb_gamma_shield")]
+        slab("Pb_shield_behind_the_reflector", zr, zr + self.var_8,
+             bore + [(R, "pb", "Pb_gamma_shield")])
+        slab("beam_line", zr + self.var_8, 0.0, bore + refl)
+        slab("Be_target", 0.0, self.target_thickness,
+             [(self.target_radius, "be", "Be_target"), (r6, "al", "Al_moderator_1")] + refl)
+        slab("moderator_1", self.target_thickness, z1, [(r6, "al", "Al_moderator_1")] + refl, 2)
         rz2 = r6 - (r6 - ra) * self.var_2 / (self.var_2 + self.var_3)    # cone radius at z2
-        slab("moderator 2", z1, z2, [(r6, "al", "Al moderator 2 (tapered)", rz2)] + refl, 4)
-        slab("fast-neutron filter", z2, z3,
-             [(rz2, "lif", "LiF fast-neutron filter (tapered)", ra)] + refl, 8)
-        slab("thermal-neutron filter", z3, z4,
-             [(ra, "b4c", "B4C thermal-neutron filter")] + refl, 16)
-        slab("gamma filter", z4, z5, [(ra, "pb", "Pb gamma filter")] + refl, 16)
+        slab("moderator_2", z1, z2, [(r6, "al", "Al_moderator_2_tapered", rz2)] + refl, 4)
+        slab("fast-neutron_filter", z2, z3,
+             [(rz2, "lif", "LiF_fast-neutron_filter_tapered", ra)] + refl, 8)
+        slab("thermal-neutron_filter", z3, z4,
+             [(ra, "b4c", "B4C_thermal-neutron_filter")] + refl, 16)
+        slab("gamma_filter", z4, z5, [(ra, "pb", "Pb_gamma_filter")] + refl, 16)
         slab("aperture", z5, z6,
-             [(ra, "void", "aperture (vacuum)"), (ra + self.aperture_wall, "bi", "Bi aperture"),
-              (R, "pb", "Pb gamma shield (axial)")], 16)
+             [(ra, "void", "aperture_vacuum"), (ra + self.aperture_wall, "bi", "Bi_aperture"),
+              (R, "pb", "Pb_gamma_shield_axial")], 16)
         notes = [f"design {self.design}; var_7 read as "
                  + ("a margin over var_6" if self.reflector_is_margin else "the reflector radius"),
                  "outside and exit plane are vacuum, as in the authors' input"]

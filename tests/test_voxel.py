@@ -89,9 +89,9 @@ def test_geometry_and_lattice(vdir):
 def test_load_volumes_groups(vdir, tmp_path):
     v = pk.load_voxel("AM", voxel_dir=vdir, cache=tmp_path / "c", verbose=False)
     assert v.labels.max() == 128 and (v.labels == 555).sum() == 0
-    assert v.organs[95].name == "Liver" and v.organs[95].group == "Liver"
+    assert v.organs[95].name == "liver" and v.organs[95].group == "liver"
     assert v.organs[95].volume == pytest.approx(4 * 2.0)   # 4 voxels x 2 cm3
-    assert v.organs[128].group == "Teeth"
+    assert v.organs[128].group == "teeth"
     assert v.organs[95].mass == pytest.approx(8.0 * 1.05)
     v2 = pk.load_voxel("AM", voxel_dir=vdir, cache=tmp_path / "c", verbose=False)
     np.testing.assert_array_equal(v.labels, v2.labels)
