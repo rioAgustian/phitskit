@@ -222,11 +222,3 @@ without any phantom data.
 
 ## License
 MIT. Author: Rio Agustian Gilang Fernando.
-
-## Building the documentation
-
-```bash
-pip install -e ".[docs]"
-mkdocs serve          # live preview at http://127.0.0.1:8000
-mkdocs gh-deploy      # publish to GitHub Pages
-```
