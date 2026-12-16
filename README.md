@@ -100,7 +100,7 @@ phitskit evaluates the input's own surfaces and cells (`p, s, sq, gq, c/z, kz, t
 
 The bundled ORNL inputs were converted to PHITS from the MCNP-4B input files of D. Krstić and
 D. Nikezić (Comput. Phys. Commun. 176 (2007) 33-37), which are free to use with citation. See
-[`src/phitskit/data/ornl/README.md`](src/phitskit/data/ornl/README.md) for the full citation list
+[`src/phitskit/data/ornl/README.md`](https://github.com/rioAgustian/phitskit/blob/main/src/phitskit/data/ornl/README.md) for the full citation list
 and known issues.
 
 ### Interactive 3D
