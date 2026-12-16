@@ -1,5 +1,5 @@
 site_name: phitskit
-site_description: Python toolkit coupled with PHITS for the ICRP reference phantoms (ICRP 145 MRCP, ICRP 110 voxel) and the ORNL stylised phantoms.
+site_description: Python toolkit coupled with PHITS for the ICRP reference phantoms (ICRP 145 MRCP, ICRP 110 voxel), the ORNL stylised phantoms, proton beams and BNCT beam shaping assemblies.
 site_author: Rio Agustian Gilang Fernando
 site_url: https://rioagustian.github.io/phitskit/
 repo_url: https://github.com/rioAgustian/phitskit
@@ -47,6 +47,10 @@ markdown_extensions:
   - pymdownx.highlight: {anchor_linenums: true}
   - pymdownx.inlinehilite
   - pymdownx.superfences
+  - pymdownx.tabbed: {alternate_style: true}
+  - pymdownx.emoji:
+      emoji_index: !!python/name:material.extensions.emoji.twemoji
+      emoji_generator: !!python/name:material.extensions.emoji.to_svg
 
 plugins:
   - search
