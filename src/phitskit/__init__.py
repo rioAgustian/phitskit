@@ -10,6 +10,12 @@ with PHITS, using matplotlib:
 Proton therapy (phase 1-2): pencil beams in a water cube or cylinder, PHITS tally
 readers, Bragg-peak metrics, an analytical Bragg curve, and spread-out Bragg peaks.
 
+BNCT: beam shaping assemblies of accelerator neutron sources, starting with the Kansai BNCT
+Medical Center (NeuCure / C-BENS type, 30 MeV protons on Be):
+
+>>> bsa = pk.load_bsa("kansai")
+>>> res = pk.simulate_bsa(bsa)          # port neutron spectrum from PHITS
+
 >>> import phitskit as pk
 >>> am = pk.load_mrcp("AM")            # reads <PHITSPATH>/sample/icrp/mrcp/phantoms
 >>> am.plot_orthogonal((0, 0, 30))
@@ -33,14 +39,21 @@ from .sobp import BraggLibrary, SOBPPlan, design_sobp, sobp_energies, sobp_metri
 from .simulate import (DEFAULT_RUN_DIR, PHITSRunError, SOBPResult, WaterResult, check_phits,
                        run_bragg_library, simulate_sobp, simulate_water)
 from .tally import Map, Table, Tally, dose_averaged_let, read_depth_dose, read_let_spectra, read_tally
+from .bnct import (BEAM_LIMITS, BSA_MATERIALS, BSA_MODELS, PROTONS_PER_MA, BSAMaterial, BSAModel,
+                   BSAResult, KansaiBSA, Segment, Slab, kerma_constant, load_bsa,
+                   read_beam_quantities, read_port_spectrum, simulate_bsa, write_bsa_input)
 from .ornl import ORNL_PHANTOMS, ORNLPhantom, bundled_ornl_dir, load_ornl, ornl_file
 from .tetmesh import TetMesh, read_ele, read_node
 from .voxel import (ICRP110_ORGANS, VoxelPhantom, load_voxel, read_lattice, read_voxel_input,
                     voxel_files)
 
-__version__ = "0.5.0"
+__version__ = "0.6.0"
 
 __all__ = [
+    "KansaiBSA", "BSAModel", "Slab", "Segment", "BSAMaterial", "BSA_MATERIALS", "BSA_MODELS",
+    "load_bsa", "write_bsa_input", "simulate_bsa", "BSAResult", "read_port_spectrum",
+    "read_beam_quantities", "kerma_constant", "BEAM_LIMITS",
+    "PROTONS_PER_MA",
     "simulate_water", "simulate_sobp", "run_bragg_library", "check_phits", "WaterResult",
     "SOBPResult", "PHITSRunError", "DEFAULT_RUN_DIR",
     "PhantomBase", "MRCPPhantom", "load_mrcp", "VoxelPhantom", "load_voxel", "load_phantom",

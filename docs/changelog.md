@@ -1,5 +1,28 @@
 # Changelog
 
+## 0.6.0 — 2026-12-16
+
+**BNCT: the beam shaping assembly of the Kansai BNCT Medical Center**
+
+- `KansaiBSA` (`pk.load_bsa("kansai")`): the NeuCure / C-BENS beam shaping assembly of the Kansai
+  BNCT Medical Center, Osaka Medical and Pharmaceutical University. 30 MeV protons on a 5.5 mm,
+  19 cm Be target; Pb, Fe, Al, CaF2, Al, Cd, Pb gamma shield and a LiF-polyethylene collimator
+  (10, 12 or 15 cm; 0, 5 or 10 cm extension). Every dimension is labelled published, inferred,
+  estimated (from IAEA CRCP-BOR-002 Fig. X-1) or assumed: `bsa.dimensions()`.
+- `write_bsa_input` (spectrum or gshow mode, geometric splitting, PHITS predefined or explicit
+  materials, JENDL-5 proton data for 9Be), `simulate_bsa` (one call, cached runs) and `BSAResult`
+  (port spectra, thermal / epithermal / fast / photon flux at 1 mA, IAEA ratios, plots).
+- IAEA beam-quality criteria: epithermal flux, thermal/epithermal ratio, current-to-flux ratio
+  (`[T-Cross]` through the aperture), fast-neutron and gamma kerma dose per epithermal fluence
+  (tissue kerma multipliers with `C` from the total atoms per gram, `pk.kerma_constant`).
+  `BSAResult.criteria(limits="iaea2023" | "tecdoc1223", k=2)` reports values, propagated errors,
+  k-sigma adjusted values, margins and pass flags (`pk.BEAM_LIMITS`, `pk.read_beam_quantities`).
+- Weight windows: `simulate_bsa` (default `variance_reduction="wwg"`) first runs a `[T-WWG]`
+  generation and then the main run with `infl:{wwg.out}`; `"importance"` and `"none"` remain.
+  Inputs set `negs = -1` and `igamma = 2`; energy tallies reach 40 MeV.
+- `BSAModel`, `Slab`, `Segment`: a generic coaxial assembly description for further BSAs, with
+  `plot()` and `csg_check()` (no gaps or overlaps, checked with phitskit's CSG engine).
+
 ## 0.5.0 — 2026-12-15
 
 **One-call simulations and a parser tested on real PHITS outputs**

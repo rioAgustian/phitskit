@@ -83,6 +83,7 @@ nav:
           - Working with results: guide/proton/results.md
           - "Tutorial 2: a spread-out Bragg peak": guide/proton/sobp.md
           - Troubleshooting: guide/proton/troubleshooting.md
+      - "BNCT: Kansai beam shaping assembly": guide/bnct.md
       - Plotting: guide/plotting.md
       - Coupling with PHITS: guide/phits.md
       - Conventions: guide/conventions.md
@@ -91,6 +92,7 @@ nav:
       - Phantoms: api/phantoms.md
       - ORNL phantoms and CSG: api/ornl.md
       - Proton beams and SOBP: api/proton.md
+      - BNCT beam shaping assemblies: api/bnct.md
       - Plotting: api/plotting.md
       - PHITS coupling: api/phits.md
       - Organs: api/organs.md
