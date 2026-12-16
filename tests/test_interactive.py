@@ -20,8 +20,8 @@ def test_plot_3d_bundled_ornl(tmp_path):
     p = pk.load_ornl("NEWB", resolution=0.5, cache=tmp_path, verbose=False)
     fig = p.plot_3d(exclude_groups=["Soft tissue"], opacity={"Skin": 0.2}, resolution=0.6)
     names = {t.name for t in fig.data}
-    assert {"Skin", "Lungs", "Liver"} <= names
-    skin = next(t for t in fig.data if t.name == "Skin")
+    assert {"skin", "lungs", "liver"} <= names
+    skin = next(t for t in fig.data if t.name == "skin")
     assert skin.opacity == 0.2 and len(skin.i) > 100
     fig2 = p.plot_3d(color_by="value", values={10: 1.0, 17: 2.0}, include=[10, 17])
     assert len([t for t in fig2.data if t.type == "mesh3d"]) == 2
@@ -38,7 +38,7 @@ def test_plot_bsa_3d(name):
     assert len(meshes) == len(drawn)
     lead = next(t for t in meshes if t.name == "lead")
     assert lead.opacity == 0.4
-    assert {"proton beam", "beam port"} <= {t.name for t in fig.data}
+    assert {"proton_beam", "beam_port"} <= {t.name for t in fig.data}
     # every vertex lies inside the envelope (plot frame: x = beam z, y = x, z = y)
     for t in meshes:
         r = np.hypot(np.asarray(t.y), np.asarray(t.z))

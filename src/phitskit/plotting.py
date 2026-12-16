@@ -244,7 +244,7 @@ def plot_projection(ph, view="front", ax=None, color_by="group", values=None, cm
     selected tetrahedra, shaded with their true normals. Voxel: first voxel hit along each
     grid line, shaded with normals of the smoothed depth map. Remove outer tissues to reveal
     the anatomy, e.g.
-    ``exclude_groups=["Skin", "Muscle", "Adipose / RST", "Breast", "Lymph nodes", "Air"]``.
+    ``exclude_groups=["skin", "muscle", "adipose/RST", "breast", "lymph_nodes", "air"]``.
 
     Parameters
     ----------

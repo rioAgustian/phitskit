@@ -51,8 +51,8 @@ def test_load_and_volumes(phantom_dir, tmp_path):
     assert ph.mesh.tets.min() == 0                      # 1-based ids mapped to rows
     v = ph.mesh.tag_volumes()
     assert v[1000] == pytest.approx(80 / 3)  # base 16 cm2 x height 5 cm / 3
-    assert ph.organs[1000].name == "Liver" and ph.organs[1000].group == "Liver"
-    assert ph.organs[1001].group == "Cortical bone"
+    assert ph.organs[1000].name == "liver" and ph.organs[1000].group == "liver"
+    assert ph.organs[1001].group == "cortical_bone"
     assert ph.organs[1000].volume == pytest.approx(v[1000])
     # cached reload
     (tmp_path / "cache").mkdir(exist_ok=True)
@@ -84,12 +84,12 @@ def test_boundary_and_projection(phantom_dir):
 
 
 def test_tissue_groups():
-    assert pk.tissue_group("Skin_trunk_sensitive(50-100)") == "Skin"
-    assert pk.tissue_group("Ulnae_and_radii_cotical") == "Cortical bone"
-    assert pk.tissue_group("Humeri_upper_spogiosa") == "Spongiosa"
-    assert pk.tissue_group("Stomach_contents") == "GI contents"
-    assert pk.tissue_group("Blood_in_heart_chamber") == "Blood"
-    assert pk.tissue_group("Heart_wall") == "Heart"
+    assert pk.tissue_group("Skin_trunk_sensitive(50-100)") == "skin"
+    assert pk.tissue_group("Ulnae_and_radii_cotical") == "cortical_bone"
+    assert pk.tissue_group("Humeri_upper_spogiosa") == "spongiosa"
+    assert pk.tissue_group("Stomach_contents") == "GI_contents"
+    assert pk.tissue_group("Blood_in_heart_chamber") == "blood"
+    assert pk.tissue_group("Heart_wall") == "heart"
 
 
 def test_read_tdeposit_reg(tmp_path):

@@ -113,7 +113,7 @@ fig, axs = plt.subplots(1, 2, figsize=(12, 9))
 am.plot_slice("y", 0, ax=axs[0], color_by="value", values=dose, log=True,
               cmap="viridis", value_label="Absorbed dose (Gy/source)")
 am.plot_projection("front", ax=axs[1], color_by="value", values=dose, log=True,
-                   cmap="viridis", exclude_groups=["Skin", "Muscle", "Adipose / RST"],
+                   cmap="viridis", exclude_groups=["skin", "muscle", "adipose/RST"],
                    value_label="Absorbed dose (Gy/source)")
 ```
 
