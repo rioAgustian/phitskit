@@ -1,6 +1,16 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 — 2026-12-16
+
+**Faster installation**
+
+- Recommended install is now the source archive of `main` (a few hundred kB, no `git`) or a
+  prebuilt wheel from the GitHub releases, instead of `git+https://...`, which cloned about
+  30 MB of notebooks and docs images and built the package locally.
+- `.gitattributes` keeps notebooks, docs, tests and tools out of GitHub's source archives.
+- New GitHub Actions workflow builds the wheel and sdist on every `v*` tag, attaches them
+  to the GitHub release and publishes them to PyPI (trusted publishing).
+- Docs: table of optional extras; the large `notebook` extra is only for setups without Jupyter.
 
 **Naming convention: lowercase, no spaces**
 

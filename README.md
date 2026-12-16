@@ -1,4 +1,4 @@
-<p align="center"><img src="docs/assets/logo.svg" alt="phitskit logo: an owl perched on a python" width="160"></p>
+<p align="center"><img src="https://raw.githubusercontent.com/rioAgustian/phitskit/main/docs/assets/logo.svg" alt="phitskit logo: an owl perched on a python" width="160"></p>
 
 # phitskit
 
@@ -21,9 +21,9 @@ water cube, reads PHITS tallies, measures Bragg peaks and designs spread-out Bra
 
 All return phantoms with the **same plotting API**. `pk.load_phantom("mrcp" | "voxel" | "ornl", name)` chooses the type.
 
-![Three generations of adult male phantoms](docs/images/three_generations_AM.png)
+![Three generations of adult male phantoms](https://raw.githubusercontent.com/rioAgustian/phitskit/main/docs/images/three_generations_AM.png)
 
-![MRCP-AM and MRCP-AF front views](docs/images/front_views_AM_AF.png)
+![MRCP-AM and MRCP-AF front views](https://raw.githubusercontent.com/rioAgustian/phitskit/main/docs/images/front_views_AM_AF.png)
 
 ## Features
 
@@ -39,10 +39,14 @@ All return phantoms with the **same plotting API**. `pk.load_phantom("mrcp" | "v
 ## Installation
 
 ```bash
-pip install git+https://github.com/rioAgustian/phitskit
-# with Jupyter
-pip install "phitskit[notebook,interactive] @ git+https://github.com/rioAgustian/phitskit"
+# fast: small source archive, no git needed ([interactive] adds the Plotly 3D views)
+pip install "phitskit[interactive] @ https://github.com/rioAgustian/phitskit/archive/refs/heads/main.zip"
 ```
+
+Prebuilt wheels are attached to each [release](https://github.com/rioAgustian/phitskit/releases).
+Avoid `git+https://...`: it clones the whole repository (~30 MB with notebooks and images) and
+builds on your machine. Add the `notebook` extra only if Jupyter is not installed yet. See
+[Installation](https://rioagustian.github.io/phitskit/installation/) for conda and other options.
 
 Requires Python ≥ 3.9, numpy, matplotlib, pandas, scipy, and **PHITS ≥ 3.02** with its
 `sample/icrp/mrcp` folder.
@@ -63,7 +67,7 @@ am.plot_projection("front", exclude_groups=["skin", "muscle", "adipose/RST", "br
 am.plot_organ_3d(["^Liver", "Kidney", "spleen"])
 ```
 
-![Orthogonal cuts](docs/images/orthogonal_cuts_AM.png)
+![Orthogonal cuts](https://raw.githubusercontent.com/rioAgustian/phitskit/main/docs/images/orthogonal_cuts_AM.png)
 
 ### Voxel phantom (ICRP 110)
 
@@ -75,7 +79,7 @@ vam.plot_projection("front", exclude_groups=["skin", "muscle", "adipose/RST", "b
 inp = pk.write_voxel_input("runs/ICRP110-AM_dose.inp", "AM", mode="dose", ivoxel=2)
 ```
 
-![Voxel vs MRCP](docs/images/voxel_vs_mrcp_AM.png)
+![Voxel vs MRCP](https://raw.githubusercontent.com/rioAgustian/phitskit/main/docs/images/voxel_vs_mrcp_AM.png)
 
 ### ORNL stylised phantoms
 
@@ -92,11 +96,11 @@ phitskit evaluates the input's own surfaces and cells (`p, s, sq, gq, c/z, kz, t
 `[Transform]`, `:`/`#`). For all seven ORNL phantoms it agrees with PHITS `[T-Gshow]` on
 99.0–99.9 % of pixels.
 
-![ORNL family](docs/images/ornl_family.png)
+![ORNL family](https://raw.githubusercontent.com/rioAgustian/phitskit/main/docs/images/ornl_family.png)
 
 The bundled ORNL inputs were converted to PHITS from the MCNP-4B input files of D. Krstić and
 D. Nikezić (Comput. Phys. Commun. 176 (2007) 33-37), which are free to use with citation. See
-[`src/phitskit/data/ornl/README.md`](src/phitskit/data/ornl/README.md) for the full citation list
+[`src/phitskit/data/ornl/README.md`](https://github.com/rioAgustian/phitskit/blob/main/src/phitskit/data/ornl/README.md) for the full citation list
 and known issues.
 
 ### Interactive 3D
@@ -126,7 +130,7 @@ sobp.plot(); sobp.table()
 
 `pk.read_tally` reads any PHITS tally file (1D, 2D, all pages, `samepage` layouts, error files).
 
-![SOBP](docs/images/sobp_10_15.png)
+![SOBP](https://raw.githubusercontent.com/rioAgustian/phitskit/main/docs/images/sobp_10_15.png)
 
 ### BNCT: Kansai beam shaping assembly
 
@@ -142,7 +146,7 @@ res.summary(); res.plot_spectrum()           # port spectrum, epithermal flux at
 res.criteria()                               # IAEA beam-quality criteria, errors, margins
 ```
 
-![Kansai BSA](docs/images/kansai_bsa_section.png)
+![Kansai BSA](https://raw.githubusercontent.com/rioAgustian/phitskit/main/docs/images/kansai_bsa_section.png)
 
 The Bayesian-optimised version of the Ardana & Sardjono (2017) BSA (design R-0223: Al
 moderators, tapered LiF filter, B4C, Pb, Bi aperture, PbF2 reflector) loads the same way:
@@ -162,22 +166,22 @@ am.plot_slice("y", 0, color_by="value", values=dose, log=True,
               value_label="Absorbed dose (Gy/source)")
 ```
 
-![Skeleton and organs](docs/images/skeleton_and_organs.png)
+![Skeleton and organs](https://raw.githubusercontent.com/rioAgustian/phitskit/main/docs/images/skeleton_and_organs.png)
 
 ## Notebooks
 
-- [`01_MRCP_phantom_visualisation.ipynb`](notebooks/01_MRCP_phantom_visualisation.ipynb): MRCP
+- [`01_MRCP_phantom_visualisation.ipynb`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/01_MRCP_phantom_visualisation.ipynb): MRCP
   loading, organ statistics (AM 73.0 kg, AF 60.0 kg), cuts, 3D views, organ surfaces, and mapping the
   dose tally from the PHITS MRCP sample.
-- [`02_ICRP110_voxel_vs_MRCP.ipynb`](notebooks/02_ICRP110_voxel_vs_MRCP.ipynb): ICRP 110 voxel
+- [`02_ICRP110_voxel_vs_MRCP.ipynb`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/02_ICRP110_voxel_vs_MRCP.ipynb): ICRP 110 voxel
   phantoms (volumes checked against PHITS `[Volume]`; AM 73.15 kg, AF 60.03 kg), the same views,
   a side-by-side voxel vs. MRCP comparison, and the voxel PHITS input.
-- [`03_ORNL_stylised_phantoms.ipynb`](notebooks/03_ORNL_stylised_phantoms.ipynb): the ORNL family
+- [`03_ORNL_stylised_phantoms.ipynb`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/03_ORNL_stylised_phantoms.ipynb): the ORNL family
   (newborn to adult), exact cuts, 3D views, a geometry audit of the inputs, three generations of
   adult male phantoms, and the ORNL PHITS input.
-- [`04_proton_bragg_peaks_and_SOBP.ipynb`](notebooks/04_proton_bragg_peaks_and_SOBP.ipynb): water
+- [`04_proton_bragg_peaks_and_SOBP.ipynb`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/04_proton_bragg_peaks_and_SOBP.ipynb): water
   cube, proton ranges vs NIST PSTAR, Bragg peaks, PHITS inputs and tally reading, SOBP design.
-- [`05_interactive_3d.ipynb`](notebooks/05_interactive_3d.ipynb): rotatable 3D phantoms.
+- [`05_interactive_3d.ipynb`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/05_interactive_3d.ipynb): rotatable 3D phantoms.
 
 ## Coordinates and conventions
 

@@ -21,7 +21,7 @@ Try it on the ORNL adult male bundled with phitskit:
 ## Usage
 
 ```python
-pip install "phitskit[interactive] @ git+https://github.com/rioAgustian/phitskit"
+pip install "phitskit[interactive] @ https://github.com/rioAgustian/phitskit/archive/refs/heads/main.zip"
 ```
 
 ```python
