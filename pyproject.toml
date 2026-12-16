@@ -22,7 +22,7 @@ classifiers = [
 notebook = ["jupyter", "ipykernel"]
 interactive = ["plotly>=5", "scikit-image>=0.19"]
 test = ["pytest"]
-docs = ["mkdocs-material", "mkdocstrings[python]"]
+docs = ["mkdocs-material", "mkdocstrings[python]", "mkdocs-redirects"]
 
 [project.urls]
 Homepage = "https://github.com/rioAgustian/phitskit"

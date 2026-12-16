@@ -1,0 +1,28 @@
+# BNCT: overview
+
+phitskit includes two accelerator-based beam shaping assemblies (BSA) for boron neutron capture
+therapy. Both use 30 MeV protons on a beryllium target, and both share the same tools:
+`write_bsa_input`, `simulate_bsa`, `BSAResult` with its port spectrum and the five IAEA free-beam
+criteria, and two-step T-WWG weight windows.
+
+| | [Kansai BNCT Medical Center](kansai.md) | [Optimised Ardana & Sardjono](ardana-sardjono.md) |
+|---|---|---|
+| Load | `pk.load_bsa("kansai")` | `pk.load_bsa("ardana-sardjono")` |
+| Origin | clinical NeuCure (C-BENS type) system; dimensions estimated from IAEA CRCP-BOR-002 | Bayesian-optimised design R-0223 |
+
+<div class="grid" markdown>
+
+![Kansai BSA](../../../images/kansai_bsa_section.png)
+
+![Optimised Ardana & Sardjono BSA](../../../images/ardana_sardjono_bsa_section.png)
+
+</div>
+
+```python
+import phitskit as pk
+
+bsa = pk.load_bsa("kansai")                       # or "ardana-sardjono"
+res = pk.simulate_bsa(bsa, histories=10_000_000)  # T-WWG step, then the main run
+res.plot_spectrum()
+res.criteria()
+```

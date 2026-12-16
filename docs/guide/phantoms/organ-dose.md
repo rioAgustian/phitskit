@@ -1,10 +1,10 @@
-# Coupling with PHITS
+# Organ dose with PHITS
 
 phitskit closes the loop between Python and PHITS:
 
-1. **Write** a PHITS input for a phantom: [`write_mrcp_input`](../api/phits.md#phitskit.phits_io.write_mrcp_input), [`write_voxel_input`](../api/phits.md#phitskit.phits_io.write_voxel_input) or [`write_ornl_input`](../api/phits.md#phitskit.phits_io.write_ornl_input)
-2. **Run** PHITS: [`run_phits`](../api/phits.md#phitskit.phits_io.run_phits)
-3. **Read** the organ tally: [`read_tdeposit_reg`](../api/phits.md#phitskit.phits_io.read_tdeposit_reg)
+1. **Write** a PHITS input for a phantom: [`write_mrcp_input`](../../api/phits.md#phitskit.phits_io.write_mrcp_input), [`write_voxel_input`](../../api/phits.md#phitskit.phits_io.write_voxel_input) or [`write_ornl_input`](../../api/phits.md#phitskit.phits_io.write_ornl_input)
+2. **Run** PHITS: [`run_phits`](../../api/phits.md#phitskit.phits_io.run_phits)
+3. **Read** the organ tally: [`read_tdeposit_reg`](../../api/phits.md#phitskit.phits_io.read_tdeposit_reg)
 4. **Map** the result onto the anatomy: `plot_slice(..., color_by="value", values=dose)`
 
 ## 1. Writing inputs
@@ -117,7 +117,7 @@ am.plot_projection("front", ax=axs[1], color_by="value", values=dose, log=True,
                    value_label="Absorbed dose (Gy/source)")
 ```
 
-![Organ dose map](../images/organ_dose_map.png)
+![Organ dose map](../../images/organ_dose_map.png)
 
 !!! note "About the example figure"
     The figure uses the tally that ships with the PHITS MRCP sample. That run has only 10 000

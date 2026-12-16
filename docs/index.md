@@ -17,7 +17,7 @@ phantoms, proton beams and BNCT beam shaping assemblies. Load a phantom, see it,
 PHITS input, run PHITS, and map the results back onto the anatomy, all from Python.
 
 [Get started](getting-started.md){ .md-button .md-button--primary }
-[Try the 3D viewer](guide/interactive.md){ .md-button }
+[Try the 3D viewer](guide/phantoms/interactive.md){ .md-button }
 [GitHub](https://github.com/rioAgustian/phitskit){ .md-button }
 
 </div>
@@ -26,6 +26,10 @@ PHITS input, run PHITS, and map the results back onto the anatomy, all from Pyth
 ![MRCP-AM and MRCP-AF front views](images/front_views_AM_AF.png){ .pk-banner }
 
 ## What phitskit can do
+
+phitskit has two parts: **phantoms**, and **radiation therapy** beams (proton and BNCT).
+
+### :material-human: Phantoms
 
 <div class="grid cards pk-cards" markdown>
 
@@ -37,7 +41,7 @@ PHITS input, run PHITS, and map the results back onto the anatomy, all from Pyth
 
     ICRP 145 mesh (MRCP), ICRP 110 voxel and the ORNL stylised family, behind one API.
 
-    [:octicons-arrow-right-24: MRCP](guide/mrcp.md) · [Voxel](guide/voxel.md) · [ORNL](guide/ornl.md)
+    [:octicons-arrow-right-24: MRCP](guide/phantoms/mrcp.md) · [Voxel](guide/phantoms/voxel.md) · [ORNL](guide/phantoms/ornl.md)
 
 -   **Anatomical cuts**
 
@@ -47,7 +51,7 @@ PHITS input, run PHITS, and map the results back onto the anatomy, all from Pyth
 
     Exact plane–tetrahedron cuts, coloured by tissue group, organ or any per-organ value.
 
-    [:octicons-arrow-right-24: Plotting](guide/plotting.md)
+    [:octicons-arrow-right-24: Plotting](guide/phantoms/plotting.md)
 
 -   **Shaded views and organ surfaces**
 
@@ -57,7 +61,7 @@ PHITS input, run PHITS, and map the results back onto the anatomy, all from Pyth
 
     Pure-numpy renderers draw a full body in seconds; single organs or groups as 3D surfaces.
 
-    [:octicons-arrow-right-24: Plotting](guide/plotting.md)
+    [:octicons-arrow-right-24: Plotting](guide/phantoms/plotting.md)
 
 -   **Interactive 3D**
 
@@ -67,7 +71,7 @@ PHITS input, run PHITS, and map the results back onto the anatomy, all from Pyth
 
     `plot_3d()` gives a rotatable, zoomable model that saves to stand-alone HTML.
 
-    [:octicons-arrow-right-24: Interactive 3D](guide/interactive.md)
+    [:octicons-arrow-right-24: Interactive 3D](guide/phantoms/interactive.md)
 
 -   **Organ dose maps**
 
@@ -77,9 +81,15 @@ PHITS input, run PHITS, and map the results back onto the anatomy, all from Pyth
 
     Read PHITS `[t-deposit]` region tallies and paint the dose back onto the phantom.
 
-    [:octicons-arrow-right-24: Coupling with PHITS](guide/phits.md)
+    [:octicons-arrow-right-24: Organ dose with PHITS](guide/phantoms/organ-dose.md)
 
--   **Proton beams and SOBP**
+</div>
+
+### :material-radioactive: Radiation therapy
+
+<div class="grid cards pk-cards" markdown>
+
+-   **Proton therapy**
 
     ---
 
@@ -87,7 +97,7 @@ PHITS input, run PHITS, and map the results back onto the anatomy, all from Pyth
 
     One call simulates a pencil beam in water; Bragg-peak metrics, Bortfeld curves and SOBP design.
 
-    [:octicons-arrow-right-24: Proton beams](guide/proton/index.md)
+    [:octicons-arrow-right-24: Proton therapy](guide/therapy/proton/index.md)
 
 -   **BNCT: Kansai BSA**
 
@@ -97,7 +107,7 @@ PHITS input, run PHITS, and map the results back onto the anatomy, all from Pyth
 
     The Kansai BNCT Medical Center BSA (30 MeV p on Be) as a ready PHITS model.
 
-    [:octicons-arrow-right-24: Kansai BSA](guide/bnct.md)
+    [:octicons-arrow-right-24: Kansai BSA](guide/therapy/bnct/kansai.md)
 
 -   **BNCT: optimised BSA**
 
@@ -107,7 +117,7 @@ PHITS input, run PHITS, and map the results back onto the anatomy, all from Pyth
 
     The Bayesian-optimised Ardana & Sardjono design (R-0223), checked against the five IAEA criteria.
 
-    [:octicons-arrow-right-24: Ardana & Sardjono BSA](guide/bnct_ardana_sardjono.md)
+    [:octicons-arrow-right-24: Ardana & Sardjono BSA](guide/therapy/bnct/ardana-sardjono.md)
 
 </div>
 
@@ -253,6 +263,8 @@ chooses the type.
 
 ## Features in full
 
+### Phantoms
+
 - **Readers.** TetGen `.node`/`.ele`, MRCP `.cell`/`.material`, PHITS voxel inputs and lattice
   files, and PHITS surface/cell (CSG) geometry. A binary cache brings later loads down to about a
   second.
@@ -266,27 +278,32 @@ chooses the type.
   in under 1 s.
 - **Organ surfaces.** 3D surfaces of single organs or groups.
 - **Interactive 3D.** `plot_3d()`: rotate with the mouse, zoom with the wheel, click the legend
-  to hide tissues; saves to stand-alone HTML. [Try the demo](guide/interactive.md).
-- **Proton beams.** One call simulates a pencil beam in a water cube: phitskit writes the PHITS
+  to hide tissues; saves to stand-alone HTML. [Try the demo](guide/phantoms/interactive.md).
+- **Organ dose with PHITS.** Write gshow / 3dshow / organ-dose inputs, run PHITS, read
+  `[t-deposit]` region tallies and draw organ-dose maps.
+
+### Radiation therapy
+
+- **Proton therapy.** One call simulates a pencil beam in a water cube: phitskit writes the PHITS
   input, runs PHITS and reads the results (depth dose, errors, Gy, lateral profiles, LET).
   Also: CSDA ranges (checked against NIST PSTAR), Bragg-peak metrics, the Bortfeld analytical
-  curve, SOBP design and a reader for any PHITS tally. See [Proton beams](guide/proton/index.md).
+  curve, SOBP design and a reader for any PHITS tally. See [Proton beams](guide/therapy/proton/index.md).
 - **BNCT beam shaping assemblies.** The Kansai BNCT Medical Center BSA (NeuCure, 30 MeV protons
   on Be) and the Bayesian-optimised Ardana & Sardjono BSA (R-0223) as ready PHITS models, with
-  two-step T-WWG weight windows and the five IAEA free-beam criteria. See [Kansai](guide/bnct.md)
-  and [Ardana & Sardjono](guide/bnct_ardana_sardjono.md).
-- **PHITS coupling.** Write gshow / 3dshow / organ-dose inputs, run PHITS, read
-  `[t-deposit]` region tallies and draw organ-dose maps.
+  two-step T-WWG weight windows and the five IAEA free-beam criteria. See [Kansai](guide/therapy/bnct/kansai.md)
+  and [Ardana & Sardjono](guide/therapy/bnct/ardana-sardjono.md).
 
 ## Where to go next
 
 - [Installation](installation.md) and [Getting started](getting-started.md)
-- User guide: [MRCP phantoms](guide/mrcp.md), [Voxel phantoms](guide/voxel.md),
-  [ORNL stylised phantoms](guide/ornl.md), [Interactive 3D](guide/interactive.md),
-  [Proton beams and SOBP](guide/proton/index.md), [BNCT: Kansai BSA](guide/bnct.md),
-  [BNCT: optimised Ardana & Sardjono BSA](guide/bnct_ardana_sardjono.md),
-  [Plotting](guide/plotting.md), [Coupling with PHITS](guide/phits.md),
-  [Conventions](guide/conventions.md)
+- [User guide](guide/index.md)
+    - **Phantoms:** [MRCP (ICRP 145)](guide/phantoms/mrcp.md), [Voxel (ICRP 110)](guide/phantoms/voxel.md),
+      [ORNL stylised](guide/phantoms/ornl.md), [Plotting](guide/phantoms/plotting.md),
+      [Interactive 3D](guide/phantoms/interactive.md), [Organ dose with PHITS](guide/phantoms/organ-dose.md)
+    - **Radiation therapy:** [Proton therapy](guide/therapy/proton/index.md),
+      [BNCT](guide/therapy/bnct/index.md) ([Kansai BSA](guide/therapy/bnct/kansai.md),
+      [Ardana & Sardjono BSA](guide/therapy/bnct/ardana-sardjono.md))
+    - [Conventions](guide/conventions.md)
 - [API reference](api/index.md)
 - Notebooks on GitHub:
   [`01_MRCP_phantom_visualisation`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/01_MRCP_phantom_visualisation.ipynb),

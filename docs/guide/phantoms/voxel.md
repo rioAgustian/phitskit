@@ -4,7 +4,7 @@ The ICRP Publication 110 adult reference computational phantoms are segmented CT
 PHITS models them as a **repeated lattice** (`lat=1`) of one unit voxel. Each lattice element
 holds a universe number equal to the ICRP 110 **organ ID** (1–141).
 
-![Voxel phantoms, front views](../images/voxel_front_views.png)
+![Voxel phantoms, front views](../../images/voxel_front_views.png)
 
 ## Files
 
@@ -36,7 +36,7 @@ ph  = pk.load_phantom("voxel", "AM")                # same result
 
 ## The phantom object
 
-[`VoxelPhantom`](../api/phantoms.md#phitskit.voxel.VoxelPhantom) holds:
+[`VoxelPhantom`](../../api/phantoms.md#phitskit.voxel.VoxelPhantom) holds:
 
 | Attribute | Meaning |
 |---|---|
@@ -44,7 +44,7 @@ ph  = pk.load_phantom("voxel", "AM")                # same result
 | `spacing` | voxel size (dx, dy, dz) in cm |
 | `origin` | lower corner of voxel (0, 0, 0) in cm |
 | `organs` | `{organ_id: Organ}` (names from the ICRP 110 list, densities from the input) |
-| `geometry` | everything parsed from the input (see [`read_voxel_input`](../api/phantoms.md#phitskit.voxel.read_voxel_input)) |
+| `geometry` | everything parsed from the input (see [`read_voxel_input`](../../api/phantoms.md#phitskit.voxel.read_voxel_input)) |
 
 ```python
 vam.labels.shape                    # (254, 127, 222)
@@ -65,7 +65,7 @@ list, available as `pk.ICRP110_ORGANS` (for example 95 `Liver`, 61 `Brain`, 88
 `Blood_in_heart_chamber`, 128 `Teeth`). The voxel-counted volumes agree with the `[Volume]`
 section of the PHITS input to better than 10⁻¹⁰.
 
-![Voxel orthogonal cuts](../images/voxel_orthogonal_AM.png)
+![Voxel orthogonal cuts](../../images/voxel_orthogonal_AM.png)
 
 ## Voxel vs. MRCP
 
@@ -73,9 +73,9 @@ The MRCP were derived from the ICRP 110 voxel phantoms. They keep the reference 
 while resolving thin structures that voxels cannot represent: skin, airway and gut walls, and
 the eye lens.
 
-![Voxel vs MRCP, AM](../images/voxel_vs_mrcp_AM.png)
+![Voxel vs MRCP, AM](../../images/voxel_vs_mrcp_AM.png)
 
-![Eyes, voxel vs MRCP](../images/eyes_voxel_vs_mrcp.png)
+![Eyes, voxel vs MRCP](../../images/eyes_voxel_vs_mrcp.png)
 
 Masses by tissue group (adult male) mostly agree within a few per cent. The large differences
 have clear causes:

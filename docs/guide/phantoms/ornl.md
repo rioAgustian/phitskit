@@ -14,7 +14,7 @@ tori. There are seven members:
 | `AFEMALE` | `"AF"`, `"female"` | Adult female |
 | `AMALE` | `"AM"`, `"male"` | Adult male |
 
-![ORNL family](../images/ornl_family.png)
+![ORNL family](../../images/ornl_family.png)
 
 ## Files
 
@@ -70,7 +70,7 @@ below are listed in
 
 ## How the geometry is read
 
-The input's own geometry is evaluated in numpy by [`phitskit.csg`](../api/ornl.md#phitskit.csg):
+The input's own geometry is evaluated in numpy by [`phitskit.csg`](../../api/ornl.md#phitskit.csg):
 
 - **Surfaces:** `p` (4 coefficients or 3 points), `px py pz`, `s so sx sy sz`, `sq`, `gq`,
   `cx cy cz`, `c/x c/y c/z`, `kx ky kz` (with optional sheet), `tx ty tz`; continuation lines
@@ -94,12 +94,12 @@ The voxel grid is used for volumes and for the 3D-like views. Two steps keep the
 - **Planar cuts** are evaluated directly from the surfaces at `slice_resolution` (default 0.1 cm):
   `am.plot_slice("z", 50, slice_resolution=0.05)`.
 - **Projections** take the first voxel hit, then re-evaluate the exact geometry along each ray in
-  1/8-voxel steps ([`refine_projection`](../api/ornl.md#phitskit.ornl.ORNLPhantom.refine_projection)).
+  1/8-voxel steps ([`refine_projection`](../../api/ornl.md#phitskit.ornl.ORNLPhantom.refine_projection)).
   Shells thinner than a voxel, such as the ORNL skin (about 0.2 cm), are therefore never lost.
 
-![ORNL adult male, orthogonal cuts](../images/ornl_orthogonal_AM.png)
+![ORNL adult male, orthogonal cuts](../../images/ornl_orthogonal_AM.png)
 
-![Organs and skeleton](../images/ornl_organs.png)
+![Organs and skeleton](../../images/ornl_organs.png)
 
 The ORNL body tissue (muscle and fat together, in cells such as *legs*, *trunk*, *head and neck*) is
 the tissue group **Soft tissue**. Hide it with `exclude_groups=["Skin", "Soft tissue"]` to reveal
@@ -134,15 +134,15 @@ ratio far off in one phantom only usually points to a typo in a surface card. No
 [`03_ORNL_stylised_phantoms`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/03_ORNL_stylised_phantoms.ipynb)
 runs all three checks on the family and lists the outliers.
 
-![ORNL transverse cuts](../images/ornl_transverse.png)
+![ORNL transverse cuts](../../images/ornl_transverse.png)
 
 ## Three generations of reference phantoms
 
-![ORNL vs ICRP 110 vs ICRP 145](../images/three_generations_AM.png)
+![ORNL vs ICRP 110 vs ICRP 145](../../images/three_generations_AM.png)
 
 ## PHITS input
 
-[`write_ornl_input`](../api/phits.md#phitskit.phits_io.write_ornl_input) re-uses the phantom
+[`write_ornl_input`](../../api/phits.md#phitskit.phits_io.write_ornl_input) re-uses the phantom
 input's own `[Source]`, `[Material]`, `[Transform]`, `[Surface]`, `[Cell]` and `[Volume]` with
 `infl:{file}[n1-n2]`. A correction made in the phantom file is therefore picked up automatically:
 

@@ -32,7 +32,7 @@ SOBP 10-15 cm, 19 energies, library: PHITS (phitskit_runs/sobp_10-15cm/library)
 PHITS check run: flatness ... %, proximal 90 % ... cm, distal 90 % ... cm, ...
 ```
 
-![SOBP](../../images/sobp_10_15.png)
+![SOBP](../../../images/sobp_10_15.png)
 
 Everything is kept in `phitskit_runs/sobp_10-15cm/`. Calling `simulate_sobp(10, 15)` again
 loads the finished runs, so you can redesign the weights (Step 4 below) without running the
@@ -181,9 +181,9 @@ flatter plateau.
 4. Use `simulate_sobp(10, 15, let=True)` and plot `sobp.check.plot_let()`. Where is the LET
    highest?
 
-API: [`simulate_sobp`](../../api/proton.md#phitskit.simulate.simulate_sobp),
-[`sobp_energies`](../../api/proton.md#phitskit.sobp.sobp_energies),
-[`run_bragg_library`](../../api/proton.md#phitskit.simulate.run_bragg_library),
-[`design_sobp`](../../api/proton.md#phitskit.sobp.design_sobp),
-[`SOBPPlan`](../../api/proton.md#phitskit.sobp.SOBPPlan),
-[`sobp_metrics`](../../api/proton.md#phitskit.sobp.sobp_metrics).
+API: [`simulate_sobp`](../../../api/proton.md#phitskit.simulate.simulate_sobp),
+[`sobp_energies`](../../../api/proton.md#phitskit.sobp.sobp_energies),
+[`run_bragg_library`](../../../api/proton.md#phitskit.simulate.run_bragg_library),
+[`design_sobp`](../../../api/proton.md#phitskit.sobp.design_sobp),
+[`SOBPPlan`](../../../api/proton.md#phitskit.sobp.SOBPPlan),
+[`sobp_metrics`](../../../api/proton.md#phitskit.sobp.sobp_metrics).

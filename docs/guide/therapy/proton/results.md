@@ -171,7 +171,7 @@ several particles, `samepage` layouts, contour and colour maps, separate error f
 lines, and Fortran numbers written without `E` (such as `1.2345-100`). It has been tested on
 PHITS's own sample outputs.
 
-API: [`read_tally`](../../api/proton.md#phitskit.tally.read_tally),
-[`Table`](../../api/proton.md#phitskit.tally.Table),
-[`Map`](../../api/proton.md#phitskit.tally.Map),
-[`WaterResult`](../../api/proton.md#phitskit.simulate.WaterResult).
+API: [`read_tally`](../../../api/proton.md#phitskit.tally.read_tally),
+[`Table`](../../../api/proton.md#phitskit.tally.Table),
+[`Map`](../../../api/proton.md#phitskit.tally.Map),
+[`WaterResult`](../../../api/proton.md#phitskit.simulate.WaterResult).

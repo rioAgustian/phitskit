@@ -14,6 +14,8 @@ theme:
   features:
     - navigation.tabs
     - navigation.sections
+    - navigation.indexes
+    - navigation.path
     - navigation.top
     - navigation.footer
     - toc.follow
@@ -54,6 +56,22 @@ markdown_extensions:
 
 plugins:
   - search
+  - redirects:
+      redirect_maps:
+          guide/mrcp.md: guide/phantoms/mrcp.md
+          guide/voxel.md: guide/phantoms/voxel.md
+          guide/ornl.md: guide/phantoms/ornl.md
+          guide/interactive.md: guide/phantoms/interactive.md
+          guide/plotting.md: guide/phantoms/plotting.md
+          guide/phits.md: guide/phantoms/organ-dose.md
+          guide/proton/index.md: guide/therapy/proton/index.md
+          guide/proton/first-bragg-peak.md: guide/therapy/proton/first-bragg-peak.md
+          guide/proton/options.md: guide/therapy/proton/options.md
+          guide/proton/results.md: guide/therapy/proton/results.md
+          guide/proton/sobp.md: guide/therapy/proton/sobp.md
+          guide/proton/troubleshooting.md: guide/therapy/proton/troubleshooting.md
+          guide/bnct.md: guide/therapy/bnct/kansai.md
+          guide/bnct_ardana_sardjono.md: guide/therapy/bnct/ardana-sardjono.md
   - mkdocstrings:
       handlers:
         python:
@@ -76,32 +94,42 @@ nav:
   - Installation: installation.md
   - Getting started: getting-started.md
   - User guide:
-      - MRCP phantoms (ICRP 145): guide/mrcp.md
-      - Voxel phantoms (ICRP 110): guide/voxel.md
-      - ORNL stylised phantoms: guide/ornl.md
-      - Interactive 3D: guide/interactive.md
-      - Proton beams:
-          - Overview: guide/proton/index.md
-          - "Tutorial 1: a Bragg peak": guide/proton/first-bragg-peak.md
-          - Beam, phantom and simulation options: guide/proton/options.md
-          - Working with results: guide/proton/results.md
-          - "Tutorial 2: a spread-out Bragg peak": guide/proton/sobp.md
-          - Troubleshooting: guide/proton/troubleshooting.md
-      - "BNCT: Kansai beam shaping assembly": guide/bnct.md
-      - "BNCT: optimised Ardana & Sardjono BSA": guide/bnct_ardana_sardjono.md
-      - Plotting: guide/plotting.md
-      - Coupling with PHITS: guide/phits.md
+      - guide/index.md
+      - Phantoms:
+          - guide/phantoms/index.md
+          - MRCP phantoms (ICRP 145): guide/phantoms/mrcp.md
+          - Voxel phantoms (ICRP 110): guide/phantoms/voxel.md
+          - ORNL stylised phantoms: guide/phantoms/ornl.md
+          - Plotting: guide/phantoms/plotting.md
+          - Interactive 3D: guide/phantoms/interactive.md
+          - Organ dose with PHITS: guide/phantoms/organ-dose.md
+      - Radiation therapy:
+          - guide/therapy/index.md
+          - Proton therapy:
+              - guide/therapy/proton/index.md
+              - "Tutorial 1: a Bragg peak": guide/therapy/proton/first-bragg-peak.md
+              - Beam, phantom and simulation options: guide/therapy/proton/options.md
+              - Working with results: guide/therapy/proton/results.md
+              - "Tutorial 2: a spread-out Bragg peak": guide/therapy/proton/sobp.md
+              - Troubleshooting: guide/therapy/proton/troubleshooting.md
+          - BNCT:
+              - guide/therapy/bnct/index.md
+              - Kansai BNCT Medical Center BSA: guide/therapy/bnct/kansai.md
+              - Optimised Ardana & Sardjono BSA: guide/therapy/bnct/ardana-sardjono.md
       - Conventions: guide/conventions.md
   - API reference:
       - api/index.md
-      - Phantoms: api/phantoms.md
-      - ORNL phantoms and CSG: api/ornl.md
-      - Proton beams and SOBP: api/proton.md
-      - BNCT beam shaping assemblies: api/bnct.md
-      - Plotting: api/plotting.md
-      - PHITS coupling: api/phits.md
-      - Organs: api/organs.md
-      - Tetrahedral mesh: api/tetmesh.md
-      - Paths: api/paths.md
+      - Phantoms:
+          - Phantoms: api/phantoms.md
+          - ORNL phantoms and CSG: api/ornl.md
+          - Plotting: api/plotting.md
+          - Organs: api/organs.md
+          - Tetrahedral mesh: api/tetmesh.md
+      - Radiation therapy:
+          - Proton beams and SOBP: api/proton.md
+          - BNCT beam shaping assemblies: api/bnct.md
+      - PHITS and utilities:
+          - PHITS coupling: api/phits.md
+          - Paths: api/paths.md
   - Data and citation: data.md
   - Changelog: changelog.md

@@ -1,11 +1,11 @@
-# BNCT beam shaping assembly: optimised Ardana & Sardjono design
+# BNCT: optimised Ardana & Sardjono BSA
 
 phitskit includes the Bayesian-optimised version of the beam shaping assembly (BSA) of
 **Ardana & Sardjono (2017)**. The baseline layout was optimised over nine dimensions with a
 multi-fidelity Tree-structured Parzen Estimator search (Optuna, PHITS with weight windows)
 against the five IAEA free-beam criteria. The default is the best compromise design, **R-0223**.
 
-![Optimised Ardana & Sardjono BSA](../images/ardana_sardjono_bsa_section.png)
+![Optimised Ardana & Sardjono BSA](../../../images/ardana_sardjono_bsa_section.png)
 
 30 MeV, 1 mA protons (uniform disc, 5 cm radius) hit a 0.5 cm Be target (6 cm radius) that sits
 in the first Al moderator. Downstream are:
@@ -34,7 +34,7 @@ res.criteria()                                # the five IAEA criteria, errors, 
 
 Every tool for the Kansai BSA works the same way: `write_bsa_input`, `simulate_bsa`,
 `BSAResult`, `criteria`, weight windows and `csg_check`
-(see [Kansai beam shaping assembly](bnct.md)).
+(see [Kansai beam shaping assembly](kansai.md)).
 
 ## Design variables
 
