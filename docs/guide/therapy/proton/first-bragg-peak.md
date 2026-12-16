@@ -46,7 +46,7 @@ water = pk.WaterPhantom()             # 30 x 30 x 30 cm water cube
 water.plot(beam)
 ```
 
-![Water cube](../../images/water_cube.png)
+![Water cube](../../../images/water_cube.png)
 
 The front face of the cube is at `z = 0`, and the beam travels in +z. The red bar marks the
 expected range. Always look at this picture first: the Bragg peak must lie inside the phantom.

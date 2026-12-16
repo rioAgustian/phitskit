@@ -69,7 +69,7 @@ fig.savefig("am_mrcp_vs_voxel.png")          # 300 dpi with pk.use_style()
 
 ## 4. Next
 
-- [MRCP phantoms](guide/mrcp.md): files, organ table and mesh access
-- [Voxel phantoms](guide/voxel.md): lattice geometry and the ICRP 110 organ list
-- [Plotting](guide/plotting.md): every option of the four plot functions
-- [Coupling with PHITS](guide/phits.md): write inputs, run PHITS, map organ doses
+- [MRCP phantoms](guide/phantoms/mrcp.md): files, organ table and mesh access
+- [Voxel phantoms](guide/phantoms/voxel.md): lattice geometry and the ICRP 110 organ list
+- [Plotting](guide/phantoms/plotting.md): every option of the four plot functions
+- [Organ dose with PHITS](guide/phantoms/organ-dose.md): write inputs, run PHITS, map organ doses

@@ -10,6 +10,17 @@
   interactive 3D demo embedded, and a figure gallery.
 - `mkdocs.yml`: adds the `pymdownx.tabbed` and `pymdownx.emoji` extensions.
 
+**Documentation: two-part structure**
+
+- The user guide is split into **Phantoms** (MRCP, voxel, ORNL, plotting, interactive 3D, organ
+  dose with PHITS) and **Radiation therapy** (Proton therapy, BNCT), each with an overview page.
+  The side navigation shows the nesting with indents and guide lines. The API reference is
+  grouped the same way.
+- Guide pages moved to `guide/phantoms/` and `guide/therapy/{proton,bnct}/`; "Coupling with
+  PHITS" is now "Organ dose with PHITS". Old URLs redirect to the new ones (`mkdocs-redirects`,
+  added to the `docs` extra).
+- Home page: smaller logo; feature cards and feature list grouped by the two parts.
+
 ## 0.7.0 — 2026-12-16
 
 **BNCT: the optimised Ardana & Sardjono beam shaping assembly**

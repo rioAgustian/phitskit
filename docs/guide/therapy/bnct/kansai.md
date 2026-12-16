@@ -1,4 +1,4 @@
-# BNCT beam shaping assembly: Kansai BNCT Medical Center
+# BNCT: Kansai BNCT Medical Center BSA
 
 phitskit builds the beam shaping assembly (BSA) of the **Kansai BNCT Medical Center**, Osaka
 Medical and Pharmaceutical University, as a ready-to-run PHITS model. The centre uses the
@@ -6,7 +6,7 @@ Sumitomo Heavy Industries **NeuCure** system (C-BENS type): 30 MeV, 1 mA protons
 cyclotron hit a beryllium target, and the fast neutrons are moderated by Pb, Fe, Al and CaF2 into
 an epithermal beam with a peak near 27 keV.
 
-![Kansai BSA](../images/kansai_bsa_section.png)
+![Kansai BSA](../../../images/kansai_bsa_section.png)
 
 !!! warning "Estimated geometry"
     The manufacturer has not published the BSA drawings. phitskit uses every published number

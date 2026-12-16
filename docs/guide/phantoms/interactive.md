@@ -13,10 +13,10 @@ in a stand-alone HTML page.
 
 Try it on the ORNL adult male bundled with phitskit:
 
-<iframe src="../../assets/interactive/ornl_amale_3d.html" width="100%" height="740"
+<iframe src="../../../assets/interactive/ornl_amale_3d.html" width="100%" height="740"
         style="border: 1px solid #ddd; border-radius: 4px;" loading="lazy"></iframe>
 
-[Open the demo in a new tab](../assets/interactive/ornl_amale_3d.html)
+[Open the demo in a new tab](../../assets/interactive/ornl_amale_3d.html)
 
 ## Usage
 

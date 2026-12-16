@@ -9,10 +9,10 @@ PHITS keeps them in `<PHITSPATH>/sample/icrp/mrcp/phantoms`:
 
 | File | Content | Read by |
 |---|---|---|
-| `MRCP-AM.node` | node coordinates (cm), TetGen format | [`read_node`](../api/tetmesh.md#phitskit.tetmesh.read_node) |
-| `MRCP-AM.ele` | tetrahedra: 4 node IDs + organ ID | [`read_ele`](../api/tetmesh.md#phitskit.tetmesh.read_ele) |
-| `MRCP-AM.cell` | PHITS `[Cell]` block: cell, material, density, `u=`, `VOL=` | [`read_cell_file`](../api/organs.md#phitskit.organs.read_cell_file) |
-| `MRCP-AM.material` | PHITS `[Material]` block, with `$ Name density g/cm3` comments | [`read_material_names`](../api/organs.md#phitskit.organs.read_material_names) |
+| `MRCP-AM.node` | node coordinates (cm), TetGen format | [`read_node`](../../api/tetmesh.md#phitskit.tetmesh.read_node) |
+| `MRCP-AM.ele` | tetrahedra: 4 node IDs + organ ID | [`read_ele`](../../api/tetmesh.md#phitskit.tetmesh.read_ele) |
+| `MRCP-AM.cell` | PHITS `[Cell]` block: cell, material, density, `u=`, `VOL=` | [`read_cell_file`](../../api/organs.md#phitskit.organs.read_cell_file) |
+| `MRCP-AM.material` | PHITS `[Material]` block, with `$ Name density g/cm3` comments | [`read_material_names`](../../api/organs.md#phitskit.organs.read_material_names) |
 
 The adult female uses `MRCP-AF.*`. Organ IDs run from 100 to 14000. Each ID is also the cell,
 material and universe number. Some organs are split into sub-regions: for example
@@ -28,15 +28,15 @@ am = pk.load_mrcp("AM", cache=False)                 # always parse the text fil
 ```
 
 The first load takes about 20 s per phantom; later loads take about 1 s from the cache
-(see [Installation](../installation.md#cache-folder)).
+(see [Installation](../../installation.md#cache-folder)).
 
 ## The phantom object
 
-[`MRCPPhantom`](../api/phantoms.md#phitskit.phantom.MRCPPhantom) holds:
+[`MRCPPhantom`](../../api/phantoms.md#phitskit.phantom.MRCPPhantom) holds:
 
 | Attribute | Meaning |
 |---|---|
-| `mesh` | a [`TetMesh`](../api/tetmesh.md#phitskit.tetmesh.TetMesh): `nodes` (M, 3) float32 cm, `tets` (N, 4) int32 0-based, `tags` (N,) organ IDs |
+| `mesh` | a [`TetMesh`](../../api/tetmesh.md#phitskit.tetmesh.TetMesh): `nodes` (M, 3) float32 cm, `tets` (N, 4) int32 0-based, `tags` (N,) organ IDs |
 | `organs` | `{organ_id: Organ}` from `.cell` + `.material` |
 | `sex` | `"AM"` or `"AF"` |
 | `files` | paths of the four source files |
@@ -68,7 +68,7 @@ sum(o.mass for o in am.organs.values()) / 1000      # 73.0
 
 ## Working with the mesh directly
 
-[`TetMesh`](../api/tetmesh.md#phitskit.tetmesh.TetMesh) is independent of the ICRP data and
+[`TetMesh`](../../api/tetmesh.md#phitskit.tetmesh.TetMesh) is independent of the ICRP data and
 works for any PHITS tetrahedral geometry:
 
 ```python
@@ -80,5 +80,5 @@ faces = mesh.boundary_faces(mesh.tags == 2)            # outer surface of univer
 ```
 
 To draw a custom tetrahedral model with the phitskit plotting functions, wrap it in
-`MRCPPhantom(mesh, organs)` with an `organs` dict of [`Organ`](../api/organs.md#phitskit.organs.Organ)
+`MRCPPhantom(mesh, organs)` with an `organs` dict of [`Organ`](../../api/organs.md#phitskit.organs.Organ)
 objects.

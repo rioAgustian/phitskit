@@ -107,7 +107,7 @@ fig.show()                       # drag to rotate, scroll to zoom, click the leg
 fig.write_html("am_3d.html")
 ```
 
-[Live demo on the documentation site](https://rioagustian.github.io/phitskit/guide/interactive/).
+[Live demo on the documentation site](https://rioagustian.github.io/phitskit/guide/phantoms/interactive/).
 
 ### Proton beams and spread-out Bragg peaks
 

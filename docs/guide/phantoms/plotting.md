@@ -6,10 +6,10 @@ into the matplotlib `ax=` you pass.
 
 | Function | Shows | Returns |
 |---|---|---|
-| [`plot_slice`](../api/plotting.md#phitskit.plotting.plot_slice) | one planar cut | `Axes` |
-| [`plot_orthogonal`](../api/plotting.md#phitskit.plotting.plot_orthogonal) | coronal + sagittal + transverse cuts through a point | `Figure` |
-| [`plot_projection`](../api/plotting.md#phitskit.plotting.plot_projection) | shaded 3D-like view of selected tissues | `Axes` |
-| [`plot_organ_3d`](../api/plotting.md#phitskit.plotting.plot_organ_3d) | 3D surfaces of organs | `Axes3D` |
+| [`plot_slice`](../../api/plotting.md#phitskit.plotting.plot_slice) | one planar cut | `Axes` |
+| [`plot_orthogonal`](../../api/plotting.md#phitskit.plotting.plot_orthogonal) | coronal + sagittal + transverse cuts through a point | `Figure` |
+| [`plot_projection`](../../api/plotting.md#phitskit.plotting.plot_projection) | shaded 3D-like view of selected tissues | `Axes` |
+| [`plot_organ_3d`](../../api/plotting.md#phitskit.plotting.plot_organ_3d) | 3D surfaces of organs | `Axes3D` |
 
 ## Publication style
 
@@ -35,7 +35,7 @@ triangle or quadrilateral. For **voxel** phantoms the plane of voxels containing
 is drawn without interpolation. For **ORNL** phantoms the plane is evaluated directly from the
 PHITS surfaces at `slice_resolution` (default 0.1 cm).
 
-![Transverse series](../images/transverse_series_AM.png)
+![Transverse series](../../images/transverse_series_AM.png)
 
 Zoom with ordinary matplotlib calls. For transverse cuts, give the y-limits in reverse order to
 keep anterior up:
@@ -57,7 +57,7 @@ ax.set_xlim(-10, 10); ax.set_ylim(4, -12)
 | `"organ"` | a distinct colour per organ ID | sub-structure (eye, airways, bone regions) |
 | `"value"` | a scalar per organ through `cmap` | organ doses, masses, any organ property |
 
-![Colour by organ](../images/organ_colours_eye.png)
+![Colour by organ](../../images/organ_colours_eye.png)
 
 ```python
 # colour by any per-organ value, e.g. density
@@ -65,12 +65,12 @@ dens = {u: o.density for u, o in am.organs.items()}
 am.plot_slice("y", 0, color_by="value", values=dens, cmap="viridis",
               value_label="Density (g/cm³)")
 
-# PHITS organ doses on a log scale (see Coupling with PHITS)
+# PHITS organ doses on a log scale (see Organ dose with PHITS)
 am.plot_slice("y", 0, color_by="value", values=dose, log=True,
               value_label="Absorbed dose (Gy/source)")
 ```
 
-Organs without a value are drawn grey. The [tissue groups and colours](conventions.md#tissue-groups)
+Organs without a value are drawn grey. The [tissue groups and colours](../conventions.md#tissue-groups)
 are listed under Conventions.
 
 ## Selecting tissues
@@ -128,7 +128,7 @@ These use matplotlib's `Poly3DCollection`: boundary triangles for MRCP and expos
 for voxel and ORNL phantoms. Matplotlib's 3D renderer is slow for very large surfaces, so each organ is
 randomly thinned to `max_faces` (default 300 000). Single organs and small groups work best.
 
-![Organ surfaces](../images/organ_surfaces_3d.png)
+![Organ surfaces](../../images/organ_surfaces_3d.png)
 
 ## Combining figures
 
