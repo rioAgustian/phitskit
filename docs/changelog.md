@@ -1,5 +1,27 @@
 # Changelog
 
+## 0.10.0 — unreleased
+
+**BNCT dosimetry: every phantom, both BSAs, a spherical tumour**
+
+- `pk.simulate_bnct(beam, phantom, position, direction, tumour=...)`: BNCT doses in any
+  phitskit phantom: MRCP (ICRP 145), ICRP 110 voxel and ORNL stylised, with the beam of either
+  BSA (Kansai, Ardana & Sardjono) as a dump, a `BSAResult` or the BSA model.
+  `pk.simulate_bnct_mrcp` now calls it.
+- `pk.TumourSphere(centre, gtv_radius, ctv_margin, ptv_margin)` (or `TumourSphere.at(phantom,
+  organ, ...)`): a spherical tumour with adjustable centre, GTV radius and CTV and PTV margins,
+  scored on a fine `[T-Deposit]` mesh around the PTV in the phantom's own tissues.
+- `BNCTDoseResult.target_table` (mean, min, max, D98, D95, D90, D50, D2 and component means of
+  the GTV, CTV and PTV), `dvh`, `plot_dvh`, `prescription_time(dose, protocol, volume, metric)`;
+  `plot_map` outlines the target volumes.
+- `pk.aim_beam` and the new `pk.organ_centroid` work for every phantom; the beam can be aimed
+  at a tumour, and the port may sit inside the phantom's box as long as it is outside the body.
+- 10B is added to every phantom material given by mass fractions (MRCP, voxel and ORNL
+  formats); atom-fraction materials such as air are left as they are.
+- `write_mrcp_input`, `write_voxel_input`, `write_ornl_input`: new `material`, `parameters`
+  and `tallies` arguments, and `source` may be the text of the whole section.
+- Docs: Radiation therapy > BNCT > Dosimetry in phantoms (organs, tumour).
+
 ## 0.9.0 — 2026-12-16
 
 First release on PyPI: `pip install "phitskit[interactive]"`.

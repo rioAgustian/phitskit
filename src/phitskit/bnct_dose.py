@@ -1,21 +1,24 @@
-"""BNCT dosimetry in the ICRP 145 mesh-type phantoms (MRCP).
+"""BNCT dosimetry in any phitskit phantom, with a spherical tumour and its target volumes.
 
-A beam from a beam shaping assembly (BSA) irradiates an MRCP phantom, and PHITS scores the
-absorbed dose of every organ split into the BNCT dose components. They are then weighted with
-RBE and CBE factors for a boron uptake protocol, without running PHITS again.
+A beam from either beam shaping assembly (BSA: Kansai or the optimised Ardana & Sardjono)
+irradiates an MRCP (ICRP 145), ICRP 110 voxel or ORNL stylised phantom. PHITS scores the absorbed
+dose of every organ and, around an optional spherical tumour, a fine dose mesh, split into the
+BNCT dose components. They are weighted with RBE and CBE factors for a boron uptake protocol
+afterwards, without running PHITS again.
 
 >>> import phitskit as pk
->>> am = pk.load_mrcp("AM")
->>> pos = pk.aim_beam(am, target="brain", direction="+x", gap=2.0)    # port 2 cm from the skin
->>> res = pk.simulate_bnct_mrcp(pk.load_bsa("kansai"), "AM", position=pos, direction="+x")
->>> proto = pk.BNCTProtocol(blood_ppm=25.0)                           # BPA, typical factors
->>> res.table(proto)                                                  # Gy and Gy-Eq per organ
->>> res.treatment_time(limit=12.0, organ="skin", protocol=proto)      # minutes
->>> res.plot_organs(proto); res.plot_map("weighted", proto)
+>>> ph = pk.load_mrcp("AF")                      # or pk.load_voxel("AM"), pk.load_ornl("AMALE")
+>>> tum = pk.TumourSphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
+>>> res = pk.simulate_bnct(pk.load_bsa("ardana-sardjono"), ph, direction="+x", tumour=tum)
+>>> proto = pk.BNCTProtocol()                    # 25 ppm blood, tumour/blood 3.5, ...
+>>> res.target_table(proto)                      # GTV/CTV/PTV mean, D90, ... (Gy-Eq/min)
+>>> t = res.prescription_time(20.0, proto, "GTV", "D90")    # minutes for D90 = 20 Gy-Eq
+>>> res.table(proto, minutes=t)                  # organ doses for that irradiation
+>>> res.plot_dvh(proto, minutes=t); res.plot_map("weighted", proto, tumour=True)
 
 The beam
 --------
-``beam`` of :func:`simulate_bnct_mrcp` can be
+``beam`` of :func:`simulate_bnct` can be
 
 * a **dump** (phase-space) source at the exit face of the BSA: any object with a
   ``source(path, position=, direction=)`` method that writes the PHITS dump files and returns the
@@ -63,8 +66,9 @@ import numpy as np
 
 from .naming import label_key
 
-__all__ = ["BNCT_COMPONENTS", "BNCTProtocol", "BNCTDoseResult", "aim_beam", "bnct_source",
-           "spectrum_source", "write_bnct_mrcp_input", "read_bnct_doses", "simulate_bnct_mrcp"]
+__all__ = ["BNCT_COMPONENTS", "BNCTProtocol", "BNCTDoseResult", "TumourSphere", "aim_beam",
+           "organ_centroid", "bnct_source", "spectrum_source", "write_bnct_input",
+           "write_bnct_mrcp_input", "read_bnct_doses", "simulate_bnct", "simulate_bnct_mrcp"]
 
 PROTONS_PER_MA = 6.241509074e15
 
@@ -216,6 +220,44 @@ def _organ_ids(phantom, target) -> list[int]:
     return [int(t) for t in target]
 
 
+def _centres_and_points(phantom, ids=None, chunk=1_000_000):
+    """Yield ``(centres, vertices)`` chunks of the body (or of organs ``ids``): tetrahedra of a
+    mesh phantom (vertices ``(n, 4, 3)``) or voxels of a voxel phantom (``(n, 8, 3)`` corners)."""
+    if hasattr(phantom, "mesh"):
+        mesh = phantom.mesh
+        sel = np.arange(len(mesh.tets)) if ids is None else np.flatnonzero(np.isin(mesh.tags, ids))
+        for s in range(0, len(sel), chunk):
+            p = mesh.nodes[mesh.tets[sel[s:s + chunk]]]
+            yield p.mean(axis=1), p
+        return
+    lab = phantom.labels
+    mask = lab > 0 if ids is None else np.isin(lab, ids)
+    idx = np.argwhere(mask)
+    sp, o = np.asarray(phantom.spacing, float), np.asarray(phantom.origin, float)
+    corners = np.array([[i, j, k] for i in (0, 1) for j in (0, 1) for k in (0, 1)], float)
+    for s in range(0, len(idx), chunk):
+        lo = o + idx[s:s + chunk] * sp
+        yield lo + 0.5 * sp, lo[:, None, :] + corners[None] * sp
+
+
+def organ_centroid(phantom, target) -> np.ndarray:
+    """Volume-weighted centroid [cm] of an organ, tissue group or list of organ IDs, in any
+    phantom (MRCP, ICRP 110 voxel or ORNL)."""
+    ids = _organ_ids(phantom, target)
+    tot, acc = 0.0, np.zeros(3)
+    for cen, p in _centres_and_points(phantom, ids):
+        if p.shape[1] == 4:
+            a, b, c = p[:, 1] - p[:, 0], p[:, 2] - p[:, 0], p[:, 3] - p[:, 0]
+            vol = np.abs(np.einsum("ij,ij->i", a, np.cross(b, c))) / 6.0
+        else:
+            vol = np.ones(len(cen))
+        tot += vol.sum()
+        acc += (cen * vol[:, None]).sum(0)
+    if tot <= 0:
+        raise ValueError(f"{target!r} has no volume in this phantom")
+    return acc / tot
+
+
 def aim_beam(phantom, target, direction="+x", gap: float = 2.0, radius: float = 2.0,
              chunk: int = 1_000_000) -> np.ndarray:
     """Beam port position so that the beam axis passes through ``target`` and the port is
@@ -223,44 +265,123 @@ def aim_beam(phantom, target, direction="+x", gap: float = 2.0, radius: float = 
 
     Parameters
     ----------
-    phantom : :class:`phitskit.MRCPPhantom`
-    target : organ name, part of a name, tissue group, organ ID(s), or a point ``(x, y, z)``.
-        An organ target is its volume-weighted centroid.
+    phantom : any phitskit phantom (:func:`phitskit.load_mrcp`, :func:`phitskit.load_voxel`,
+        :func:`phitskit.load_ornl`).
+    target : organ name, part of a name, tissue group, organ ID(s), a point ``(x, y, z)`` or a
+        :class:`TumourSphere` (its centre). An organ target is its volume-weighted centroid.
     direction : beam direction, ``"+x"`` ... ``"-z"`` or a vector.
     gap : air gap [cm] between the port and the skin, measured along the axis.
-    radius : the body surface is the most upstream vertex of the tetrahedra whose centre lies
-        within ``radius`` cm of the axis.
+    radius : the body surface is the most upstream vertex (tetrahedron or voxel corner) of the
+        elements whose centre lies within ``radius`` cm of the axis.
 
     Returns
     -------
     numpy.ndarray
-        ``(x, y, z)`` of the centre of the beam port [cm], for :func:`simulate_bnct_mrcp`.
+        ``(x, y, z)`` of the centre of the beam port [cm], for :func:`simulate_bnct`.
     """
     d = _direction(direction)
-    mesh = phantom.mesh
-    nodes, tets = mesh.nodes, mesh.tets
-    if np.ndim(target) == 1 and len(target) == 3 and not isinstance(target, str):
+    if isinstance(target, TumourSphere):
+        point = np.asarray(target.centre, float)
+    elif np.ndim(target) == 1 and len(target) == 3 and not isinstance(target, str):
         point = np.asarray(target, float)
     else:
-        ids = _organ_ids(phantom, target)
-        sel = np.flatnonzero(np.isin(mesh.tags, ids))
-        if not len(sel):
-            raise ValueError(f"{target!r} has no tetrahedra in this phantom")
-        p = nodes[tets[sel]]                                            # (n, 4, 3)
-        a, b, c = p[:, 1] - p[:, 0], p[:, 2] - p[:, 0], p[:, 3] - p[:, 0]
-        vol = np.abs(np.einsum("ij,ij->i", a, np.cross(b, c))) / 6.0
-        point = (p.mean(axis=1) * vol[:, None]).sum(0) / vol.sum()
+        point = organ_centroid(phantom, target)
     t_min = np.inf
-    for s in range(0, len(tets), chunk):
-        p = nodes[tets[s:s + chunk]] - point                            # (n, 4, 3)
-        cen = p.mean(axis=1)
+    for cen, p in _centres_and_points(phantom, None, chunk):
+        cen = cen - point
         t = cen @ d
         m = np.linalg.norm(cen - t[:, None] * d, axis=1) <= radius
-        if m.any():                                                     # most upstream vertex
-            t_min = min(t_min, float((p[m] @ d).min()))
+        if m.any():
+            t_min = min(t_min, float(((p[m] - point) @ d).min()))
     if not np.isfinite(t_min):
         raise ValueError("the beam axis misses the phantom")
     return point + (t_min - gap) * d
+
+
+# --------------------------------------------------------------------------- tumour
+@dataclass(frozen=True)
+class TumourSphere:
+    """A spherical tumour with its target volumes, for :func:`simulate_bnct`.
+
+    Parameters
+    ----------
+    centre : (x, y, z) [cm] in phantom coordinates. :meth:`at` puts it at an organ's centroid.
+    gtv_radius : radius of the gross tumour volume (GTV) [cm].
+    ctv_margin : margin [cm] from the GTV to the clinical target volume (CTV, microscopic
+        spread). The CTV is a sphere of radius ``gtv_radius + ctv_margin`` and contains the GTV.
+    ptv_margin : margin [cm] from the CTV to the planning target volume (PTV, set-up and motion
+        uncertainty). The PTV radius is ``gtv_radius + ctv_margin + ptv_margin``.
+    name : label in tables and plots.
+
+    Notes
+    -----
+    The tumour is a **scoring volume**, not a change of the phantom: the dose is computed in the
+    phantom's own tissues (as a treatment planning system does on a CT), on a fine
+    ``[T-Deposit] mesh = xyz`` around the PTV, with the tumour's boron concentration and CBE
+    applied to the GTV, CTV and PTV (:class:`BNCTProtocol`). Keep the PTV inside the body:
+    mesh bins with no dose (outside the body) are left out of the target volumes.
+    """
+
+    centre: tuple = (0.0, 0.0, 0.0)
+    gtv_radius: float = 1.5
+    ctv_margin: float = 0.5
+    ptv_margin: float = 0.3
+    name: str = "tumour"
+
+    def __post_init__(self):
+        c = tuple(float(v) for v in self.centre)
+        if len(c) != 3:
+            raise ValueError("centre must be (x, y, z)")
+        object.__setattr__(self, "centre", c)
+        if not self.gtv_radius > 0:
+            raise ValueError("gtv_radius must be positive")
+        if self.ctv_margin < 0 or self.ptv_margin < 0:
+            raise ValueError("margins must not be negative")
+
+    @classmethod
+    def at(cls, phantom, target, gtv_radius=1.5, ctv_margin=0.5, ptv_margin=0.3, offset=(0, 0, 0),
+           name=None) -> "TumourSphere":
+        """A tumour centred on an organ's centroid (plus ``offset`` [cm]), e.g.
+        ``TumourSphere.at(am, "brain", 2.0)``."""
+        c = organ_centroid(phantom, target) + np.asarray(offset, float)
+        return cls(tuple(c), gtv_radius, ctv_margin, ptv_margin, name or f"tumour_{target}")
+
+    @property
+    def radii(self) -> dict:
+        """Outer radius [cm] of each target volume."""
+        g = self.gtv_radius
+        return {"GTV": g, "CTV": g + self.ctv_margin, "PTV": g + self.ctv_margin + self.ptv_margin}
+
+    @property
+    def volumes(self) -> dict:
+        """Nominal volume [cm3] of each target volume."""
+        return {k: 4.0 / 3.0 * math.pi * r ** 3 for k, r in self.radii.items()}
+
+    def grid(self, resolution=0.25, max_bins=80):
+        """Edges ``(ex, ey, ez)`` of the scoring mesh: a cube around the PTV, one bin of padding.
+        The bin size grows if more than ``max_bins`` per axis would be needed."""
+        half = self.radii["PTV"] + resolution
+        n = int(math.ceil(2 * half / resolution))
+        if n > max_bins:
+            n = max_bins
+            resolution = 2 * half / n
+        return tuple(c - n * resolution / 2 + resolution * np.arange(n + 1) for c in self.centre)
+
+    def fractions(self, edges, sub: int = 3) -> dict:
+        """Fraction of each mesh bin inside each target volume (``sub**3`` points per bin)."""
+        ex, ey, ez = (np.asarray(e, float) for e in edges)
+        t = (np.arange(sub) + 0.5) / sub
+        pts = [(e[:-1, None] + np.diff(e)[:, None] * t[None, :]) - c
+               for e, c in zip((ex, ey, ez), self.centre)]                   # (n, sub) per axis
+        r2 = (pts[0][:, None, None, :, None, None] ** 2 + pts[1][None, :, None, None, :, None] ** 2
+              + pts[2][None, None, :, None, None, :] ** 2)
+        return {k: (r2 <= r * r).mean(axis=(3, 4, 5)) for k, r in self.radii.items()}
+
+
+def _within(sphere, plane, slab):
+    """Circles ``(radius)`` of each target volume in the plane ``normal = slab``."""
+    d = abs(sphere.centre["xyz".index(plane)] - slab)
+    return {k: math.sqrt(r * r - d * d) for k, r in sphere.radii.items() if r > d}
 
 
 # --------------------------------------------------------------------------- sources
@@ -339,24 +460,113 @@ def bnct_source(beam, position, direction="+z", folder=".", radius=None) -> str:
 
 
 # --------------------------------------------------------------------------- input
-def _add_boron(material_text: str, ppm: float) -> str:
-    """Add ``ppm`` (mass) of 10B to every ``MAT[n]`` of an MRCP material file."""
-    out, blocks = [], 0
+_MAT_HEAD = re.compile(r"^\s*(mat\s*\[\s*(\d+)\s*\]|m(\d+))(?=\s|$)", re.I)
+
+
+def _strip_comment(line: str) -> str:
+    return re.split(r"\$|(?<!\S)#", line, maxsplit=1)[0]
+
+
+def _pairs(tokens) -> list | None:
+    """Fractions of ``nuclide fraction`` pairs, or None when the tokens are not such pairs."""
+    if not tokens or len(tokens) % 2 or any("=" in t for t in tokens):
+        return None
+    try:
+        return [float(v) for v in tokens[1::2]]
+    except ValueError:
+        return None
+
+
+def _add_boron(material_text: str, ppm: float) -> tuple[str, list]:
+    """Add ``ppm`` (by mass) of 10B to every material of a PHITS ``[Material]`` section given by
+    mass fractions (``MAT[n]``, ``mat[n]`` or ``mn``). Returns ``(text, skipped)``; materials
+    given by atom fractions (air, the source of the ORNL inputs) are left as they are and
+    listed in ``skipped``."""
     lines = material_text.splitlines()
-    for i, line in enumerate(lines):
-        out.append(line)
-        if re.match(r"^\s*MAT\[\s*\d+\s*\]", line, re.I):
-            # the composition (next lines up to the next comment/MAT/mt line) must be by mass
-            j = i + 1
-            while j < len(lines) and re.match(r"^\s*\d+\s+[-+0-9.Ee]+\s*$", lines[j]):
-                if float(lines[j].split()[1]) > 0:
-                    raise ValueError(f"line {j + 1}: atom fractions; phitskit adds 10B by mass")
-                j += 1
+    out, skipped, found = [], [], 0
+    i = 0
+    while i < len(lines):
+        m = _MAT_HEAD.match(lines[i])
+        if not m:
+            out.append(lines[i])
+            i += 1
+            continue
+        found += 1
+        num = int(m.group(2) or m.group(3))
+        block = [lines[i]]
+        fr = _pairs(_strip_comment(lines[i])[m.end():].split()) or []
+        j = i + 1
+        while j < len(lines):
+            body = _strip_comment(lines[j]).split()
+            p = _pairs(body)
+            if p is None or _MAT_HEAD.match(lines[j]):
+                break
+            fr += p
+            block.append(lines[j])
+            j += 1
+        out += block
+        if fr and all(f < 0 for f in fr):
             out.append(f"     5010   {-ppm * 1e-6:.6e}      $ 10B, {ppm:g} ppm (phitskit BNCT)")
-            blocks += 1
-    if not blocks:
-        raise ValueError("no MAT[n] found in the material file")
-    return "\n".join(out) + "\n"
+        else:
+            skipped.append(num)
+        i = j
+    if not found:
+        raise ValueError("no material (MAT[n], mat[n] or mn) found")
+    return "\n".join(out) + "\n", skipped
+
+
+def _section(text: str, name: str) -> str:
+    """Body of a ``[ name ]`` section of a PHITS input (spaces inside the name allowed)."""
+    pat = r"^\s*\[\s*" + r"\s*".join(name) + r"\s*\]"
+    lines = text.splitlines()
+    for i, l in enumerate(lines):
+        if re.match(pat, l, re.I):
+            j = i + 1
+            while j < len(lines) and not lines[j].lstrip().startswith("["):
+                j += 1
+            return "\n".join(lines[i + 1:j])
+    raise ValueError(f"no [{name}] section")
+
+
+@dataclass
+class _Spec:
+    """What the BNCT writer needs to know about a phantom."""
+
+    kind: str                     # "mrcp", "voxel" or "ornl"
+    name: str                     # "AM", "AF" or the ORNL name
+    files: dict
+    organs: dict
+    bounds: np.ndarray            # [[xmin, ymin, zmin], [xmax, ymax, zmax]]
+    phantom: object = None
+
+    @property
+    def label(self):
+        return {"mrcp": f"MRCP-{self.name}", "voxel": f"ICRP110-{self.name}"}.get(
+            self.kind, f"ORNL-{self.name}")
+
+    def material_text(self) -> str:
+        if self.kind == "mrcp":
+            return self.files["material"].read_text(errors="replace")
+        return _section(self.files["inp"].read_text(errors="replace"), "material")
+
+
+_MRCP_BOX = np.array([[-37.8854, -24.56301, -98.00236], [37.8854, 24.56301, 98.00236]])
+
+
+def _spec(phantom=None, sex="AM", phits_path=None, phantom_dir=None) -> _Spec:
+    if phantom is None:                                   # MRCP from files, mesh not loaded
+        from .organs import build_organ_table
+        from .paths import mrcp_files
+
+        f = mrcp_files(sex, phantom_dir=phantom_dir, phits_path=phits_path)
+        return _Spec("mrcp", sex.upper(), f, build_organ_table(f["cell"], f["material"]),
+                     _MRCP_BOX.copy())
+    kind = getattr(phantom, "kind", None)
+    if kind not in ("mrcp", "voxel", "ornl"):
+        raise TypeError("phantom must be an MRCP, ICRP 110 voxel or ORNL phantom of phitskit")
+    name = getattr(phantom, "name", None) if kind == "ornl" else phantom.sex
+    return _Spec(kind, str(name), dict(phantom.files), phantom.organs,
+                 np.asarray(phantom.bounds, float), phantom)
 
 
 def _map_plane(direction, plane):
@@ -370,108 +580,12 @@ def _map_plane(direction, plane):
     return {0: "xz", 1: "yz", 2: "xz"}[int(np.argmax(d))]
 
 
-def write_bnct_mrcp_input(path, source: str, sex="AM", phantom=None, phits_path=None,
-                          phantom_dir=None, maxcas=100000, maxbch=10, boron_ref_ppm=1.0,
-                          position=(0.0, 0.0, 0.0), direction="+z", map_plane="auto",
-                          map_resolution=0.5,
-                          map_thickness=2.0, itetra=0, title=None) -> Path:
-    """Write a PHITS input for BNCT organ doses in an MRCP phantom.
-
-    Parameters
-    ----------
-    path : the ``.inp`` file; a boron-loaded copy of the phantom materials is written next to
-        it (``MRCP-<sex>_B10.material``) and every tally is named ``<stem>_<component>...``.
-    source : ``[Source]`` lines (:func:`bnct_source`).
-    maxcas, maxbch : histories per batch and batches (ignored by PHITS for a dump source).
-    boron_ref_ppm : 10B added to every organ [ppm]; results are given per ppm.
-    position, direction : beam port centre and beam direction, used to place the dose map
-        through the beam axis.
-    map_plane : ``"auto"`` (the plane holding the beam axis and the body axis), ``"xz"``,
-        ``"yz"``, ``"xy"`` or ``None`` (no map).
-    map_resolution, map_thickness : map bin size and slab thickness [cm].
-
-    Notes
-    -----
-    Tallies (``unit = 0``, Gy per source):
-
-    * ``<stem>_<component>_reg.out``: mean absorbed dose of every organ (``mesh = reg``),
-    * ``<stem>_<component>_map.out``: the dose map, when ``map_plane`` is set,
-
-    for each component of :data:`BNCT_COMPONENTS`.
-    """
-    from .paths import mrcp_files
-
-    path = Path(path)
-    stem = path.stem
-    sex = sex.upper()
-    f = mrcp_files(sex, phantom_dir=phantom_dir, phits_path=phits_path)
-    pdir = f["cell"].parent.as_posix()
-    if phantom is not None:
-        bmin, bmax = np.asarray(phantom.mesh.bounds, float)
-    else:                                  # box of the PHITS samples
-        bmin = np.array([-37.8854, -24.56301, -98.00236])
-        bmax = -bmin
-    lo, hi = bmin - 0.1, bmax + 0.1
-    lo2, hi2 = lo - 0.2, hi + 0.2
-
-    mat_name = f"MRCP-{sex}_B10.material"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    (path.parent / mat_name).write_text(
-        _add_boron(f["material"].read_text(errors="replace"), boron_ref_ppm))
-    cells = []
-    for line in f["cell"].read_text(errors="replace").splitlines():
-        if "tfile" in line.lower():
-            line = re.sub(r"tfile\s*=\s*\S+", f"tfile={pdir}/MRCP-{sex}", line, flags=re.I)
-        if not line.lstrip().startswith("$ CELLS"):
-            cells.append(line)
-
-    L = [f"[ Title ]\n{title or f'BNCT organ doses in MRCP-{sex}'} {_TITLE_TAG}\n",
-         "[ Parameters ]",
-         " icntl    =          0",
-         f" maxcas   = {int(maxcas):>10d}",
-         f" maxbch   = {int(maxbch):>10d}",
-         " negs     =         -1       $ kerma approximation (no electron transport)",
-         " e-mode   =          0",
-         " itetvol  =          0",
-         " ntetelem =       2000",
-         " maxbnk   =    1000000",
-         f" itetra   = {int(itetra):>10d}",
-         " file(6)  =  phits.out",
-         "",
-         "[ Source ]",
-         source.rstrip(),
-         "",
-         "[ Material ]",
-         f"infl:{{{mat_name}}}",
-         "",
-         "[ Surface ]",
-         f"  10  rpp {lo[0]:.5f} {hi[0]:.5f} {lo[1]:.5f} {hi[1]:.5f} {lo[2]:.5f} {hi[2]:.5f}",
-         f"  20  rpp {lo2[0]:.5f} {hi2[0]:.5f} {lo2[1]:.5f} {hi2[1]:.5f} {lo2[2]:.5f} {hi2[2]:.5f}",
-         "  90  so  1000.0",
-         "",
-         "[ Cell ]"] + cells + [""]
-
-    plane = _map_plane(direction, map_plane)
-    for comp, (part, mother, label) in BNCT_COMPONENTS.items():
-        head = ["[ T-Deposit ]", f"    title = {label} dose"]
-        tail = ([f"   mother = {mother[0]}", f"            {mother[1]}"] if mother else []) + [
-            f"     part = {part}", "     unit = 0                $ Gy/source", "   output = dose"]
-        L += head + ["     mesh = reg", "      reg = all", "     axis = reg",
-                     f"     file = {stem}_{comp}_reg.out"] + tail + [""]
-        if plane:
-            L += head + _map_mesh(plane, lo, hi, position, map_resolution, map_thickness) + [
-                f"     file = {stem}_{comp}_map.out"] + tail + ["   epsout = 0", ""]
-    L.append("[ End ]")
-    path.write_text("\n".join(L) + "\n")
-    return path
-
-
-def _map_mesh(plane, lo, hi, position, res, thick):
+def _map_mesh(plane, lo, hi, centre, res, thick):
     normal = ({"x", "y", "z"} - set(plane)).pop()
     out = ["     mesh = xyz"]
     for i, a in enumerate("xyz"):
         if a == normal:
-            c = float(position[i])
+            c = float(centre[i])
             out += [f"   {a}-type = 2", f"     {a}min = {c - thick / 2:.4f}",
                     f"     {a}max = {c + thick / 2:.4f}", f"       n{a} = 1"]
         else:
@@ -482,41 +596,175 @@ def _map_mesh(plane, lo, hi, position, res, thick):
     return out
 
 
+def _edges_mesh(edges):
+    out = ["     mesh = xyz"]
+    for a, e in zip("xyz", edges):
+        out += [f"   {a}-type = 2", f"     {a}min = {e[0]:.5f}", f"     {a}max = {e[-1]:.5f}",
+                f"       n{a} = {len(e) - 1}"]
+    out.append("     axis = xy")
+    return out
+
+
+def _bnct_tallies(stem, regions, plane, lo, hi, map_centre, map_resolution, map_thickness,
+                  tumour_edges):
+    import textwrap
+
+    L = []
+    for comp, (part, mother, label) in BNCT_COMPONENTS.items():
+        head = ["[ T-Deposit ]", f"    title = {label} dose"]
+        tail = ([f"   mother = {mother[0]}", f"            {mother[1]}"] if mother else []) + [
+            f"     part = {part}", "     unit = 0                $ Gy/source", "   output = dose"]
+        if regions == "all":
+            reg = ["      reg = all"]
+        else:
+            w = textwrap.wrap(" ".join(str(r) for r in regions), 60)
+            reg = ["      reg = " + w[0]] + ["            " + x for x in w[1:]]
+        L += head + ["     mesh = reg"] + reg + ["     axis = reg",
+                                                   f"     file = {stem}_{comp}_reg.out"] + tail + [""]
+        if plane:
+            L += head + _map_mesh(plane, lo, hi, map_centre, map_resolution, map_thickness) + [
+                f"     file = {stem}_{comp}_map.out"] + tail + ["   epsout = 0", ""]
+        if tumour_edges is not None:
+            L += head + _edges_mesh(tumour_edges) + [
+                f"     file = {stem}_{comp}_tumour.out"] + tail + ["   epsout = 0", ""]
+    return L
+
+
+def write_bnct_input(path, source: str, phantom, maxcas=100000, maxbch=10, boron_ref_ppm=1.0,
+                     position=(0.0, 0.0, 0.0), direction="+z", map_plane="auto",
+                     map_resolution=0.5, map_thickness=2.0, tumour=None, tumour_resolution=0.25,
+                     title=None, _spec_obj=None) -> Path:
+    """Write a PHITS input for BNCT doses in any phitskit phantom.
+
+    Parameters
+    ----------
+    path : the ``.inp`` file. A boron-loaded copy of the phantom materials is written next to it
+        (``<label>_B10.material``) and every tally is named ``<stem>_<component>_...``.
+    source : ``[Source]`` lines (:func:`bnct_source`).
+    phantom : a loaded MRCP (:func:`phitskit.load_mrcp`), ICRP 110 voxel
+        (:func:`phitskit.load_voxel`) or ORNL (:func:`phitskit.load_ornl`) phantom.
+    maxcas, maxbch : histories per batch and batches (ignored by PHITS for a dump source).
+    boron_ref_ppm : 10B added to every organ material given by mass fractions [ppm]; results
+        are per ppm.
+    position, direction : beam port centre and direction; they place the dose map through the
+        beam axis.
+    map_plane : ``"auto"`` (the plane holding the beam axis and the body axis), ``"xz"``,
+        ``"yz"``, ``"xy"`` or ``None`` (no map).
+    map_resolution, map_thickness : map bin size and slab thickness [cm].
+    tumour : :class:`TumourSphere`, optional. Adds a fine dose mesh around its PTV.
+    tumour_resolution : bin size [cm] of that mesh (at most 80 bins per axis).
+
+    Notes
+    -----
+    Tallies (``unit = 0``, Gy per source), for each component of :data:`BNCT_COMPONENTS`:
+
+    * ``<stem>_<component>_reg.out``: mean absorbed dose of every organ (``mesh = reg``),
+    * ``<stem>_<component>_map.out``: the dose map (``map_plane``),
+    * ``<stem>_<component>_tumour.out``: the dose mesh around the tumour (``tumour``).
+
+    Physics: ``negs = -1`` (kerma approximation, no electron transport), ``e-mode = 0``.
+    """
+    from .phits_io import write_ornl_input, write_mrcp_input, write_voxel_input
+
+    sp = _spec_obj or _spec(phantom)
+    path = Path(path)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    stem = path.stem
+    lo, hi = sp.bounds[0] - 0.1, sp.bounds[1] + 0.1
+    mat_text, _ = _add_boron(sp.material_text(), boron_ref_ppm)
+    mat_name = f"{sp.label}_B10.material"
+    (path.parent / mat_name).write_text(mat_text)
+    plane = _map_plane(direction, map_plane)
+    edges = tumour.grid(tumour_resolution) if tumour is not None else None
+    regions = "all" if sp.kind == "mrcp" else sorted(sp.organs)
+    tallies = _bnct_tallies(stem, regions, plane, lo, hi, position, map_resolution, map_thickness,
+                            edges)
+    params = {"negs": -1, "e-mode": 0}
+    title = f"{title or f'BNCT organ doses in {sp.label}'} {_TITLE_TAG}"
+    kw = dict(mode="dose", source=source, maxcas=int(maxcas), maxbch=int(maxbch), title=title,
+              material=f"infl:{{{mat_name}}}", parameters=params, tallies=tallies)
+    if sp.kind == "mrcp":
+        return write_mrcp_input(path, sp.name, sp.phantom, phantom_dir=sp.files["cell"].parent, **kw)
+    if sp.kind == "voxel":
+        return write_voxel_input(path, sp.name, voxel_dir=sp.files["inp"].parent, **kw)
+    return write_ornl_input(path, file=sp.files["inp"], **kw)
+
+
+def write_bnct_mrcp_input(path, source: str, sex="AM", phantom=None, phits_path=None,
+                          phantom_dir=None, maxcas=100000, maxbch=10, boron_ref_ppm=1.0,
+                          position=(0.0, 0.0, 0.0), direction="+z", map_plane="auto",
+                          map_resolution=0.5, map_thickness=2.0, tumour=None,
+                          tumour_resolution=0.25, title=None) -> Path:
+    """:func:`write_bnct_input` for an MRCP phantom given by ``sex`` (the mesh need not be
+    loaded; with ``phantom`` its exact bounding box is used)."""
+    sp = _spec(phantom, sex, phits_path, phantom_dir)
+    return write_bnct_input(path, source, phantom, maxcas, maxbch, boron_ref_ppm, position,
+                            direction, map_plane, map_resolution, map_thickness, tumour,
+                            tumour_resolution, title, _spec_obj=sp)
+
+
 # --------------------------------------------------------------------------- results
-def read_bnct_doses(folder, stem="run", ref_ppm=1.0) -> tuple[dict, dict]:
-    """``(organ, maps)`` from a finished run: ``organ[component] = {organ_id: (Gy, rel_err)}``
-    per source (boron per ppm of 10B) and ``maps[component] = phitskit.Map`` when present."""
+def _xy(m, arr):
+    """``arr`` (laid out like ``m.values``) as ``[ix, iy]`` with x and y ascending."""
+    if m.xlabel.strip().split(" ")[0].lower() == "x":
+        v, x, y = arr.T, m.x, m.y
+    else:
+        v, x, y = arr, m.y, m.x
+    if x[0] > x[-1]:
+        v = v[::-1]
+    if y[0] > y[-1]:
+        v = v[:, ::-1]
+    return v
+
+
+def _stack_pages(tally):
+    """3D array ``[ix, iy, iz]`` (and errors) from an ``axis = xy`` xyz tally, one page per z."""
+    zs = [m.page.get("z", i) for i, m in enumerate(tally.maps)]
+    maps = [tally.maps[i] for i in np.argsort(zs)]
+    v = np.stack([_xy(m, m.values) for m in maps], axis=2)
+    e = np.stack([_xy(m, m.error if m.error is not None else np.zeros_like(m.values))
+                  for m in maps], axis=2)
+    return v, e
+
+
+def read_bnct_doses(folder, stem="run", ref_ppm=1.0):
+    """``(organ, maps, tumour)`` from a finished run: ``organ[component] = {organ_id: (Gy,
+    rel_err)}`` per source (boron per ppm of 10B), ``maps[component] = phitskit.Map`` and
+    ``tumour[component] = (values[ix, iy, iz], rel_err)`` when present."""
     from .phits_io import read_tdeposit_reg
     from .tally import read_tally
 
     folder = Path(folder)
-    organ, maps = {}, {}
+    organ, maps, tum = {}, {}, {}
     for comp in BNCT_COMPONENTS:
         f = folder / f"{stem}_{comp}_reg.out"
         if not f.exists():
             raise FileNotFoundError(f"{f}: tally file not found (did PHITS run and finish?)")
-        d = read_tdeposit_reg(f)
-        if comp == "boron":
-            d = {k: (v / ref_ppm, e) for k, (v, e) in d.items()}
-        organ[comp] = d
+        k = 1.0 / ref_ppm if comp == "boron" else 1.0
+        organ[comp] = {r: (v * k, e) for r, (v, e) in read_tdeposit_reg(f).items()}
         m = folder / f"{stem}_{comp}_map.out"
         if m.exists():
             t = read_tally(m)
             if t.maps:
                 mp = t.maps[0]
-                if comp == "boron":
-                    mp.values = mp.values / ref_ppm
+                mp.values = mp.values * k
                 maps[comp] = mp
-    return organ, maps
+        tf = folder / f"{stem}_{comp}_tumour.out"
+        if tf.exists():
+            v, e = _stack_pages(read_tally(tf))
+            tum[comp] = (v * k, e)
+    return organ, maps, tum
 
 
 @dataclass
 class BNCTDoseResult:
-    """Organ doses of a BNCT irradiation of an MRCP phantom.
+    """Organ and tumour doses of a BNCT irradiation of a phantom.
 
     ``organ_dose[component][organ_id] = (Gy per source proton, relative error)``; the boron
     component is **per ppm of 10B**. ``maps`` holds the dose maps (:class:`phitskit.Map`, same
-    units). ``current_mA`` converts per-proton values to rates.
+    units). With a tumour, ``target`` is its :class:`TumourSphere`, ``tumour_dose[component] =
+    (values[ix, iy, iz], rel_err)`` the dose mesh around it and ``tumour_edges`` the mesh
+    edges. ``current_mA`` converts per-proton values to rates.
     """
 
     organ_dose: dict
@@ -524,6 +772,10 @@ class BNCTDoseResult:
     maps: dict = field(default_factory=dict)
     current_mA: float = 1.0
     sex: str = "AM"
+    tumour_dose: dict = field(default_factory=dict)
+    target: object = None
+    tumour_edges: tuple | None = None
+    phantom_label: str = ""
     position: tuple = (0.0, 0.0, 0.0)
     direction: object = "+z"
     source_kind: str = "dump"
@@ -635,6 +887,106 @@ class BNCTDoseResult:
             raise ValueError(f"no dose in {organ!r}")
         return limit / r
 
+    # ---- tumour target volumes
+    def _target_arrays(self, protocol, minutes=None):
+        """Weighted dose per mesh bin (Gy-Eq/min, or Gy-Eq for ``minutes``), the absorbed
+        components, and the bin weights of each target volume."""
+        if not self.tumour_dose or self.target is None:
+            raise ValueError("this run has no tumour (simulate_bnct(..., tumour=TumourSphere(...)))")
+        k = self.rate * (1.0 if minutes is None else float(minutes))
+        fac = protocol.factors(tumour=True)
+        comp = {c: self.tumour_dose[c][0] * k * (fac["boron"] / protocol.cbe_tumour
+                                                if c == "boron" else 1.0)
+                for c in BNCT_COMPONENTS}                       # boron at tumour concentration
+        wd = sum(self.tumour_dose[c][0] * fac[c] for c in BNCT_COMPONENTS) * k
+        inside = sum(self.tumour_dose[c][0] for c in BNCT_COMPONENTS if c != "boron") > 0
+        frac = self.target.fractions(self.tumour_edges)
+        w = {s: f * inside for s, f in frac.items()}
+        return wd, comp, w, frac
+
+    def target_table(self, protocol, minutes=None):
+        """Dose statistics of the GTV, CTV and PTV: mean, minimum, maximum, D98, D95, D90, D50
+        and D2 of the weighted dose (Gy-Eq/min, or Gy-Eq after ``minutes``), the mean of each
+        absorbed component (boron at the tumour concentration), the nominal volume and the part
+        of it that lies in the body."""
+        import pandas as pd
+
+        wd, comp, w, frac = self._target_arrays(protocol, minutes)
+        unit = "GyEq_per_min" if minutes is None else "GyEq"
+        cunit = "Gy_per_min" if minutes is None else "Gy"
+        vols = self.target.volumes
+        err = np.sqrt(sum((self.tumour_dose[c][0] * protocol.factors(tumour=True)[c]
+                           * self.tumour_dose[c][1]) ** 2 for c in BNCT_COMPONENTS))
+        rows = []
+        for s in ("GTV", "CTV", "PTV"):
+            ws = w[s]
+            if ws.sum() <= 0:
+                rows.append({"volume": s, "nominal_cm3": vols[s], "in_body": 0.0})
+                continue
+            mean = float((ws * wd).sum() / ws.sum())
+            e = float(np.sqrt(((ws * err) ** 2).sum()) * (self.rate if minutes is None else
+                                                            self.rate * minutes) / (ws * wd).sum())
+            d, v = self._dvh(wd, ws)
+            row = {"volume": s, "radius_cm": self.target.radii[s], "nominal_cm3": vols[s],
+                   "in_body": float(ws.sum() / frac[s].sum()),
+                   f"mean_{unit}": mean, "mean_rel_err": e,
+                   f"min_{unit}": float(wd[ws > 0].min()), f"max_{unit}": float(wd[ws > 0].max())}
+            for q in (98, 95, 90, 50, 2):
+                row[f"D{q}_{unit}"] = float(np.interp(q / 100.0, v, d))
+            for c in BNCT_COMPONENTS:
+                row[f"{c}_{cunit}"] = float((ws * comp[c]).sum() / ws.sum())
+            rows.append(row)
+        return pd.DataFrame(rows)
+
+    @staticmethod
+    def _dvh(dose, weight):
+        """Cumulative DVH: doses (descending) and the fraction of volume receiving at least
+        each dose."""
+        m = weight > 0
+        d, w = dose[m].ravel(), weight[m].ravel()
+        o = np.argsort(d)[::-1]
+        d, w = d[o], w[o]
+        return d, np.cumsum(w) / w.sum()
+
+    def dvh(self, protocol, volume="GTV", minutes=None):
+        """Cumulative dose-volume histogram of a target volume: ``(dose, fraction)`` arrays,
+        ``fraction[i]`` = part of the volume (in the body) receiving at least ``dose[i]``."""
+        wd, _, w, _ = self._target_arrays(protocol, minutes)
+        return self._dvh(wd, w[volume])
+
+    def prescription_time(self, dose: float, protocol, volume="GTV", metric="D90") -> float:
+        """Irradiation time [min] for ``metric`` (``"mean"``, ``"min"``, ``"D95"``, ``"D90"``
+        ...) of ``volume`` to reach ``dose`` Gy-Eq."""
+        t = self.target_table(protocol).set_index("volume")
+        key = f"{metric}_GyEq_per_min"
+        if key not in t.columns:
+            raise ValueError(f"unknown metric {metric!r}")
+        r = float(t.loc[volume, key])
+        if not r > 0:
+            raise ValueError(f"no dose in the {volume}")
+        return dose / r
+
+    def plot_dvh(self, protocol, minutes=None, ax=None, volumes=("GTV", "CTV", "PTV")):
+        """Cumulative DVHs of the target volumes (weighted dose)."""
+        import matplotlib.pyplot as plt
+
+        if ax is None:
+            _, ax = plt.subplots(figsize=(6.5, 4.2))
+        colors = {"GTV": "#257de0", "CTV": "#f47230", "PTV": "#00b894"}
+        for s in volumes:
+            d, v = self.dvh(protocol, s, minutes)
+            ax.plot(np.r_[0.0, d[::-1]], 100 * np.r_[1.0, v[::-1]], color=colors.get(s), lw=2,
+                    label=f"{s} (r = {self.target.radii[s]:g} cm)")
+        ax.set_xlabel("Weighted dose " + ("rate (Gy-Eq/min)" if minutes is None
+                                          else f"after {minutes:.1f} min (Gy-Eq)"))
+        ax.set_ylabel("Volume (%)")
+        ax.set_ylim(0, 102)
+        ax.set_xlim(left=0)
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.grid(color="0.9", lw=0.6)
+        ax.legend(frameon=False)
+        return ax
+
     # ---- maps
     def map(self, quantity="weighted", protocol=None, tumour=False):
         """``(values, a, b, (alabel, blabel))``: a map in Gy/min (absorbed component, boron per
@@ -682,7 +1034,7 @@ class BNCTDoseResult:
                     edgecolor="white", linewidth=1.0, label=comp)
             left += w
         ax.set_xlabel("Weighted dose " + ("rate (Gy-Eq/min)" if minutes is None
-                                          else f"after {minutes:g} min (Gy-Eq)")
+                                          else f"after {minutes:.1f} min (Gy-Eq)")
                       + f", {self.current_mA:g} mA")
         ax.spines[["top", "right"]].set_visible(False)
         ax.grid(axis="x", color="0.9", lw=0.6)
@@ -692,8 +1044,10 @@ class BNCTDoseResult:
         return ax
 
     def plot_map(self, quantity="weighted", protocol=None, tumour=False, ax=None, cmap="inferno",
-                 log=False):
-        """Dose map through the beam axis (see :meth:`map`)."""
+                 log=False, targets=True):
+        """Dose map through the beam axis (see :meth:`map`), with the GTV, CTV and PTV outlined
+        where they cross its plane (``targets``). The map plane holds the beam axis; place the
+        tumour on the axis (:func:`aim_beam`) to see it."""
         import matplotlib as mpl
         import matplotlib.pyplot as plt
 
@@ -715,7 +1069,26 @@ class BNCTDoseResult:
         lab = what.get(quantity, f"{quantity} dose rate (Gy/min" + (
             " per ppm)" if quantity == "boron" and protocol is None else ")"))
         plt.colorbar(im, ax=ax, label=lab + (", tumour" if tumour else ""), shrink=0.8)
+        if self.target is not None and targets:
+            self._draw_targets(ax, xl, yl)
         return ax
+
+    def _draw_targets(self, ax, xl, yl):
+        """Outline the GTV, CTV and PTV where they cross the plane of the map."""
+        from matplotlib.patches import Circle
+
+        h, v = xl.strip()[:1].lower(), yl.strip()[:1].lower()
+        if not {h, v} <= set("xyz") or h == v:
+            return
+        normal = ({"x", "y", "z"} - {h, v}).pop()
+        slab = float(self.position["xyz".index(normal)])
+        c = self.target.centre
+        styles = {"GTV": "-", "CTV": "--", "PTV": ":"}
+        for k, r in _within(self.target, normal, slab).items():
+            ax.add_patch(Circle((c["xyz".index(h)], c["xyz".index(v)]), r, fill=False,
+                                color="white", lw=1.2, ls=styles[k]))
+            ax.annotate(k, (c["xyz".index(h)] + r * 0.72, c["xyz".index(v)] + r * 0.72),
+                        color="white", fontsize=7)
 
     def plot_slice(self, phantom, axis="z", value=None, protocol=None, quantity="weighted",
                    **kw):
@@ -732,7 +1105,8 @@ class BNCTDoseResult:
                                   **kw)
 
     def summary(self, protocol=None) -> str:
-        lines = [f"BNCT in MRCP-{self.sex}: {self.label or self.source_kind} beam at "
+        lines = [f"BNCT in {self.phantom_label or 'MRCP-' + self.sex}: "
+                 f"{self.label or self.source_kind} beam at "
                  f"{tuple(round(float(p), 2) for p in self.position)} cm, direction "
                  f"{self.direction}, {self.current_mA:g} mA" + (" (loaded)" if self.cached else "")]
         df = self.table(protocol).head(5)
@@ -740,6 +1114,16 @@ class BNCTDoseResult:
         unit = "Gy-Eq/min" if protocol else "Gy/min"
         for _, r in df.iterrows():
             lines.append(f"  {r['organ']:<28s} {r[col[0]]:.3e} {unit}")
+        if self.target is not None:
+            t = self.target
+            lines.append(f"tumour '{t.name}' at {t.centre} cm: GTV r = {t.gtv_radius:g}, CTV +"
+                         f"{t.ctv_margin:g}, PTV +{t.ptv_margin:g} cm")
+            if protocol is not None and self.tumour_dose:
+                tt = self.target_table(protocol).set_index("volume")
+                for k in ("GTV", "CTV", "PTV"):
+                    if "mean_GyEq_per_min" in tt.columns and tt.loc[k, "in_body"] > 0:
+                        lines.append(f"  {k}: mean {tt.loc[k, 'mean_GyEq_per_min']:.3e}, "
+                                     f"D90 {tt.loc[k, 'D90_GyEq_per_min']:.3e} Gy-Eq/min")
         if self.folder is not None:
             lines.append(f"run folder: {self.folder}")
         return "\n".join(lines)
@@ -779,45 +1163,85 @@ def _fingerprint(beam, kind) -> str:
     return h.hexdigest()
 
 
-def simulate_bnct_mrcp(beam, sex="AM", position=(0.0, -40.0, 80.0), direction="+y",
-                       histories: int = 1_000_000, batches: int = 10, phantom=None,
-                       boron_ref_ppm: float = 1.0, map_plane="auto", map_resolution=0.5,
-                       map_thickness=2.0, radius=None, current_mA=None, folder=None,
-                       name=None, rerun=False, bsa_kwargs=None, phits_path=None,
-                       phantom_dir=None, timeout=None, verbose=True) -> BNCTDoseResult:
-    """Irradiate an MRCP phantom with a BNCT beam and read the organ dose components.
+def _inside_body(sp, p, chunk=1_000_000) -> bool:
+    """True if point ``p`` lies in a body element of the phantom (tetrahedron or voxel). Without
+    a loaded MRCP mesh only the box of the PHITS samples is checked."""
+    if np.any(p < sp.bounds[0]) or np.any(p > sp.bounds[1]):
+        return False
+    ph = sp.phantom
+    if ph is None:
+        return True
+    if hasattr(ph, "mesh"):
+        m = ph.mesh
+        for s in range(0, len(m.tets), chunk):
+            v = m.nodes[m.tets[s:s + chunk]]
+            near = np.all((v.min(1) <= p) & (v.max(1) >= p), axis=1)
+            if not near.any():
+                continue
+            v = v[near]
+            T = np.stack([v[:, 1] - v[:, 0], v[:, 2] - v[:, 0], v[:, 3] - v[:, 0]], axis=2)
+            ok = np.abs(np.linalg.det(T)) > 1e-12
+            lam = np.linalg.solve(T[ok], (p - v[ok, 0])[..., None])[..., 0]
+            if np.any((lam >= -1e-9).all(1) & (lam.sum(1) <= 1 + 1e-9)):
+                return True
+        return False
+    i = np.floor((p - ph.origin) / ph.spacing).astype(int)
+    return bool(ph.labels[tuple(np.clip(i, 0, np.array(ph.labels.shape) - 1))] > 0)
+
+
+def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap: float = 2.0,
+                  histories: int = 1_000_000, batches: int = 10, boron_ref_ppm: float = 1.0,
+                  map_plane="auto", map_resolution=0.5, map_thickness=2.0,
+                  tumour_resolution=0.25, radius=None, current_mA=None, folder=None, name=None,
+                  rerun=False, bsa_kwargs=None, phits_path=None, timeout=None, verbose=True,
+                  _spec_obj=None) -> BNCTDoseResult:
+    """Irradiate a phantom with a BNCT beam and read the organ (and tumour) dose components.
 
     Parameters
     ----------
-    beam : a dump (``phitskit.BeamDump`` or a saved ``.npz``), a :class:`phitskit.BSAResult`
-        or a BSA model (then :func:`phitskit.simulate_bsa` runs first, with ``bsa_kwargs``).
-    sex : ``"AM"`` or ``"AF"``.
-    position : centre of the beam port in phantom coordinates [cm] (:func:`aim_beam` finds
-        one). It must lie outside the phantom box.
+    beam : the beam of either BSA (``pk.load_bsa("kansai")`` or
+        ``pk.load_bsa("ardana-sardjono")``) as a dump (``phitskit.BeamDump`` or a saved
+        ``.npz``), a :class:`phitskit.BSAResult`, or the BSA model itself (then
+        :func:`phitskit.simulate_bsa` runs first, with ``bsa_kwargs``).
+    phantom : any phitskit phantom: MRCP (:func:`phitskit.load_mrcp`), ICRP 110 voxel
+        (:func:`phitskit.load_voxel`) or ORNL stylised (:func:`phitskit.load_ornl`).
+    position : centre of the beam port in phantom coordinates [cm], outside the phantom box.
+        Default: aimed at the tumour centre, ``gap`` cm from the skin (:func:`aim_beam`).
     direction : beam direction, ``"+x"`` ... ``"-z"`` or a vector.
+    tumour : :class:`TumourSphere`, optional: centre, GTV radius and CTV/PTV margins. Adds a
+        fine dose mesh around the PTV for target doses and DVHs.
+    gap : air gap [cm] used when ``position`` is aimed automatically.
     histories, batches : source particles for a spectrum beam (a dump is run once, whole).
-    phantom : the loaded :class:`phitskit.MRCPPhantom`, optional (exact box and organ table).
-    boron_ref_ppm, map_plane, map_resolution, map_thickness : see
-        :func:`write_bnct_mrcp_input`.
+    boron_ref_ppm, map_plane, map_resolution, map_thickness, tumour_resolution : see
+        :func:`write_bnct_input`.
     radius : beam radius [cm] of a spectrum beam (default: the BSA aperture).
     current_mA : proton current (default: the BSA's nominal current, else 1 mA).
-    folder, name, rerun : run folder (default ``phitskit_runs/bnct_<name>_<id>``); a finished
-        run with the same settings is loaded unless ``rerun``.
+    folder, name, rerun : run folder (default ``phitskit_runs/bnct_<bsa>_<phantom>_<id>``); a
+        finished run with the same settings is loaded unless ``rerun``.
 
     Returns
     -------
     BNCTDoseResult
+        Organ tables (``table``), tumour statistics (``target_table``, ``dvh``,
+        ``prescription_time``) and figures (``plot_organs``, ``plot_map``, ``plot_dvh``).
 
     Raises
     ------
     phitskit.PHITSRunError
         If PHITS finishes without the expected outputs.
     """
-    from .organs import build_organ_table
-    from .paths import mrcp_files
     from .phits_io import run_phits
     from .simulate import DEFAULT_RUN_DIR, PHITSRunError, _tail
 
+    sp = _spec_obj or _spec(phantom)
+    if tumour is not None and not isinstance(tumour, TumourSphere):
+        raise TypeError("tumour must be a TumourSphere")
+    if position is None:
+        if tumour is None:
+            raise ValueError("give position=, or a tumour to aim at")
+        if sp.phantom is None:
+            raise ValueError("aiming needs the loaded phantom (or give position=)")
+        position = aim_beam(sp.phantom, tumour, direction, gap=gap)
     kind = _kind(beam)
     if kind == "bsa":
         from .bnct import simulate_bsa
@@ -826,41 +1250,43 @@ def simulate_bnct_mrcp(beam, sex="AM", position=(0.0, -40.0, 80.0), direction="+
         kind = "spectrum"
     if kind == "dump":
         beam = _load_dump(beam)
-    sex = sex.upper()
     position = tuple(float(p) for p in position)
-    f = mrcp_files(sex, phantom_dir=phantom_dir, phits_path=phits_path)
-    organs = phantom.organs if phantom is not None else build_organ_table(f["cell"], f["material"])
-    bounds = (np.asarray(phantom.mesh.bounds) if phantom is not None else
-              np.array([[-37.8854, -24.56301, -98.00236], [37.8854, 24.56301, 98.00236]]))
-    if np.all((np.array(position) > bounds[0] - 0.5) & (np.array(position) < bounds[1] + 0.5)):
-        raise ValueError(f"the beam port {position} is inside the phantom box; move it outside "
+    bounds = sp.bounds
+    if _inside_body(sp, np.array(position)):
+        raise ValueError(f"the beam port {position} is inside the body; move it out "
                          "(phitskit.aim_beam)")
     if current_mA is None:
         current_mA = float(getattr(beam, "current_mA", None) or 1.0)
     bsa_name = getattr(getattr(beam, "bsa", None), "RUN_NAME", None) or (
         beam.bsa if isinstance(getattr(beam, "bsa", None), str) else None) or "bsa"
 
-    settings = json.dumps({"sex": sex, "position": position, "direction": str(direction)
+    tum = None if tumour is None else [list(tumour.centre), tumour.gtv_radius, tumour.ctv_margin,
+                                       tumour.ptv_margin, tumour_resolution]
+    settings = json.dumps({"phantom": sp.label, "position": position, "direction": str(direction)
                            if isinstance(direction, str) else list(map(float, direction)),
                            "histories": int(histories), "batches": int(batches),
                            "ref": boron_ref_ppm, "map": [str(map_plane), map_resolution,
-                                                         map_thickness],
-                           "radius": radius, "box": bounds.round(4).tolist(), "kind": kind,
+                                                         map_thickness], "tumour": tum,
+                           "radius": radius, "box": np.round(bounds, 4).tolist(), "kind": kind,
                            "beam": _fingerprint(beam, kind)}, sort_keys=True)
     key = hashlib.sha1(settings.encode()).hexdigest()
     run_dir = Path(folder) if folder is not None else (
-        DEFAULT_RUN_DIR / f"bnct_{name or bsa_name}_{sex}_{key[:6]}")
+        DEFAULT_RUN_DIR / f"bnct_{name or bsa_name}_{sp.label}_{key[:6]}")
     done = run_dir / "phitskit_run.json"
     stem = "run"
     plane = _map_plane(direction, map_plane)
+    edges = tumour.grid(tumour_resolution) if tumour is not None else None
 
     def load(cached):
         try:
-            od, maps = read_bnct_doses(run_dir, stem, boron_ref_ppm)
+            od, maps, td = read_bnct_doses(run_dir, stem, boron_ref_ppm)
+            if tumour is not None and len(td) != len(BNCT_COMPONENTS):
+                raise FileNotFoundError(f"{run_dir}: tumour tallies missing")
         except (FileNotFoundError, ValueError, IndexError) as e:
             raise PHITSRunError(f"{e}\n\nLast lines of phits.out:\n{_tail(run_dir / 'phits.out')}") from None
-        return BNCTDoseResult(od, organs, maps, current_mA, sex, position, direction, kind,
-                              bsa_name, run_dir, cached)
+        return BNCTDoseResult(od, sp.organs, maps, current_mA, sp.name, td, tumour, edges,
+                              sp.label, position=position, direction=direction, source_kind=kind,
+                              label=bsa_name, folder=run_dir, cached=cached)
 
     if not rerun and done.exists() and json.loads(done.read_text()).get("key") == key:
         if verbose:
@@ -875,12 +1301,11 @@ def simulate_bnct_mrcp(beam, sex="AM", position=(0.0, -40.0, 80.0), direction="+
     else:
         maxbch = max(1, int(batches))
         maxcas = int(math.ceil(int(histories) / maxbch))
-    inp = write_bnct_mrcp_input(run_dir / f"{stem}.inp", src, sex, phantom, phits_path, phantom_dir,
-                                maxcas, maxbch, boron_ref_ppm, position, direction, plane,
-                                map_resolution,
-                                map_thickness, title=f"BNCT {bsa_name} beam in MRCP-{sex}")
+    inp = write_bnct_input(run_dir / f"{stem}.inp", src, sp.phantom, maxcas, maxbch, boron_ref_ppm,
+                           position, direction, plane, map_resolution, map_thickness, tumour,
+                           tumour_resolution, f"BNCT {bsa_name} beam in {sp.label}", _spec_obj=sp)
     if verbose:
-        print(f"Running PHITS: {kind} beam on MRCP-{sex} in {run_dir} ...", flush=True)
+        print(f"Running PHITS: {kind} beam on {sp.label} in {run_dir} ...", flush=True)
     t0 = time.time()
     run_phits(inp, phits_path=phits_path, timeout=timeout)
     res = load(False)
@@ -889,3 +1314,14 @@ def simulate_bnct_mrcp(beam, sex="AM", position=(0.0, -40.0, 80.0), direction="+
     if verbose:
         print(f"Done in {time.time() - t0:.0f} s.")
     return res
+
+
+def simulate_bnct_mrcp(beam, sex="AM", position=None, direction="+y", histories: int = 1_000_000,
+                       batches: int = 10, phantom=None, phits_path=None, phantom_dir=None,
+                       **kw) -> BNCTDoseResult:
+    """:func:`simulate_bnct` on an MRCP phantom given by ``sex`` (``"AM"`` or ``"AF"``). The mesh
+    need not be loaded; with ``phantom`` its exact bounding box is used and the beam can be
+    aimed at a tumour. Other keywords as :func:`simulate_bnct`."""
+    sp = _spec(phantom, sex, phits_path, phantom_dir)
+    return simulate_bnct(beam, phantom, position, direction, histories=histories, batches=batches,
+                         phits_path=phits_path, _spec_obj=sp, **kw)

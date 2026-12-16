@@ -1,9 +1,10 @@
-# BNCT organ dosimetry in the MRCP phantoms
+# BNCT dosimetry in phantoms
 
-`pk.simulate_bnct_mrcp` puts a BNCT beam on an ICRP 145 mesh-type phantom (MRCP-AM or AF) and
-scores the mean absorbed dose of every organ, split into the BNCT dose components. RBE and CBE
-weighting is applied afterwards, so one PHITS run serves any boron concentration,
-tumour-to-blood ratio and weighting factor.
+`pk.simulate_bnct` puts the beam of either BSA (Kansai or the optimised Ardana & Sardjono) on
+any phitskit phantom and scores the mean absorbed dose of every organ, split into the BNCT dose
+components. A spherical tumour with adjustable centre, GTV size and CTV and PTV margins adds
+target doses and dose-volume histograms. RBE and CBE weighting is applied afterwards, so one
+PHITS run serves any boron concentration, tumour-to-blood ratio and weighting factor.
 
 !!! warning "Not yet checked against a real PHITS run"
     The inputs follow the PHITS BNCT recommendation (2025) and the test suite checks them with
@@ -11,58 +12,91 @@ tumour-to-blood ratio and weighting factor.
     results (for example the skin and brain dose of a lateral head beam) against published
     values before using the numbers.
 
-## In one call
+## Choices
 
-The phantom is your choice: `"AM"` (adult male) or `"AF"` (adult female).
+| | Options |
+|---|---|
+| Phantom | MRCP (ICRP 145) `pk.load_mrcp("AM" / "AF")`, ICRP 110 voxel `pk.load_voxel("AM" / "AF")`, ORNL stylised `pk.load_ornl("NEWB" ... "AMALE")` |
+| BSA | `pk.load_bsa("kansai")`, `pk.load_bsa("ardana-sardjono")`, or a dump of either |
+| Tumour | `pk.TumourSphere(centre, gtv_radius, ctv_margin, ptv_margin)`, or `TumourSphere.at(phantom, "brain", ...)` |
+| Protocol | `pk.BNCTProtocol(...)`: boron, ratios, CBE and RBE (all adjustable) |
+
+## In one call
 
 ```python
 import phitskit as pk
 
-am = pk.load_mrcp("AM")                          # or pk.load_mrcp("AF")
-pos = pk.aim_beam(am, target="brain", direction="+x", gap=2.0)   # port 2 cm from the skin
+ph = pk.load_mrcp("AF")                  # or pk.load_voxel("AM"), pk.load_ornl("AFEMALE") ...
+bsa = pk.load_bsa("ardana-sardjono")     # or "kansai", or a dump: "bsa_kansai.npz"
 
-# 1. accurate: a dump (phase space) of the BSA exit, when available
-res = pk.simulate_bnct_mrcp("bsa_kansai.npz", "AM", position=pos, direction="+x", phantom=am)
+tum = pk.TumourSphere(centre=(4.0, -2.0, 160.0), gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
+res = pk.simulate_bnct(bsa, ph, direction="+x", tumour=tum)   # port aimed at the tumour, 2 cm gap
 
-# 2. fallback: the BSA model (simulate_bsa runs or loads first), as a parallel beam
-res = pk.simulate_bnct_mrcp(pk.load_bsa("kansai"), "AM", position=pos, direction="+x",
-                            phantom=am, histories=2_000_000)
-
-proto = pk.BNCTProtocol(blood_ppm=25.0)          # BPA, typical factors
-res.table(proto)                                  # Gy/min and Gy-Eq/min per organ
-res.treatment_time(limit=12.0, organ="skin", protocol=proto)    # minutes
-res.table(proto, minutes=40)                      # doses for a 40 min irradiation
+proto = pk.BNCTProtocol()                 # 25 ppm blood, tumour/blood 3.5, CBE/RBE defaults
+res.target_table(proto)                   # GTV, CTV, PTV: mean, min, max, D98 ... D2
+t = res.prescription_time(20.0, proto, "GTV", "D90")   # minutes for GTV D90 = 20 Gy-Eq
+res.table(proto, minutes=t)               # organ doses for that irradiation
+res.plot_dvh(proto, minutes=t)
+res.plot_map("weighted", proto, tumour=True)          # GTV/CTV/PTV outlined
 ```
+
+Without a tumour, give the beam port `position` (for example from `pk.aim_beam(ph, "brain",
+"+x", gap=2.0)`). `pk.simulate_bnct_mrcp(beam, "AM", ...)` does the same for an MRCP phantom
+without loading its mesh.
+
+## The tumour: GTV, CTV and PTV
+
+| Volume | Radius | Meaning |
+|---|---|---|
+| GTV | `gtv_radius` | gross tumour volume |
+| CTV | `gtv_radius + ctv_margin` | GTV plus microscopic spread |
+| PTV | `gtv_radius + ctv_margin + ptv_margin` | CTV plus set-up and motion margin |
+
+Defaults: GTV radius 1.5 cm, CTV margin 0.5 cm and PTV margin 0.3 cm. Every value can be set:
+
+```python
+tum = pk.TumourSphere((0.0, 5.0, 75.0), gtv_radius=2.5, ctv_margin=1.0, ptv_margin=0.5)
+tum = pk.TumourSphere.at(ph, "parotid", gtv_radius=1.5, offset=(0.0, 0.5, 0.0))
+tum.radii, tum.volumes                  # cm and cm3
+```
+
+The sphere is a scoring volume, as on a planning CT: the phantom's tissues stay as they are, and
+PHITS scores a fine dose mesh (0.25 cm bins by default, `tumour_resolution`) around the PTV.
+Each bin counts by the part of it inside each volume. The tumour boron concentration
+(`tumour_to_blood x blood_ppm`) and `cbe_tumour` apply to the GTV, CTV and PTV. Mesh bins
+outside the body are left out, and `target_table` reports the part of each volume that lies in
+the body (`in_body`), so keep the PTV inside the body.
+
+![DVH, illustration](../../../images/bnct_dvh_illustration.png)
+
+*The figure shows the layout with made-up numbers. It is not a PHITS result.*
 
 ## Head, neck and brain examples
 
 ```python
 import phitskit as pk
 
-sex = "AF"                                        # or "AM"
-ph = pk.load_mrcp(sex)
-bsa = pk.load_bsa("kansai")                       # or a dump: "bsa_kansai.npz"
-proto = pk.BNCTProtocol()                         # 25 ppm blood, tumour/blood 3.5
+ph = pk.load_mrcp("AM")                           # any phantom
+bsa = pk.load_bsa("kansai")                       # either BSA, or a dump
+proto = pk.BNCTProtocol()
 
-# Brain tumour, lateral field: aim at the brain, port 2 cm from the skin
-pos = pk.aim_beam(ph, "brain", "+x", gap=2.0)
-brain = pk.simulate_bnct_mrcp(bsa, sex, pos, "+x", phantom=ph)
-t = brain.treatment_time(limit=12.0, organ="skin", protocol=proto)   # skin mean 12 Gy-Eq
-brain.tumour("brain", proto)                       # tumour dose rates in the brain
-brain.table(proto, minutes=t).head(10)
+# Brain tumour, lateral field
+tum = pk.TumourSphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
+brain = pk.simulate_bnct(bsa, ph, direction="+x", tumour=tum)
+t = brain.prescription_time(20.0, proto, "GTV", "D90")
+brain.table(proto, minutes=t).head(10)              # check the skin and normal brain doses
 brain.plot_organs(proto, organs=["brain", "skin", "eye", "lens", "spinal_cord"], minutes=t)
 
 # Head and neck (e.g. parotid tumour), lateral field
-pos = pk.aim_beam(ph, "parotid", "-x", gap=2.0)
-hn = pk.simulate_bnct_mrcp(bsa, sex, pos, "-x", phantom=ph)
-t = hn.treatment_time(limit=12.0, organ="mucosa", protocol=proto)   # oral mucosa constraint
-hn.tumour("parotid", proto)
-hn.plot_organs(proto, organs=["mucosa", "skin", "salivary", "thyroid", "brain", "spinal_cord"],
-               minutes=t)
-hn.plot_map("weighted", proto, tumour=True)        # tumour dose if the tumour were anywhere
+tum = pk.TumourSphere.at(ph, "parotid", gtv_radius=1.5, ctv_margin=0.5, ptv_margin=0.3)
+hn = pk.simulate_bnct(bsa, ph, direction="-x", tumour=tum)
+t = min(hn.prescription_time(20.0, proto, "GTV", "D90"),
+        hn.treatment_time(limit=12.0, organ="mucosa", protocol=proto))   # mucosa constraint
+hn.target_table(proto, minutes=t)
+hn.plot_dvh(proto, minutes=t)
 ```
 
-Organ names are those of the MRCP files in the phitskit naming convention; `ph.find("parotid")`
+Organ names are those of each phantom in the phitskit naming convention; `ph.find("parotid")`
 lists matching organs. Mean organ doses understate peak doses, so check small organs (lens,
 mucosa) and the dose map as well.
 
@@ -76,13 +110,13 @@ mucosa) and the dose map as well.
 
 Any object with a `source(path, position=, direction=)` method that writes the PHITS dump files
 and returns the `[Source]` lines works as a dump, so dumps made on another computer plug in
-directly. The parallel beam ignores the beam divergence (`J/phi` is about 0.7 to 0.8, not 1)
+directly. Both BSAs work the same way. The parallel beam ignores the beam divergence (`J/phi` is about 0.7 to 0.8, not 1)
 and neutrons scattered back by the collimator, so it overestimates the dose at depth.
 
 `position` is the centre of the beam port in phantom coordinates and `direction` the beam
 direction (`"+x"` ... `"-z"`, or a vector). `pk.aim_beam` finds a position so that the beam axis
 passes through an organ (its volume-weighted centroid) or a point, with an air gap to the skin.
-The phantom is in vacuum, as in the PHITS MRCP samples.
+The phantom is in vacuum, as in the PHITS phantom samples.
 
 ## Dose components
 
@@ -96,8 +130,10 @@ PHITS `[T-Deposit]` with the `mother` parameter and the kerma approximation (`ne
 | `other` | neutron kerma of all other nuclei (O, C, P, Ca ...) | `rbe_hydrogen` |
 | `photon` | photon kerma: beam photons and capture gamma rays | `rbe_photon` = 1.0 |
 
-Every organ material gets 1 ppm of 10B (`boron_ref_ppm`), too little to change the neutron
-field, and the boron dose is scaled to each organ's concentration afterwards.
+Every organ material given by mass fractions gets 1 ppm of 10B (`boron_ref_ppm`), too little
+to change the neutron field, and the boron dose is scaled to each organ's concentration
+afterwards. Materials given by atom fractions (air, the source cell of the ORNL inputs) are
+left as they are.
 
 ## Boron uptake and weighting
 
@@ -147,9 +183,9 @@ axis, in the plane that holds the beam and the body axis (`map_plane="auto"`); s
 
 ## Outputs and units
 
-Each run folder (`phitskit_runs/bnct_<bsa>_<sex>_<id>`) holds `run.inp`, the boron-loaded
-materials `MRCP-<sex>_B10.material`, and for each component `run_<component>_reg.out` (organ
-doses) and `run_<component>_map.out`. Raw values are Gy per source proton; `res.to_dataframe()`
+Each run folder (`phitskit_runs/bnct_<bsa>_<phantom>_<id>`) holds `run.inp`, the boron-loaded
+materials `<phantom>_B10.material`, and for each component `run_<component>_reg.out` (organ
+doses), `run_<component>_map.out` and, with a tumour, `run_<component>_tumour.out`. Raw values are Gy per source proton; `res.to_dataframe()`
 returns them. Rates use the BSA's proton current (`current_mA`). A run with the same settings
 is loaded again unless `rerun=True`.
 

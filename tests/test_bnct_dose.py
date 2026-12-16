@@ -64,11 +64,19 @@ def test_protocol_lookup_and_factors():
 
 
 def test_boron_added_to_every_material():
-    out = _add_boron(MATERIAL, 2.0)
-    assert out.count("5010") == 2
+    out, skipped = _add_boron(MATERIAL, 2.0)
+    assert out.count("5010") == 2 and skipped == []
     assert "-2.000000e-06" in out
-    with pytest.raises(ValueError):
-        _add_boron("MAT[1]\n  1000  0.5\n", 1.0)            # atom fractions
+    # ORNL style: symbols, continuation lines, comments; atom fractions (air, source) skipped
+    ornl = ("mat[1]   Cs 1.0   $ source\nmat[2]   N  0.8   O  0.2   $ air\n"
+            "mat[3]   H  -0.1  C -0.2\n         O  -0.7  $ soft tissue\n")
+    out, skipped = _add_boron(ornl, 1.0)
+    assert skipped == [1, 2]
+    lines = out.splitlines()
+    assert lines[-1].split()[0] == "5010" and "O  -0.7" in lines[-2]
+    # voxel style mn
+    out, skipped = _add_boron("$ m1 liver\nm1   H -0.1  O -0.9\nm2   Ca -1.0\n", 1.0)
+    assert out.count("5010") == 2 and not skipped
     with pytest.raises(ValueError):
         _add_boron("nothing here\n", 1.0)
 
@@ -167,7 +175,7 @@ def test_simulate_with_fake_phits(phantom_dir, phantom, tmp_path, monkeypatch):
     # cached
     again = pk.simulate_bnct_mrcp(FakeSpectrum(), **kw)
     assert again.cached and again.folder == res.folder
-    # inside the phantom box -> error
+    # inside the body -> error
     with pytest.raises(ValueError):
         pk.simulate_bnct_mrcp(FakeSpectrum(), **(kw | {"position": (0.0, 0.0, 0.0)}))
 
@@ -199,3 +207,129 @@ def test_dump_path_without_dump_support(monkeypatch, tmp_path):
         pytest.skip("this phitskit has dump support")
     with pytest.raises(ImportError):
         pk.bnct_source(tmp_path / "x.npz", (0, 0, 0))
+
+
+# --------------------------------------------------------------------------- tumour volumes
+def test_tumour_sphere_volumes_and_fractions():
+    t = pk.TumourSphere((1.0, 2.0, 3.0), gtv_radius=1.0, ctv_margin=0.5, ptv_margin=0.25)
+    assert t.radii == {"GTV": 1.0, "CTV": 1.5, "PTV": 1.75}
+    assert t.volumes["GTV"] == pytest.approx(4 / 3 * math.pi)
+    edges = t.grid(0.125)
+    assert all(abs(0.5 * (e[0] + e[-1]) - c) < 1e-9 for e, c in zip(edges, t.centre))
+    assert edges[0][-1] - edges[0][0] >= 2 * 1.75
+    f = t.fractions(edges, sub=4)
+    dv = 0.125 ** 3
+    for k in ("GTV", "CTV", "PTV"):
+        assert f[k].sum() * dv == pytest.approx(t.volumes[k], rel=0.02)
+    assert (f["GTV"] <= f["CTV"] + 1e-12).all() and (f["CTV"] <= f["PTV"] + 1e-12).all()
+    coarse = pk.TumourSphere((0, 0, 0), 10.0).grid(0.1)        # capped at 80 bins
+    assert len(coarse[0]) == 81
+    for bad in (dict(gtv_radius=0), dict(ctv_margin=-1), dict(centre=(1, 2))):
+        with pytest.raises(ValueError):
+            pk.TumourSphere(**{"centre": (0, 0, 0), **bad})
+
+
+def test_tumour_at_organ(phantom):
+    t = pk.TumourSphere.at(phantom, "liver", 0.5, offset=(0.0, 0.0, 0.5))
+    assert t.centre == pytest.approx((0.0, -1.25, -0.5))
+    assert t.name == "tumour_liver"
+    assert pk.aim_beam(phantom, t, "+x", gap=1.0, radius=5.0)[0] == pytest.approx(-5.0)
+
+
+def test_mrcp_with_tumour(phantom_dir, phantom, tmp_path, monkeypatch):
+    monkeypatch.setenv("PHITSPATH", str(FAKE))
+    tum = pk.TumourSphere((0.0, 0.0, 0.0), gtv_radius=1.0, ctv_margin=0.5, ptv_margin=0.5)
+    res = pk.simulate_bnct(FakeSpectrum(), phantom, direction="+x", tumour=tum, radius=3.0,
+                           histories=1000, folder=tmp_path / "t", verbose=False,
+                           tumour_resolution=0.2)
+    assert res.position[0] < -4 and res.phantom_label == "MRCP-AM"
+    text = (tmp_path / "t" / "run.inp").read_text()
+    assert text.count("[ T-Deposit ]") == 15 and "run_boron_tumour.out" in text
+    nb = len(res.tumour_edges[0]) - 1
+    assert res.tumour_dose["photon"][0].shape == (nb, nb, nb)
+    proto = pk.BNCTProtocol()
+    tt = res.target_table(proto).set_index("volume")
+    assert list(tt.index) == ["GTV", "CTV", "PTV"]
+    for v in ("GTV", "CTV", "PTV"):
+        r = tt.loc[v]
+        assert r["min_GyEq_per_min"] <= r["D95_GyEq_per_min"] <= r["D50_GyEq_per_min"] \
+            <= r["D2_GyEq_per_min"] <= r["max_GyEq_per_min"]
+        assert r["in_body"] == pytest.approx(1.0)
+    # the weighted mean equals the sum of weighted component means
+    g = tt.loc["GTV"]
+    rbe = {"nitrogen": 3.2, "hydrogen": 3.2, "other": 3.2, "photon": 1.0}
+    expect = 3.8 * g["boron_Gy_per_min"] + sum(rbe[c] * g[f"{c}_Gy_per_min"] for c in rbe)
+    assert g["mean_GyEq_per_min"] == pytest.approx(expect, rel=1e-9)
+    # boron at the tumour concentration: 25 ppm x 3.5
+    d = res.tumour_dose["boron"][0]
+    w = tum.fractions(res.tumour_edges)["GTV"]
+    assert g["boron_Gy_per_min"] == pytest.approx((w * d).sum() / w.sum() * 87.5 * res.rate)
+    t = res.prescription_time(20.0, proto, "GTV", "D90")
+    assert t == pytest.approx(20.0 / g["D90_GyEq_per_min"])
+    dose, frac = res.dvh(proto, "PTV", minutes=t)
+    assert frac[-1] == pytest.approx(1.0) and np.all(np.diff(dose) <= 0)
+    res.plot_dvh(proto, minutes=t)
+    res.plot_map("weighted", proto, tumour=True)
+    assert "GTV" in res.summary(proto)
+    with pytest.raises(ValueError):
+        res.prescription_time(20.0, proto, "GTV", "D33")
+
+
+def test_voxel_phantom(tmp_path, monkeypatch):
+    from test_voxel import INP as VINP, LAT
+
+    d = tmp_path / "voxel"
+    d.mkdir()
+    (d / "male.inp").write_text(VINP)
+    (d / "male-lattice.inp").write_text(LAT)
+    (d / "tiny-lattice.inp").write_text(LAT)
+    monkeypatch.setenv("PHITSPATH", str(FAKE))
+    vox = pk.load_voxel("AM", voxel_dir=d, cache=False, verbose=False)
+    pos = pk.aim_beam(vox, "liver", "+x", gap=1.0, radius=3.0)
+    assert pos[0] == pytest.approx(-2.0)                    # body voxels start at x = -1 cm
+    tum = pk.TumourSphere.at(vox, "liver", 0.4, 0.2, 0.1)
+    res = pk.simulate_bnct(FakeSpectrum(), vox, direction="+x", tumour=tum, gap=1.0, radius=1.0,
+                           histories=100, folder=tmp_path / "v", verbose=False)
+    text = (tmp_path / "v" / "run.inp").read_text()
+    assert "reg = 95 128" in text and "infl:{ICRP110-AM_B10.material}" in text
+    assert " negs     =         -1" in text and text.count(" negs ") == 1
+    mat = (tmp_path / "v" / "ICRP110-AM_B10.material").read_text()
+    assert mat.count("5010") == 2
+    assert set(res.organ_dose["photon"]) == {95, 128}
+    assert res.phantom_label == "ICRP110-AM"
+    assert len(res.table(pk.BNCTProtocol())) == 2
+    assert res.target_table(pk.BNCTProtocol())["mean_GyEq_per_min"].notna().all()
+
+
+def test_ornl_phantom(tmp_path, monkeypatch):
+    from test_ornl import INP as OINP
+
+    d = tmp_path / "ornl" / "AMALE"
+    d.mkdir(parents=True)
+    (d / "AMALE_phits.inp").write_text(OINP)
+    monkeypatch.setenv("PHITSPATH", str(FAKE))
+    orn = pk.load_ornl("AMALE", ornl_dir=tmp_path / "ornl", resolution=1.0, cache=False,
+                       verbose=False)
+    res = pk.simulate_bnct(FakeSpectrum(), orn, (0.0, -20.0, 10.0), "+y", radius=2.0,
+                           histories=100, folder=tmp_path / "o", verbose=False)
+    text = (tmp_path / "o" / "run.inp").read_text()
+    assert "infl:{ORNL-AMALE_B10.material}" in text and "axis = yz" in text
+    mat = (tmp_path / "o" / "ORNL-AMALE_B10.material").read_text()
+    assert mat.count("5010") == 3                         # tissue, lung, skeleton; not air/source
+    assert set(res.organ_dose["photon"]) == set(orn.organs)
+    assert res.phantom_label == "ORNL-AMALE"
+
+
+@pytest.mark.parametrize("name", ["kansai", "ardana-sardjono"])
+def test_both_bsas(name, phantom_dir, phantom, tmp_path, monkeypatch):
+    """Both BSA models run end to end: simulate_bsa (stand-in), then the phantom run."""
+    monkeypatch.setenv("PHITSPATH", str(FAKE))
+    monkeypatch.chdir(tmp_path)
+    bsa = pk.load_bsa(name)
+    res = pk.simulate_bnct(bsa, phantom, (-12.0, 0.0, 0.0), "+x", histories=100,
+                           bsa_kwargs={"histories": 1000, "variance_reduction": "importance"},
+                           verbose=False)
+    text = (res.folder / "run.inp").read_text()
+    r = float(re.search(r"r0 =  (\S+)", text).group(1))
+    assert r == pytest.approx(bsa.model().port_radius)
+    assert res.label == bsa.RUN_NAME and res.current_mA == bsa.proton_current_mA
