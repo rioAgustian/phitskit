@@ -1,5 +1,20 @@
 # Changelog
 
+## 0.7.0 — 2026-12-16
+
+**BNCT: the optimised Ardana & Sardjono beam shaping assembly**
+
+- `ArdanaSardjonoBSA` (`pk.load_bsa("ardana-sardjono")`): the Bayesian-optimised version of the
+  Ardana & Sardjono (2017) BSA, design R-0223 by default. 30 MeV protons on Be in an Al
+  moderator, a tapered Al moderator and LiF filter (one `kz` cone), B4C, Pb, a Bi aperture, a
+  PbF2 reflector and a Pb shield. It keeps the nine design variables `var_1` ... `var_9`, has
+  `from_vars()` and the labelled designs of the search (`"R-0223"`, `"S1-0307"`, ...), and
+  publishes the R-0223 reference values in `BSAResult.summary()`.
+- `Segment.r_out_hi`: tapered (conical) segments, written as one-sheet `kz` surfaces and
+  handled by `plot`, `material_at` and `csg_check`. `BSAModel.surroundings`: `"air"` or
+  `"void"`.
+- New materials: `lif`, `b4c`, `pbf2`, `bi`. Run folders are named after the BSA.
+
 ## 0.6.0 — 2026-12-16
 
 **BNCT: the beam shaping assembly of the Kansai BNCT Medical Center**

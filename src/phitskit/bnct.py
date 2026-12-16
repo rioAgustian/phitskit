@@ -59,7 +59,8 @@ import numpy as np
 
 __all__ = ["BSAMaterial", "Segment", "Slab", "BSAModel", "KansaiBSA", "BSA_MODELS", "load_bsa",
            "write_bsa_input", "simulate_bsa", "BSAResult", "read_port_spectrum",
-           "PROTONS_PER_MA", "BSA_MATERIALS", "BEAM_LIMITS", "kerma_constant"]
+           "PROTONS_PER_MA", "BSA_MATERIALS", "BEAM_LIMITS", "kerma_constant",
+           "ArdanaSardjonoBSA", "read_beam_quantities"]
 
 PROTONS_PER_MA = 6.241509074e15     # protons per second in 1 mA
 THERMAL_MAX = 0.5e-6                # MeV, IAEA TECDOC-1223 groups
@@ -149,6 +150,14 @@ BSA_MATERIALS = {
                       "#F2F3F4"),
     "lifpe": BSAMaterial("lifpe", "polyethylene + natural LiF (50/50 by mass)", _LIFPE_DENS,
                          _LIFPE_COMP, None, "poly.20t", "#82E0AA"),
+    # materials of the Ardana & Sardjono BSA (densities and compositions of the authors' input)
+    "lif": BSAMaterial("lif", "lithium fluoride (natural Li)", 2.635,
+                       _fractions((("Li", 0.267275), ("F", 0.731667))), None, None, "#58D68D"),
+    "b4c": BSAMaterial("b4c", "boron carbide (natural B)", 2.52,
+                       _fractions((("B", 0.782492), ("C", 0.217329))), None, None, "#6E2C00"),
+    "pbf2": BSAMaterial("pbf2", "lead fluoride", 7.55,
+                        _fractions((("Pb", 207.2), ("F", 2 * 18.998403))), None, None, "#F0B27A"),
+    "bi": BSAMaterial("bi", "bismuth", 9.78, (("Bi", 1.0),), None, None, "#48C9B0"),
     "tissue": BSAMaterial("tissue", "ICRU four-component soft tissue (kerma only)", 1.0,
                           (("H", 0.101172), ("C", 0.111), ("N", 0.026), ("O", 0.761828)),
                           "TISSUEICRU", "lwtr.20t", "#F5B7B1"),
@@ -162,14 +171,26 @@ BSA_MATERIALS = {
 # --------------------------------------------------------------------------- generic geometry
 @dataclass
 class Segment:
-    """Radial segment of a slab: from the previous segment's radius to ``r_out``.
+    """Radial segment of a slab: from the previous segment's outer boundary to ``r_out``.
 
-    ``material`` is a key of :data:`BSA_MATERIALS` or ``"void"``.
+    ``material`` is a key of :data:`BSA_MATERIALS` or ``"void"``. ``r_out_hi`` makes the outer
+    boundary a cone (frustum): radius ``r_out`` at the slab's ``z_lo`` and ``r_out_hi`` at its
+    ``z_hi`` (written as a one-sheet ``kz`` surface). ``None`` (default) is a cylinder.
     """
 
     r_out: float
     material: str
     name: str
+    r_out_hi: float | None = None
+
+    @property
+    def r_hi(self) -> float:
+        """Outer radius at the slab's downstream face."""
+        return self.r_out if self.r_out_hi is None else self.r_out_hi
+
+    @property
+    def tapered(self) -> bool:
+        return self.r_out_hi is not None and abs(self.r_out_hi - self.r_out) > 1e-12
 
 
 @dataclass
@@ -187,8 +208,9 @@ class Slab:
 class BSAModel:
     """A coaxial assembly: slabs that tile the cylinder ``r <= radius``, ``z_rear <= z <= z_front``.
 
-    Everything outside the cylinder (inside a 300 cm air sphere) is air. The beam port is
-    the plane ``z = port_z``; its aperture radius is ``port_radius``.
+    Everything outside the cylinder (inside a 300 cm sphere) is ``surroundings``: ``"air"``
+    (default) or ``"void"``. The beam port is the plane ``z = port_z``; its aperture radius is
+    ``port_radius``.
     """
 
     name: str
@@ -197,6 +219,18 @@ class BSAModel:
     port_radius: float
     source_z: float
     notes: list = field(default_factory=list)
+    surroundings: str = "air"
+
+    @staticmethod
+    def bounds(slab):
+        """``[(segment, (r_in_lo, r_in_hi), (r_out_lo, r_out_hi)), ...]`` of one slab, where
+        ``_lo``/``_hi`` are the radii at ``z_lo``/``z_hi``."""
+        out, prev = [], (0.0, 0.0)
+        for g in slab.segments:
+            cur = (g.r_out, g.r_hi)
+            out.append((g, prev, cur))
+            prev = cur
+        return out
 
     # ---- derived
     @property
@@ -220,14 +254,16 @@ class BSAModel:
         for s in self.slabs:
             if not s.z_hi > s.z_lo:
                 raise ValueError(f"slab '{s.name}' has zero or negative thickness")
-            r = [g.r_out for g in s.segments]
-            if any(b <= a for a, b in zip([0.0] + r, r)):
-                raise ValueError(f"slab '{s.name}': radii must increase, got {r}")
-            if abs(r[-1] - R) > 1e-9:
-                raise ValueError(f"slab '{s.name}' reaches r = {r[-1]}, not the envelope radius {R}")
+            for r in ([g.r_out for g in s.segments], [g.r_hi for g in s.segments]):
+                if any(b <= a for a, b in zip([0.0] + r, r)):
+                    raise ValueError(f"slab '{s.name}': radii must increase, got {r}")
+            if abs(s.segments[-1].r_out - R) > 1e-9 or s.segments[-1].tapered:
+                raise ValueError(f"slab '{s.name}' must end with a cylinder at the envelope radius {R}")
             for g in s.segments:
                 if g.material != "void" and g.material not in BSA_MATERIALS:
                     raise ValueError(f"unknown material '{g.material}' in slab '{s.name}'")
+        if self.surroundings not in ("air", "void"):
+            raise ValueError("surroundings must be 'air' or 'void'")
         if not self.z_rear < self.source_z < self.z_front:
             raise ValueError("the proton source must start inside the assembly's beam bore")
         return True
@@ -247,7 +283,7 @@ class BSAModel:
         for _, _, g, _ in self.cells():
             if g.material != "void" and g.material not in used:
                 used.append(g.material)
-        if "air" not in used:
+        if self.surroundings == "air" and "air" not in used:
             used.append("air")
         return used
 
@@ -259,11 +295,10 @@ class BSAModel:
         rr, zz = np.broadcast_arrays(r, z)
         for s in self.slabs:
             inz = (zz >= s.z_lo) & (zz < s.z_hi)
-            r_in = 0.0
-            for g in s.segments:
-                m = inz & (rr >= r_in) & (rr < g.r_out)
+            f = (zz - s.z_lo) / (s.z_hi - s.z_lo)
+            for g, (a0, a1), (b0, b1) in self.bounds(s):
+                m = inz & (rr >= a0 + (a1 - a0) * f) & (rr < b0 + (b1 - b0) * f)
                 out[m] = g.material
-                r_in = g.r_out
         return out
 
     def table(self):
@@ -276,7 +311,8 @@ class BSAModel:
             rows.append({"cell": n, "slab": s.name, "part": g.name, "material": g.material,
                          "density_g_cm3": None if m is None else round(m.density, 5),
                          "z_lo_cm": s.z_lo, "z_hi_cm": s.z_hi, "thickness_cm": round(s.z_hi - s.z_lo, 4),
-                         "r_in_cm": r_in, "r_out_cm": g.r_out, "importance": s.importance})
+                         "r_in_cm": r_in, "r_out_cm": g.r_out, "r_out_hi_cm": g.r_hi,
+                         "importance": s.importance})
         return pd.DataFrame(rows)
 
     def plot(self, ax=None, half=False, legend=True, resolution=0.1, beam=True):
@@ -293,7 +329,7 @@ class BSAModel:
         x = np.arange(0 if half else -R - 5, R + 5, resolution)
         Z, X = np.meshgrid(z, x)
         mat = self.material_at(np.abs(X), Z)
-        mat[mat == "outside"] = "air"
+        mat[mat == "outside"] = self.surroundings
         keys = [k for k in self.materials_used()] + ["void"]
         idx = np.zeros(mat.shape, int)
         for i, k in enumerate(keys):
@@ -302,11 +338,12 @@ class BSAModel:
         ax.imshow(idx, origin="lower", extent=(z[0], z[-1], x[0], x[-1]), cmap=ListedColormap(colors),
                   vmin=-0.5, vmax=len(keys) - 0.5, interpolation="nearest", aspect="equal")
         # outlines of every cell
-        for _, s, g, r_in in self.cells():
-            for sign in ((1,) if half else (1, -1)):
-                ax.plot([s.z_lo, s.z_hi, s.z_hi, s.z_lo, s.z_lo],
-                        [sign * r_in, sign * r_in, sign * g.r_out, sign * g.r_out, sign * r_in],
-                        color="0.25", lw=0.3)
+        for s in self.slabs:
+            for g, (a0, a1), (b0, b1) in self.bounds(s):
+                for sign in ((1,) if half else (1, -1)):
+                    ax.plot([s.z_lo, s.z_hi, s.z_hi, s.z_lo, s.z_lo],
+                            [sign * a0, sign * a1, sign * b1, sign * b0, sign * a0],
+                            color="0.25", lw=0.3)
         if beam:
             ax.annotate("", xy=(self.source_z + 4, 0), xytext=(zlo + 1, 0),
                         arrowprops=dict(arrowstyle="-|>", color="#C0392B", lw=1.6))
@@ -402,6 +439,10 @@ class KansaiBSA:
     extension_wall: float = 10.0
     r_outer: float = 60.0
     lif_mass_fraction: float = 0.5
+
+    RUN_NAME = "bsa_kansai"
+    REFERENCE = ("measured at C-BENS: epithermal flux 1.2e9 /cm2/s (Tanaka et al. 2011); "
+                 "fast dose/flux 6.6e-13 Gy cm2 (IAEA CRCP-BOR-002 Table 27)")
 
     _STATUS = {
         "collimator_diameter": (_PUB, "Kansai: 100, 120, 150 mm apertures (IAEA CRCP-BOR-002 Table X-1)"),
@@ -562,14 +603,230 @@ class KansaiBSA:
         return f"<KansaiBSA\n{self.summary()}>"
 
 
-BSA_MODELS = {"kansai": KansaiBSA}
+# --------------------------------------------------------------------------- Ardana & Sardjono BSA
+_AS = "design value (optimisation study, Table S1)"
+_AS_FIX = "fixed in the optimisation study (PHITS input)"
+
+
+@dataclass
+class ArdanaSardjonoBSA:
+    """Bayesian-optimised version of the Ardana & Sardjono (2017) BSA, design R-0223.
+
+    The baseline layout of Ardana & Sardjono (Tri Dasa Mega 19(3), 2017) was optimised with a
+    multi-fidelity Tree-structured Parzen Estimator search (Optuna) over nine dimensions
+    against the five IAEA free-beam criteria; R-0223 is the best compromise design.
+    30 MeV protons (5 cm radius, 1 mA) on a 0.5 cm, 6 cm radius Be target embedded in an Al
+    moderator. Downstream: a second Al moderator and a LiF fast-neutron filter, both tapered
+    (one cone from the moderator 1 radius down to the 5 cm aperture), a B4C thermal-neutron
+    filter, a Pb gamma filter and a Bi aperture, inside a PbF2 reflector and a Pb gamma shield.
+    The outside and the exit plane are vacuum. All lengths in cm; ``z = 0`` is the upstream
+    face of the Be target (as in the authors' PHITS input), so the beam port is at
+    ``z = var_1 + var_2 + var_3 + var_4 + var_5 + var_9``.
+
+    The nine design variables keep the authors' names (``var_1`` ... ``var_9``); the defaults
+    are design R-0223 (supplement Table S1). :meth:`from_vars` builds any other design.
+    ``reflector_is_margin=True`` (default) reads ``var_7`` as the radial margin of the PbF2
+    reflector over moderator 1 (reflector radius ``var_6 + var_7``), as the manuscript
+    describes; ``False`` uses ``var_7`` as the reflector radius itself.
+    """
+
+    var_1: float = 59.68      # moderator 1 thickness (Al)
+    var_2: float = 29.26      # moderator 2 thickness (Al, tapered)
+    var_3: float = 7.478      # fast-neutron filter thickness (LiF, tapered)
+    var_4: float = 0.1329     # thermal-neutron filter thickness (B4C)
+    var_5: float = 2.962      # gamma filter thickness (Pb)
+    var_6: float = 24.15      # moderator 1 radius
+    var_7: float = 34.89      # reflector (PbF2) margin over the moderator 1 radius
+    var_8: float = 7.598      # gamma shield (Pb) radial thickness
+    var_9: float = 22.8       # gamma shield axial thickness = aperture length
+    reflector_is_margin: bool = True
+    target_radius: float = 6.0
+    target_thickness: float = 0.5
+    beamline_length: float = 35.0
+    beamline_radius: float = 7.5
+    beamline_bore: float = 5.0
+    aperture_radius: float = 5.0
+    aperture_wall: float = 0.5
+    proton_energy: float = 30.0
+    proton_current_mA: float = 1.0
+    beam_radius: float = 5.0
+    design: str = "R-0223"
+
+    RUN_NAME = "bsa_ardana_sardjono"
+    REFERENCE = ("optimisation study, design R-0223 (PHITS, 1e8 histories): epithermal flux 7.03e8 /cm2/s, "
+                 "th/epi 0.0307, J/phi 0.671, fast dose/flux 4.93e-13, gamma dose/flux "
+                 "3.97e-14 Gy cm2")
+
+    # supplement Table S1: design variables (cm) of the best high-fidelity re-runs
+    DESIGNS = {
+        "R-0223": (59.68, 29.26, 7.478, 0.1329, 2.962, 24.15, 34.89, 7.598, 22.8),
+        "R-0231": (53.05, 30.91, 11.9, 0.1411, 0.7241, 22.83, 33.51, 7.998, 24.2),
+        "R-0298": (47.42, 35.87, 8.901, 0.1095, 8.639, 24.38, 41.07, 1.426, 14.24),
+        "R-0233": (58.63, 14.1, 13.25, 0.7304, 13.85, 24.48, 36.51, 2.393, 13.26),
+        "R-0278": (58.75, 30.82, 4.809, 0.07911, 0.9463, 19.56, 34.38, 7.911, 20.06),
+        "S1-0307": (59.42, 9.139, 10.98, 0.7256, 11.21, 18.77, 33.57, 9.218, 28.15),
+    }
+
+    _STATUS = {
+        "var_1": (_AS, "moderator 1 (Al) thickness"),
+        "var_2": (_AS, "moderator 2 (Al) thickness, tapered from var_6 towards the aperture"),
+        "var_3": (_AS, "fast-neutron filter (LiF) thickness, tapered to the aperture radius"),
+        "var_4": (_AS, "thermal-neutron filter (B4C) thickness"),
+        "var_5": (_AS, "gamma filter (Pb) thickness"),
+        "var_6": (_AS, "moderator 1 radius"),
+        "var_7": (_AS, "PbF2 reflector: radial margin over var_6 (see reflector_is_margin)"),
+        "var_8": (_AS, "Pb gamma shield radial thickness, also its thickness behind the reflector"),
+        "var_9": (_AS, "Pb gamma shield axial thickness (= Bi aperture length)"),
+        "reflector_is_margin": (_ASM, "manuscript: var_7 is a margin; template: set:c7[var_7]"),
+        "target_radius": (_AS_FIX, "Be target radius"),
+        "target_thickness": (_AS_FIX, "Be target thickness"),
+        "beamline_length": (_AS_FIX, "proton beam line length upstream of the target"),
+        "beamline_radius": (_AS_FIX, "outer radius of the Al beam pipe"),
+        "beamline_bore": (_AS_FIX, "vacuum bore of the beam pipe"),
+        "aperture_radius": (_AS_FIX, "aperture radius (10 cm diameter)"),
+        "aperture_wall": (_AS_FIX, "Bi aperture wall thickness"),
+        "proton_energy": (_AS_FIX, "30 MeV"),
+        "proton_current_mA": (_AS_FIX, "1 mA (totfact = 6.241e15)"),
+        "beam_radius": (_AS_FIX, "uniform proton disc, 5 cm radius"),
+        "design": (_AS, "design label"),
+    }
+
+    def __post_init__(self):
+        if self.var_6 <= max(self.aperture_radius + self.aperture_wall, self.target_radius,
+                             self.beamline_radius):
+            raise ValueError("var_6 (moderator 1 radius) must exceed the aperture, target and "
+                             "beam-pipe radii")
+        if self.reflector_radius <= self.var_6:
+            raise ValueError("the reflector radius must exceed var_6")
+        if min(self.var_1, self.var_2 + self.var_3, self.var_4, self.var_5, self.var_8,
+               self.var_9) <= 0 or min(self.var_2, self.var_3) < 0:
+            raise ValueError("thicknesses must be positive")
+        if self.var_1 <= self.target_thickness:
+            raise ValueError("var_1 must exceed the target thickness")
+        if self.var_8 >= self.beamline_length:
+            raise ValueError("var_8 must be shorter than the beam line")
+
+    @classmethod
+    def from_vars(cls, values, design="custom", **kw):
+        """Build a design from its nine variables ``(var_1, ..., var_9)`` or from a label of
+        :attr:`DESIGNS` (``"R-0223"``, ``"S1-0307"``, ...)."""
+        if isinstance(values, str):
+            design = values
+            values = cls.DESIGNS[values]
+        if len(values) != 9:
+            raise ValueError("nine design variables are needed")
+        return cls(**{f"var_{i}": float(v) for i, v in enumerate(values, 1)}, design=design, **kw)
+
+    # ---- derived
+    @property
+    def reflector_radius(self) -> float:
+        return self.var_6 + self.var_7 if self.reflector_is_margin else self.var_7
+
+    @property
+    def outer_radius(self) -> float:
+        return self.reflector_radius + self.var_8
+
+    @property
+    def target_z(self) -> float:
+        """Upstream face of the Be target [cm]."""
+        return 0.0
+
+    @property
+    def port_z(self) -> float:
+        return self.var_1 + self.var_2 + self.var_3 + self.var_4 + self.var_5 + self.var_9
+
+    def dimensions(self):
+        """Every parameter with its value, status and meaning, as a pandas DataFrame."""
+        import pandas as pd
+
+        rows = []
+        for f in fields(self):
+            st, src = self._STATUS.get(f.name, (_ASM, ""))
+            unit = {"proton_energy": "MeV", "proton_current_mA": "mA", "design": "-",
+                    "reflector_is_margin": "-"}.get(f.name, "cm")
+            rows.append({"parameter": f.name, "value": getattr(self, f.name), "unit": unit,
+                         "status": st, "source / note": src})
+        return pd.DataFrame(rows)
+
+    def model(self) -> BSAModel:
+        """The assembly as slabs and segments; the tapered parts use cone (``kz``) boundaries."""
+        R, Rr = self.outer_radius, self.reflector_radius
+        r6, ra = self.var_6, self.aperture_radius
+        z1 = self.var_1
+        z2 = z1 + self.var_2
+        z3 = z2 + self.var_3
+        z4 = z3 + self.var_4
+        z5 = z4 + self.var_5
+        z6 = z5 + self.var_9
+        zr = -self.beamline_length
+        S = []
+
+        def slab(name, a, b, segs, imp=1):
+            if b - a > 1e-9:
+                S.append(Slab(name, round(a, 6), round(b, 6), [Segment(*g) for g in segs], imp))
+
+        bore = [(self.beamline_bore, "void", "beam line vacuum"),
+                (self.beamline_radius, "al", "Al beam pipe")]
+        refl = [(Rr, "pbf2", "PbF2 reflector"), (R, "pb", "Pb gamma shield")]
+        slab("Pb shield behind the reflector", zr, zr + self.var_8,
+             bore + [(R, "pb", "Pb gamma shield")])
+        slab("beam line", zr + self.var_8, 0.0, bore + refl)
+        slab("Be target", 0.0, self.target_thickness,
+             [(self.target_radius, "be", "Be target"), (r6, "al", "Al moderator 1")] + refl)
+        slab("moderator 1", self.target_thickness, z1, [(r6, "al", "Al moderator 1")] + refl, 2)
+        rz2 = r6 - (r6 - ra) * self.var_2 / (self.var_2 + self.var_3)    # cone radius at z2
+        slab("moderator 2", z1, z2, [(r6, "al", "Al moderator 2 (tapered)", rz2)] + refl, 4)
+        slab("fast-neutron filter", z2, z3,
+             [(rz2, "lif", "LiF fast-neutron filter (tapered)", ra)] + refl, 8)
+        slab("thermal-neutron filter", z3, z4,
+             [(ra, "b4c", "B4C thermal-neutron filter")] + refl, 16)
+        slab("gamma filter", z4, z5, [(ra, "pb", "Pb gamma filter")] + refl, 16)
+        slab("aperture", z5, z6,
+             [(ra, "void", "aperture (vacuum)"), (ra + self.aperture_wall, "bi", "Bi aperture"),
+              (R, "pb", "Pb gamma shield (axial)")], 16)
+        notes = [f"design {self.design}; var_7 read as "
+                 + ("a margin over var_6" if self.reflector_is_margin else "the reflector radius"),
+                 "outside and exit plane are vacuum, as in the authors' input"]
+        m = BSAModel(f"Optimised Ardana & Sardjono BSA ({self.design}), phitskit model", S,
+                     round(z6, 6), ra, round(zr + 0.5, 6), notes, surroundings="void")
+        m.validate()
+        return m
+
+    def plot(self, ax=None, **kw):
+        """Section through the beam axis coloured by material (see :meth:`BSAModel.plot`)."""
+        return self.model().plot(ax=ax, **kw)
+
+    def summary(self) -> str:
+        return (f"Optimised Ardana & Sardjono BSA, design {self.design}: {self.proton_energy:g} MeV protons, "
+                f"{self.proton_current_mA:g} mA, Be {self.target_thickness:g} cm "
+                f"(r = {self.target_radius:g} cm)\n"
+                f"Al {self.var_1:g} (r = {self.var_6:g}) | Al cone {self.var_2:g} | "
+                f"LiF cone {self.var_3:g} | B4C {self.var_4:g} | Pb {self.var_5:g} | "
+                f"Bi aperture {self.var_9:g} cm (d = {2 * self.aperture_radius:g} cm)\n"
+                f"PbF2 reflector to r = {self.reflector_radius:g}, Pb shield to "
+                f"r = {self.outer_radius:g}; target to port {self.port_z:.2f} cm")
+
+    def __repr__(self):
+        return f"<ArdanaSardjonoBSA\n{self.summary()}>"
+
+
+BSA_MODELS = {"kansai": KansaiBSA, "ardana_sardjono": ArdanaSardjonoBSA}
 
 
 def load_bsa(name: str = "kansai", **kw):
-    """A BSA model by name (``"kansai"``); keyword arguments set its parameters."""
-    key = name.lower().replace(" ", "").replace("-", "").replace("_", "")
+    """A BSA model by name; keyword arguments set its parameters.
+
+    ``"kansai"`` (:class:`KansaiBSA`) or ``"ardana-sardjono"`` (:class:`ArdanaSardjonoBSA`,
+    the optimised design R-0223; also ``"ardana"``). A design label of :attr:`ArdanaSardjonoBSA.DESIGNS`,
+    such as ``"R-0223"`` or ``"S1-0307"``, loads that design.
+    """
+    key = name.lower().replace(" ", "").replace("-", "").replace("_", "").replace("&", "")
+    for label in ArdanaSardjonoBSA.DESIGNS:
+        if key == label.lower().replace("-", ""):
+            return ArdanaSardjonoBSA.from_vars(label, **kw)
     aliases = {"kansai": "kansai", "kbmc": "kansai", "ompu": "kansai", "neucure": "kansai",
-               "cbens": "kansai", "osaka": "kansai"}
+               "cbens": "kansai", "osaka": "kansai", "ardanasardjono": "ardana_sardjono",
+               "ardana": "ardana_sardjono", "ardanaandsardjono": "ardana_sardjono"}
     if key not in aliases:
         raise ValueError(f"unknown BSA '{name}'; available: {sorted(BSA_MODELS)}")
     return BSA_MODELS[aliases[key]](**kw)
@@ -670,8 +927,23 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
         mats = mats + ["tissue"]
     matno = {k: i for i, k in enumerate(mats, 1)}
 
-    # ---- surfaces: one cz per radius, one pz per plane
-    radii = sorted({g.r_out for s in model.slabs for g in s.segments})
+    # ---- surfaces: one cz per radius, one pz per plane, one kz per tapered boundary
+    radii = sorted({g.r_out for s in model.slabs for g in s.segments if not g.tapered})
+    cones = []                                        # (z_lo, z_hi, r_lo, r_hi)
+    for s in model.slabs:
+        for g in s.segments:
+            if g.tapered:
+                key = (s.z_lo, s.z_hi, g.r_out, g.r_hi)
+                if key not in cones:
+                    cones.append(key)
+    def _cone(c):
+        z0, z1, r0, r1 = c
+        t = abs(r1 - r0) / (z1 - z0)
+        apex = z0 + r0 * (z1 - z0) / (r0 - r1)
+        return round(apex, 5), round(t * t, 8), (-1 if r1 < r0 else 1)
+
+    kz = list(dict.fromkeys(_cone(c) for c in cones))   # one surface per distinct cone
+    snum_k = {c: 200 + kz.index(_cone(c)) for c in cones}   # 200, 201, ...
     planes = sorted({s.z_lo for s in model.slabs} | {s.z_hi for s in model.slabs})
     snum_r = {r: 10 + i for i, r in enumerate(radii)}           # 10, 11, ...
     snum_z = {p: 50 + i for i, p in enumerate(planes)}           # 50, 51, ...
@@ -711,7 +983,7 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
           ""]
     L.append("[ Material ]")
     for k in mats:
-        p = params.lif_mass_fraction if params is not None else 0.5
+        p = getattr(params, "lif_mass_fraction", 0.5)
         m = BSA_MATERIALS[k]
         if k == "lifpe" and abs(p - 0.5) > 1e-12:
             comp, dens = _lif_pe(p)
@@ -725,16 +997,27 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
         L.append(f"  {snum_r[r]:<4d} cz   {r:.5f}")
     for p in planes:
         L.append(f"  {snum_z[p]:<4d} pz   {p:.5f}")
+    for i, (apex, t2, sheet) in enumerate(kz):           # sheet: the nappe holding the frustum
+        L.append(f"  {200 + i:<4d} kz   {apex:.5f}  {t2:.8f}  {sheet}"
+                 f"   $ cone, apex at z = {apex:g}, tan^2 = {t2:g}")
     L.append(f"  {S_WORLD:<4d} so   300.0")
     L.append("")
+
+    def bsurf(s, lo, hi):
+        """Surface number of a radial boundary of slab ``s``: cz or kz."""
+        if abs(lo - hi) < 1e-12:
+            return snum_r[lo]
+        return snum_k[(s.z_lo, s.z_hi, lo, hi)]
 
     L.append("[ Cell ]")
     rows = []
     aperture_cell = None
+    inner = {id(g): rin for sl in model.slabs for g, rin, _ in model.bounds(sl)}
     for n, s, g, r_in in model.cells():
-        expr = f"-{snum_r[g.r_out]}"
-        if r_in > 0:
-            expr += f" {snum_r[r_in]}"
+        expr = f"-{bsurf(s, g.r_out, g.r_hi)}"
+        a0, a1 = inner[id(g)]
+        if a0 > 0:
+            expr += f" {bsurf(s, a0, a1)}"
         expr += f" {snum_z[s.z_lo]} -{snum_z[s.z_hi]}"
         if g.material == "void":
             head = f"  {n:<5d}  0              "
@@ -742,18 +1025,21 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
             m = BSA_MATERIALS[g.material]
             dens = m.density
             if g.material == "lifpe" and params is not None:
-                dens = _lif_pe(params.lif_mass_fraction)[1]
+                dens = _lif_pe(getattr(params, "lif_mass_fraction", 0.5))[1]
             head = f"  {n:<5d}  {matno[g.material]:<3d} {-dens:<11.6g}"
         rows.append(f"{head} {expr:<24s} $ {s.name}: {g.name}")
         if s is model.slabs[-1] and r_in == 0.0:
             aperture_cell = n
     L += rows
-    air = matno["air"]
-    rho_air = BSA_MATERIALS["air"].density
-    L.append(f"  997    {air:<3d} {-rho_air:<11.6g} -{S_WORLD} {S_FRONT}"
-             "                  $ air downstream of the port")
-    L.append(f"  998    {air:<3d} {-rho_air:<11.6g} -{S_WORLD} -{S_FRONT} ({S_ENV} : -{S_REAR})"
-             "      $ air around and behind the assembly")
+    if model.surroundings == "air":
+        sur = f"{matno['air']:<3d} {-BSA_MATERIALS['air'].density:<11.6g}"
+    else:
+        sur = f"{0:<3d} {'':<11s}"
+    what = model.surroundings
+    L.append(f"  997    {sur} -{S_WORLD} {S_FRONT}"
+             f"                  $ {what} downstream of the port")
+    L.append(f"  998    {sur} -{S_WORLD} -{S_FRONT} ({S_ENV} : -{S_REAR})"
+             f"      $ {what} around and behind the assembly")
     L.append(f"  999    -1                  {S_WORLD}"
              "                       $ outer void")
     L.append("")
@@ -1065,11 +1351,12 @@ class BSAResult:
         if self.quantities:
             bq = self.beam_quality()
             f = lambda k: f"{bq[k][0]:.3e} ({100 * bq[k][1]:.1f} %)"
-            lines += [f"epithermal flux {f('phi_epi')} /cm2/s at {self.current_mA:g} mA "
-                      "(measured at C-BENS: 1.2e9, Tanaka et al. 2011)",
+            lines += [f"epithermal flux {f('phi_epi')} /cm2/s at {self.current_mA:g} mA",
                       f"thermal/epithermal {f('th_epi')}   J/phi {f('J_phi')}",
-                      f"fast dose/flux {f('Df_phi')} Gy cm2 (IAEA Table 27, NeuCure: 6.6e-13)   "
-                      f"gamma dose/flux {f('Dg_phi')} Gy cm2"]
+                      f"fast dose/flux {f('Df_phi')} Gy cm2   gamma dose/flux {f('Dg_phi')} Gy cm2"]
+            ref = getattr(self.bsa, "REFERENCE", None)
+            if ref:
+                lines.append(f"reference: {ref}")
             c = self.criteria()
             failed = list(c.loc[~c["pass"], "key"])
             lines.append("IAEA 2023 limits: " + ("all met" if not failed else "not met: " + ", ".join(failed)))
@@ -1172,7 +1459,7 @@ def simulate_bsa(bsa=None, histories: int = 10_000_000, batches: int = 10, folde
                                        maxbch=wwg_batches, variance_reduction="wwg-generate",
                                        predefined_materials=predefined_materials).read_text()
     run_id = hashlib.sha1((text + (gen_text or "")).encode()).hexdigest()[:6]
-    run_dir = Path(folder) if folder is not None else DEFAULT_RUN_DIR / f"{name or 'bsa_kansai'}_{run_id}"
+    run_dir = Path(folder) if folder is not None else DEFAULT_RUN_DIR / f"{name or getattr(bsa, 'RUN_NAME', 'bsa')}_{run_id}"
     inp = run_dir / f"{stem}.inp"
     done = run_dir / "phitskit_run.json"
     cur = getattr(bsa, "proton_current_mA", 1.0)

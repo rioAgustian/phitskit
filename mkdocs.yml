@@ -84,6 +84,7 @@ nav:
           - "Tutorial 2: a spread-out Bragg peak": guide/proton/sobp.md
           - Troubleshooting: guide/proton/troubleshooting.md
       - "BNCT: Kansai beam shaping assembly": guide/bnct.md
+      - "BNCT: optimised Ardana & Sardjono BSA": guide/bnct_ardana_sardjono.md
       - Plotting: guide/plotting.md
       - Coupling with PHITS: guide/phits.md
       - Conventions: guide/conventions.md
