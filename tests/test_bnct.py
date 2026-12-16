@@ -137,3 +137,58 @@ def test_criteria_with_weight_window_run(tmp_path, monkeypatch):
     assert "IAEA" in r.summary() or "criteria" in r.summary().lower()
     imp = pk.simulate_bsa(histories=1000, variance_reduction="importance", verbose=False)
     assert imp.folder != r.folder and not (imp.folder / "wwg_generation").exists()
+
+
+# ---- Ardana & Sardjono optimised BSA (design R-0223)
+def test_ardana_sardjono_design_and_loading():
+    b = pk.load_bsa("ardana-sardjono")
+    assert isinstance(b, pk.ArdanaSardjonoBSA) and b.design == "R-0223"
+    assert b.reflector_radius == pytest.approx(24.15 + 34.89)
+    assert b.port_z == pytest.approx(59.68 + 29.26 + 7.478 + 0.1329 + 2.962 + 22.8)
+    s1 = pk.load_bsa("S1-0307")
+    assert s1.design == "S1-0307" and s1.var_9 == 28.15
+    lit = pk.ArdanaSardjonoBSA(reflector_is_margin=False)
+    assert lit.reflector_radius == 34.89 and lit.outer_radius == pytest.approx(34.89 + 7.598)
+    m = b.model()
+    assert m.surroundings == "void" and "air" not in m.materials_used()
+    mats = {g.material for s in m.slabs for g in s.segments}
+    assert {"be", "al", "lif", "b4c", "pb", "pbf2", "bi"} <= mats
+    seg = m.slabs[4].segments[0]                                     # Al moderator 2
+    assert seg.tapered and seg.r_out == 24.15
+    # the cone reaches the 5 cm aperture at the end of the LiF filter
+    assert m.slabs[5].segments[0].r_hi == pytest.approx(5.0)
+    with pytest.raises(ValueError):
+        pk.ArdanaSardjonoBSA(var_6=4.0)
+
+
+@pytest.mark.parametrize("bsa", [pk.ArdanaSardjonoBSA(), pk.ArdanaSardjonoBSA(reflector_is_margin=False),
+                                 pk.ArdanaSardjonoBSA.from_vars("S1-0307")])
+def test_ardana_sardjono_geometry_has_no_gaps_or_overlaps(bsa):
+    chk = bsa.model().csg_check(step=0.5)
+    assert chk["gaps"] == 0 and chk["overlaps"] == 0
+
+
+def test_ardana_sardjono_input(tmp_path):
+    text = pk.write_bsa_input(tmp_path / "a.inp", pk.ArdanaSardjonoBSA()).read_text()
+    surf, cell = _section(text, "Surface"), _section(text, "Cell")
+    kz = [l for l in surf.splitlines() if " kz " in l]
+    assert len(kz) == 1                                              # one cone for both parts
+    apex, t2, sheet = (float(v) for v in kz[0].split()[2:5])
+    # the authors' formula: c15 = (c6 (c1+c2+c3) - c16 c1) / (c6 - c16)
+    assert apex == pytest.approx((24.15 * 96.418 - 5 * 59.68) / 19.15, rel=1e-6)
+    assert t2 == pytest.approx((19.15 / 36.738) ** 2, rel=1e-6) and sheet == -1
+    assert "#" not in cell and "#" not in surf
+    assert re.search(r"^\s*997\s+0\s", cell, re.M)                   # vacuum outside
+    assert "lead fluoride" in _section(text, "Material")
+    z0 = float(re.search(r"z0 =\s*(\S+)", text).group(1))
+    planes = [float(l.split()[2]) for l in surf.strip().splitlines() if " pz " in l]
+    assert min(abs(z0 - p) for p in planes) > 0.01
+
+
+def test_ardana_sardjono_with_fake_phits(tmp_path, monkeypatch):
+    monkeypatch.setenv("PHITSPATH", str(FAKE))
+    monkeypatch.chdir(tmp_path)
+    r = pk.simulate_bsa(pk.load_bsa("ardana"), histories=1000, verbose=False)
+    assert "bsa_ardana_sardjono" in str(r.folder)
+    assert "R-0223" in r.summary()
+    assert len(r.criteria()) == 5

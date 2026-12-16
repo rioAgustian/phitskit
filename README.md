@@ -144,6 +144,14 @@ res.criteria()                               # IAEA beam-quality criteria, error
 
 ![Kansai BSA](docs/images/kansai_bsa_section.png)
 
+The Bayesian-optimised version of the Ardana & Sardjono (2017) BSA (design R-0223: Al
+moderators, tapered LiF filter, B4C, Pb, Bi aperture, PbF2 reflector) loads the same way:
+
+```python
+bsa = pk.load_bsa("ardana-sardjono")         # or "S1-0307", pk.ArdanaSardjonoBSA.from_vars([...])
+res = pk.simulate_bsa(bsa); res.criteria()
+```
+
 ### Coupling with PHITS
 
 ```python
