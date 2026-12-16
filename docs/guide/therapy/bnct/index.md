@@ -29,3 +29,9 @@ res.criteria()
 
 Both assemblies can also be explored in 3D: rotate, zoom and hide materials in the
 [interactive 3D BSA viewer](interactive.md) (`bsa.plot_3d()`).
+
+## Organ doses in a patient phantom
+
+A BSA beam (a dump of its exit, or its port spectrum) can irradiate the ICRP 145 MRCP phantoms:
+[organ dosimetry](dosimetry.md) gives the boron, nitrogen, hydrogen and photon dose of every
+organ with RBE/CBE weighting (`pk.simulate_bnct_mrcp`, `pk.BNCTProtocol`).

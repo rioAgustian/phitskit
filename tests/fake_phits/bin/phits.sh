@@ -69,6 +69,45 @@ if "(phitskit BSA)" in text.split("[ Parameters ]")[0]:
     (here / "phits.out").write_text("           [ Summary for the end of job ]\n   end of execution\n")
     sys.exit(0)
 
+if "(phitskit BNCT dose)" in text.split("[ Parameters ]")[0]:
+    # BNCT organ doses in an MRCP phantom: [T-Deposit] mesh = reg (one row per organ cell)
+    # and mesh = xyz maps (hc: + _err file). Values: a fixed scale per component and organ.
+    organs = [int(m.group(1)) for m in re.finditer(r"^\s*(\d+)\s+\d+\s+-[\d.]+\s.*\bu=(\d+)\s+vol=",
+                                                   text, re.M | re.I)]
+    scale = {"boron": 3.0e-17, "nitrogen": 2.0e-17, "hydrogen": 5.0e-17, "other": 4.0e-18,
+             "photon": 6.0e-17}
+    for t in re.split(r"\n(?=\[ )", text):
+        if not t.startswith("[ T-Deposit ]"):
+            continue
+        out = re.search(r"file\s*=\s*(\S+)", t).group(1)
+        comp = re.match(r"run_(\w+?)_(reg|map)\.out", out).group(1)
+        if "mesh = reg" in t:
+            rows = "\n".join(f"  {i + 1:4d}  {o:6d}  {26.67:11.4E}  {scale[comp] * (1 + 0.5 * i):11.4E}"
+                             f"  {0.01 + 0.01 * i:6.4f}" for i, o in enumerate(organs))
+            (here / out).write_text(f"{t.strip()}\n\n#newpage:\n#   no. =  1   part. = {comp}\n\n"
+                                    "h: n                 x       y(all     ),hh0l n\n"
+                                    f"#  num    reg     volume     all        r.err\n{rows}\n\n")
+            continue
+        g = {a: (float(re.search(rf"{a}min\s*=\s*(\S+)", t).group(1)),
+                 float(re.search(rf"{a}max\s*=\s*(\S+)", t).group(1)),
+                 int(re.search(rf"\bn{a}\s*=\s*(\d+)", t).group(1))) for a in "xyz"}
+        axis = re.search(r"axis\s*=\s*(\w+)", t).group(1)
+        hx, vy = axis[0], axis[1]                                  # PHITS: x = 1st, y = 2nd
+        cx = np.linspace(*g[hx][:2], g[hx][2] + 1)
+        cy = np.linspace(*g[vy][:2], g[vy][2] + 1)
+        cx, cy = 0.5 * (cx[1:] + cx[:-1]), 0.5 * (cy[1:] + cy[:-1])
+        val = scale[comp] * np.exp(-((cx[None, :] / 15) ** 2 + (cy[::-1, None] / 30) ** 2))
+        for name, arr in ((out, val), (out.replace(".out", "_err.out"), np.full_like(val, 0.05))):
+            data = " ".join(f"{v:10.3E}" for v in arr.ravel())
+            data = "\n".join(data[i:i + 110] for i in range(0, len(data), 110))
+            (here / name).write_text(
+                f"{t.strip()}\n\n#newpage:\n#   no. =  1   part. = all\n\nx: {hx} [cm]\ny: {vy} [cm]\n"
+                f"hc:  y = {cy[-1]:12.6f} to {cy[0]:12.6f} by {cy[0] - cy[1] if len(cy) > 1 else 1:12.6f} ; "
+                f"x = {cx[0]:12.6f} to {cx[-1]:12.6f} by {cx[1] - cx[0] if len(cx) > 1 else 1:12.6f} ;\n"
+                f"{data}\n\n")
+    (here / "phits.out").write_text("           [ Summary for the end of job ]\n   end of execution\n")
+    sys.exit(0)
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
 from phitskit.bragg import bortfeld_bragg  # noqa: E402
 

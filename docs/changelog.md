@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.9.0 — unreleased
+
+**BNCT: organ dosimetry in the MRCP phantoms**
+
+- `pk.simulate_bnct_mrcp(beam, sex, position, direction)`: irradiates MRCP-AM/AF with a BNCT
+  beam and reads the mean absorbed dose of every organ in five components (boron per ppm of
+  10B, nitrogen, hydrogen, other nuclei, photon), using `[T-Deposit]` with `mother` and the
+  kerma approximation. The beam is a dump of the BSA exit (any object with
+  `source(path, position=, direction=)`, e.g. `pk.BeamDump`, or a saved `.npz`), a
+  `BSAResult` or a BSA model (port spectra as a parallel disc beam).
+- `pk.BNCTProtocol`: blood 10B concentration, tissue-to-blood ratios, CBE and RBE factors,
+  tumour ratio and CBE (BPA defaults), keyed by organ ID, name, part of a name or tissue group.
+- `BNCTDoseResult`: `table(protocol, minutes)`, `components`, `tumour`, `weighted_rate`,
+  `treatment_time`, `plot_organs`, `plot_map` (dose map through the beam axis), `plot_slice`,
+  `to_dataframe`.
+- `pk.aim_beam(phantom, target, direction, gap)`: beam port position aimed at an organ.
+- `pk.write_bnct_mrcp_input`, `pk.bnct_source`, `pk.spectrum_source`, `pk.read_bnct_doses`.
+- Docs: Radiation therapy > BNCT > Organ dosimetry in MRCP phantoms. Not yet run with real
+  PHITS.
+
 ## 0.8.0 — 2026-12-16
 
 **Faster installation**
