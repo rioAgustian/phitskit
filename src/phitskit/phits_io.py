@@ -20,6 +20,25 @@ __all__ = ["write_mrcp_input", "write_voxel_input", "write_ornl_input", "run_phi
            "values_from_tally"]
 
 
+def _params(L, parameters, mode):
+    """Append the extra parameters and the dose-mode ``negs`` (unless overridden)."""
+    parameters = dict(parameters or {})
+    if mode == "dose" and "negs" not in parameters:
+        L.append(" negs     =          1")
+    for k, v in parameters.items():
+        L.append(f" {k:<8s} = {v:>10}")
+
+
+def _source(L, source, default):
+    if isinstance(source, str):
+        L.append(source.rstrip())
+    else:
+        src = dict(default)
+        src.update(source or {})
+        for k, v in src.items():
+            L.append(f" {k:>8s} = {v}")
+
+
 def _box(mesh_bounds, margin):
     lo, hi = mesh_bounds
     return lo - margin, hi + margin
@@ -27,7 +46,8 @@ def _box(mesh_bounds, margin):
 
 def write_mrcp_input(path, sex="AM", phantom=None, phits_path=None, phantom_dir=None,
                      mode="gshow", source=None, maxcas=10000, maxbch=10, itetra=0,
-                     gshow_axis="xz", nmesh=(150, 1, 400), title=None) -> Path:
+                     gshow_axis="xz", nmesh=(150, 1, 400), title=None, material=None,
+                     parameters=None, tallies=None) -> Path:
     """Write a PHITS input that loads the MRCP phantom from your PHITS install.
 
     Parameters
@@ -38,6 +58,13 @@ def write_mrcp_input(path, sex="AM", phantom=None, phits_path=None, phantom_dir=
     source : dict of [source] keywords overriding the default (an isotropic 1 MeV
              photon point source at y = -100 cm, as in the PHITS MRCP samples).
     itetra : 0 read .ele/.node, 2 also write Tetra.bin, 1 read Tetra.bin (fast reload)
+    material : str, optional
+        Body of the ``[Material]`` section replacing the phantom's materials (e.g. an
+        ``infl:`` of a boron-loaded copy), used by the BNCT dosimetry.
+    parameters : dict, optional
+        Extra ``[Parameters]``; a ``negs`` here replaces the default of dose mode.
+    tallies : list of str, optional
+        Lines replacing the default ``[T-Deposit]`` of ``mode="dose"``.
     """
     f = mrcp_files(sex, phantom_dir=phantom_dir, phits_path=phits_path)
     pdir = f["cell"].parent.as_posix()
@@ -71,21 +98,16 @@ def write_mrcp_input(path, sex="AM", phantom=None, phits_path=None, phantom_dir=
     L.append(f" maxbnk   = {1000000:>10d}")
     L.append(f" itetra   = {itetra:>10d}")
     L.append(" file(6)  =  phits.out")
-    if mode == "dose":
-        L.append(" negs     =          1")
+    _params(L, parameters, mode)
     L.append("")
     L.append("[ Source ]")
     # Default = the source of the PHITS MRCP samples: isotropic 1 MeV photon point
     # source 100 cm in front of the phantom (outside every geometry boundary).
-    src = {"s-type": 1, "proj": "photon", "e0": 1.0, "r0": 0.0, "x0": 0.0,
-           "y0": -100.0, "z0": 0.0, "z1": 0.0, "dir": "all"}
-    if source:
-        src.update(source)
-    for k, v in src.items():
-        L.append(f" {k:>8s} = {v}")
+    _source(L, source, {"s-type": 1, "proj": "photon", "e0": 1.0, "r0": 0.0, "x0": 0.0,
+                        "y0": -100.0, "z0": 0.0, "z1": 0.0, "dir": "all"})
     L.append("")
     L.append("[ Material ]")
-    L.append(f"infl:{{{stem}.material}}")
+    L.append(material.rstrip() if material else f"infl:{{{stem}.material}}")
     L.append("")
     L.append("[ Surface ]")
     L.append(f"  10  rpp {lo[0]:.5f} {hi[0]:.5f} {lo[1]:.5f} {hi[1]:.5f} {lo[2]:.5f} {hi[2]:.5f}")
@@ -113,6 +135,8 @@ def write_mrcp_input(path, sex="AM", phantom=None, phits_path=None, phantom_dir=
         L.append("    e-the = 80.0\n    e-phi = 225.0\n    w-wdt = 100.0\n    w-hgt = 190.0")
         L.append("    w-dst = 170.0\n    w-mnw = 200\n    w-mnh = 380\n  heaven = z")
         L.append("   output = 3\n     line = 0\n   shadow = 1\n   epsout = 1")
+    elif tallies is not None:
+        L.extend(tallies)
     else:
         L.append("[ T-Deposit ]")
         L.append(f"     file = MRCP-{sex.upper()}_dose_reg.out")
@@ -127,7 +151,8 @@ def write_mrcp_input(path, sex="AM", phantom=None, phits_path=None, phantom_dir=
 
 def write_voxel_input(path, sex="AM", phits_path=None, voxel_dir=None, mode="gshow",
                       source=None, maxcas=10000, maxbch=10, ivoxel=2, gshow_axis="xz",
-                      nmesh=(200, 1, 400), title=None) -> Path:
+                      nmesh=(200, 1, 400), title=None, material=None, parameters=None,
+                      tallies=None) -> Path:
     """Write a PHITS input for the ICRP 110 voxel phantom shipped with PHITS.
 
     The organ cells, materials, colours and ``[Volume]`` are taken from
@@ -142,7 +167,9 @@ def write_voxel_input(path, sex="AM", phits_path=None, voxel_dir=None, mode="gsh
              1 = read the binary (fast). The ``infl:`` of the lattice is kept either way,
              as recommended in the PHITS manual (PHITS skips it when ivoxel=1).
     source : dict of [source] keywords overriding the default (isotropic 1 MeV photon
-             point source at y = -100 cm, as in :func:`write_mrcp_input`).
+             point source at y = -100 cm, as in :func:`write_mrcp_input`), or the text of
+             the whole section (``str``).
+    material, parameters, tallies : see :func:`write_mrcp_input`.
     """
     from .voxel import read_voxel_input, voxel_files
 
@@ -166,19 +193,15 @@ def write_voxel_input(path, sex="AM", phits_path=None, voxel_dir=None, mode="gsh
     L.append(f" ivoxel   = {ivoxel:>10d}")
     L.append(" file(6)  =  phits.out")
     L.append(f" file(18) =  ICRP110-{sexname}-lattice.bin")
-    if mode == "dose":
-        L.append(" negs     =          1")
+    _params(L, parameters, mode)
     L.append("")
     L.append("[ Source ]")
-    src = {"s-type": 1, "proj": "photon", "e0": 1.0, "r0": 0.0, "x0": 0.0,
-           "y0": -100.0, "z0": 0.0, "z1": 0.0, "dir": "all"}
-    if source:
-        src.update(source)
-    for k, v in src.items():
-        L.append(f" {k:>8s} = {v}")
+    _source(L, source, {"s-type": 1, "proj": "photon", "e0": 1.0, "r0": 0.0, "x0": 0.0,
+                        "y0": -100.0, "z0": 0.0, "z1": 0.0, "dir": "all"})
     L.append("")
     L.append("[ Material ]")
-    L.append(f"infl:{{{tmpl}}}[{rng['material'][0]}-{rng['material'][1]}]")
+    L.append(material.rstrip() if material else
+             f"infl:{{{tmpl}}}[{rng['material'][0]}-{rng['material'][1]}]")
     L.append("")
     if rng.get("mat name color"):
         L.append("[ Mat Name Color ]")
@@ -229,6 +252,8 @@ def write_voxel_input(path, sex="AM", phits_path=None, voxel_dir=None, mode="gsh
         L.append("    e-the = 80.0\n    e-phi = 225.0\n    w-wdt = 100.0\n    w-hgt = 190.0")
         L.append("    w-dst = 170.0\n    w-mnw = 200\n    w-mnh = 380\n  heaven = z")
         L.append("   output = 3\n     line = 0\n   shadow = 1\n   epsout = 1")
+    elif tallies is not None:
+        L.extend(tallies)
     else:
         L.append("[ T-Deposit ]")
         L.append(f"     file = ICRP110-{sexname}_dose_reg.out")
@@ -244,7 +269,7 @@ def write_voxel_input(path, sex="AM", phits_path=None, voxel_dir=None, mode="gsh
 
 def write_ornl_input(path, name="AMALE", ornl_dir=None, file=None, mode="gshow", source=None,
                      maxcas=100000, maxbch=10, gshow_axis="xz", nmesh=(200, 1, 400),
-                     title=None) -> Path:
+                     title=None, material=None, parameters=None, tallies=None) -> Path:
     """Write a PHITS input for an ORNL stylised phantom.
 
     ``[Material]``, ``[Transform]``, ``[Surface]``, ``[Cell]`` and ``[Volume]`` are taken from
@@ -258,10 +283,13 @@ def write_ornl_input(path, name="AMALE", ornl_dir=None, file=None, mode="gshow",
     mode : {"gshow", "3dshow", "dose"}
         Geometry plot (icntl=7), 3D view (icntl=11), or organ doses in Gy/source
         (``[t-deposit] mesh=reg`` over every organ cell, ``unit = 0``).
-    source : dict or None
-        ``None`` reuses the ``[Source]`` section of the phantom input (with its source
+    source : dict, str or None
+        A ``str`` is the text of the whole section. ``None`` reuses the ``[Source]`` section of the phantom input (with its source
         cell). A dict replaces it, e.g. ``{"s-type": 1, "proj": "photon", "e0": 1.0,
         "r0": 0, "x0": 0, "y0": -100, "z0": 40, "z1": 40, "dir": "all"}``.
+
+    material, parameters, tallies
+        See :func:`write_mrcp_input`.
 
     Notes
     -----
@@ -290,20 +318,21 @@ def write_ornl_input(path, name="AMALE", ornl_dir=None, file=None, mode="gshow",
     L.append(f" maxcas   = {maxcas:>10d}")
     L.append(f" maxbch   = {maxbch:>10d}")
     L.append(" file(6)  =  phits.out")
+    for k, v in (parameters or {}).items():
+        L.append(f" {k:<8s} = {v:>10}")
     L.append("")
     L.append("[ Source ]")
     if source is None and "source" in sec:
         L.append(rng("source"))
     else:
-        src = {"s-type": 1, "proj": "photon", "e0": 1.0, "r0": 0.0, "x0": 0.0,
-               "y0": -100.0, "z0": 40.0, "z1": 40.0, "dir": "all"}
-        src.update(source or {})
-        for k, v in src.items():
-            L.append(f" {k:>8s} = {v}")
+        _source(L, source, {"s-type": 1, "proj": "photon", "e0": 1.0, "r0": 0.0, "x0": 0.0,
+                            "y0": -100.0, "z0": 40.0, "z1": 40.0, "dir": "all"})
     L.append("")
     for nm, head in (("material", "Material"), ("transform", "Transform"),
                      ("surface", "Surface"), ("cell", "Cell"), ("volume", "Volume")):
-        if nm in sec:
+        if nm == "material" and material:
+            L += ["[ Material ]", material.rstrip(), ""]
+        elif nm in sec:
             L.append(f"[ {head} ]")
             L.append(rng(nm))
             L.append("")
@@ -324,6 +353,8 @@ def write_ornl_input(path, name="AMALE", ornl_dir=None, file=None, mode="gshow",
         L.append("    e-the = 80.0\n    e-phi = 225.0\n    w-wdt = 80.0\n    w-hgt = 190.0")
         L.append("    w-dst = 170.0\n    w-mnw = 200\n    w-mnh = 380\n  heaven = z")
         L.append("   output = 3\n     line = 0\n   shadow = 1\n   epsout = 1")
+    elif tallies is not None:
+        L.extend(tallies)
     else:
         ids = sorted(c.number for c in organ_cells_of(info))
         regs = " ".join(str(i) for i in ids)

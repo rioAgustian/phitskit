@@ -32,6 +32,7 @@ Both assemblies can also be explored in 3D: rotate, zoom and hide materials in t
 
 ## Organ doses in a patient phantom
 
-A BSA beam (a dump of its exit, or its port spectrum) can irradiate the ICRP 145 MRCP phantoms:
-[organ dosimetry](dosimetry.md) gives the boron, nitrogen, hydrogen and photon dose of every
-organ with RBE/CBE weighting (`pk.simulate_bnct_mrcp`, `pk.BNCTProtocol`).
+The beam of either BSA (a dump of its exit, or its port spectrum) can irradiate any phantom
+(MRCP, ICRP 110 voxel, ORNL): [dosimetry in phantoms](dosimetry.md) gives the boron, nitrogen,
+hydrogen and photon dose of every organ and of a spherical tumour's GTV, CTV and PTV, with
+RBE/CBE weighting and DVHs (`pk.simulate_bnct`, `pk.TumourSphere`, `pk.BNCTProtocol`).

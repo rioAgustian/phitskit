@@ -70,18 +70,32 @@ if "(phitskit BSA)" in text.split("[ Parameters ]")[0]:
     sys.exit(0)
 
 if "(phitskit BNCT dose)" in text.split("[ Parameters ]")[0]:
-    # BNCT organ doses in an MRCP phantom: [T-Deposit] mesh = reg (one row per organ cell)
-    # and mesh = xyz maps (hc: + _err file). Values: a fixed scale per component and organ.
-    organs = [int(m.group(1)) for m in re.finditer(r"^\s*(\d+)\s+\d+\s+-[\d.]+\s.*\bu=(\d+)\s+vol=",
-                                                   text, re.M | re.I)]
+    # BNCT doses in a phantom: [T-Deposit] mesh = reg (one row per organ cell), mesh = xyz maps
+    # (one hc: page, + _err file) and the tumour mesh (axis = xy, one page per z bin).
+    # Values: a fixed scale per component, varying with organ or position.
     scale = {"boron": 3.0e-17, "nitrogen": 2.0e-17, "hydrogen": 5.0e-17, "other": 4.0e-18,
              "photon": 6.0e-17}
+
+    def hc_page(t, k, hx, vy, cx, cy, arr, extra=""):
+        data = " ".join(f"{v:10.3E}" for v in arr.ravel())
+        data = "\n".join(data[i:i + 110] for i in range(0, len(data), 110))
+        return (f"#newpage:\n#   no. = {k:2d}   part. = all\n{extra}\nx: {hx} [cm]\ny: {vy} [cm]\n"
+                f"hc:  y = {cy[-1]:12.6f} to {cy[0]:12.6f} by {cy[0] - cy[1] if len(cy) > 1 else 1:12.6f} ; "
+                f"x = {cx[0]:12.6f} to {cx[-1]:12.6f} by {cx[1] - cx[0] if len(cx) > 1 else 1:12.6f} ;\n"
+                f"{data}\n\n")
+
     for t in re.split(r"\n(?=\[ )", text):
         if not t.startswith("[ T-Deposit ]"):
             continue
         out = re.search(r"file\s*=\s*(\S+)", t).group(1)
-        comp = re.match(r"run_(\w+?)_(reg|map)\.out", out).group(1)
+        comp = re.match(r"run_(\w+?)_(reg|map|tumour)\.out", out).group(1)
         if "mesh = reg" in t:
+            spec = t.split("reg =", 1)[1].split("axis")[0]
+            if spec.strip().startswith("all"):
+                organs = [int(m.group(1)) for m in re.finditer(
+                    r"^\s*(\d+)\s+\d+\s+-[\d.]+\s.*\bu=(\d+)\s+vol=", text, re.M | re.I)]
+            else:
+                organs = [int(v) for v in spec.split()]
             rows = "\n".join(f"  {i + 1:4d}  {o:6d}  {26.67:11.4E}  {scale[comp] * (1 + 0.5 * i):11.4E}"
                              f"  {0.01 + 0.01 * i:6.4f}" for i, o in enumerate(organs))
             (here / out).write_text(f"{t.strip()}\n\n#newpage:\n#   no. =  1   part. = {comp}\n\n"
@@ -91,20 +105,27 @@ if "(phitskit BNCT dose)" in text.split("[ Parameters ]")[0]:
         g = {a: (float(re.search(rf"{a}min\s*=\s*(\S+)", t).group(1)),
                  float(re.search(rf"{a}max\s*=\s*(\S+)", t).group(1)),
                  int(re.search(rf"\bn{a}\s*=\s*(\d+)", t).group(1))) for a in "xyz"}
+        cen = {}
+        for a in "xyz":
+            e = np.linspace(*g[a][:2], g[a][2] + 1)
+            cen[a] = 0.5 * (e[1:] + e[:-1])
         axis = re.search(r"axis\s*=\s*(\w+)", t).group(1)
         hx, vy = axis[0], axis[1]                                  # PHITS: x = 1st, y = 2nd
-        cx = np.linspace(*g[hx][:2], g[hx][2] + 1)
-        cy = np.linspace(*g[vy][:2], g[vy][2] + 1)
-        cx, cy = 0.5 * (cx[1:] + cx[:-1]), 0.5 * (cy[1:] + cy[:-1])
-        val = scale[comp] * np.exp(-((cx[None, :] / 15) ** 2 + (cy[::-1, None] / 30) ** 2))
-        for name, arr in ((out, val), (out.replace(".out", "_err.out"), np.full_like(val, 0.05))):
-            data = " ".join(f"{v:10.3E}" for v in arr.ravel())
-            data = "\n".join(data[i:i + 110] for i in range(0, len(data), 110))
-            (here / name).write_text(
-                f"{t.strip()}\n\n#newpage:\n#   no. =  1   part. = all\n\nx: {hx} [cm]\ny: {vy} [cm]\n"
-                f"hc:  y = {cy[-1]:12.6f} to {cy[0]:12.6f} by {cy[0] - cy[1] if len(cy) > 1 else 1:12.6f} ; "
-                f"x = {cx[0]:12.6f} to {cx[-1]:12.6f} by {cx[1] - cx[0] if len(cx) > 1 else 1:12.6f} ;\n"
-                f"{data}\n\n")
+        nrm = ({"x", "y", "z"} - {hx, vy}).pop()
+        cx, cy = cen[hx], cen[vy]
+        pages, epages = [], []
+        for k, w in enumerate(cen[nrm], 1):
+            P = {hx: cx[None, :], vy: cy[::-1, None], nrm: w}
+            val = scale[comp] * np.exp(-((P["x"] / 15) ** 2 + (P["y"] / 30) ** 2)) * (1 + 0.01 * P["z"])
+            val = val * np.ones((len(cy), len(cx)))
+            e0 = cen[nrm][0] - (cen[nrm][1] - cen[nrm][0] if len(cen[nrm]) > 1 else 1) / 2
+            dz = cen[nrm][1] - cen[nrm][0] if len(cen[nrm]) > 1 else 1
+            extra = (f"#   {nrm} = (  {e0 + (k - 1) * dz:.4E}  -  {e0 + k * dz:.4E}  )\n"
+                     if len(cen[nrm]) > 1 else "")
+            pages.append(hc_page(t, k, hx, vy, cx, cy, val, extra))
+            epages.append(hc_page(t, k, hx, vy, cx, cy, np.full_like(val, 0.05), extra))
+        (here / out).write_text(t.strip() + "\n\n" + "".join(pages))
+        (here / out.replace(".out", "_err.out")).write_text(t.strip() + "\n\n" + "".join(epages))
     (here / "phits.out").write_text("           [ Summary for the end of job ]\n   end of execution\n")
     sys.exit(0)
 
