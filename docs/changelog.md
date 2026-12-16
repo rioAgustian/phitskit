@@ -2,6 +2,15 @@
 
 ## Unreleased
 
+**BNCT: interactive 3D view of the beam shaping assemblies**
+
+- `bsa.plot_3d()` (also `BSAModel.plot_3d()` and `pk.plot_bsa_3d`): Plotly 3D model of a BSA,
+  made by turning the exact (r, z) cell boundaries about the beam axis, with an adjustable
+  cut-away wedge, one legend entry per material (click to hide), hover with material, density
+  and parts, the proton beam and the beam port. Needs the `interactive` extra.
+- `pk.bsa_meshes(bsa)`: the triangle meshes, one per material.
+- Docs: new page Radiation therapy > BNCT > Interactive 3D BSA with both assemblies embedded.
+
 **Documentation: a visual home page**
 
 - The home page now shows what phitskit can do at a glance: a hero with quick links, eight

@@ -31,7 +31,7 @@ from .phits_io import (read_tdeposit_reg, run_phits, values_from_tally, write_mr
 from .plotting import (group_legend, plot_orthogonal, plot_organ_3d, plot_projection,
                        plot_slice, use_style)
 from .csg import CSGModel, parse_csg_input
-from .interactive import organ_meshes, plot_3d
+from .interactive import bsa_meshes, organ_meshes, plot_3d, plot_bsa_3d
 from .beam import (ProtonBeam, WaterPhantom, csda_range_water, energy_for_range,
                    write_bragg_library, write_water_input)
 from .bragg import BraggMetrics, bortfeld_bragg, bragg_metrics
@@ -59,7 +59,7 @@ __all__ = [
     "PhantomBase", "MRCPPhantom", "load_mrcp", "VoxelPhantom", "load_voxel", "load_phantom",
     "read_voxel_input", "read_lattice", "voxel_files", "ICRP110_ORGANS",
     "ORNLPhantom", "load_ornl", "ornl_file", "ORNL_PHANTOMS", "write_ornl_input",
-    "CSGModel", "parse_csg_input", "plot_3d", "organ_meshes", "bundled_ornl_dir",
+    "CSGModel", "parse_csg_input", "plot_3d", "organ_meshes", "plot_bsa_3d", "bsa_meshes", "bundled_ornl_dir",
     "ProtonBeam", "WaterPhantom", "write_water_input", "write_bragg_library",
     "csda_range_water", "energy_for_range", "BraggMetrics", "bragg_metrics", "bortfeld_bragg",
     "BraggLibrary", "SOBPPlan", "design_sobp", "sobp_energies", "sobp_metrics",

@@ -25,3 +25,38 @@ def test_plot_3d_bundled_ornl(tmp_path):
     assert skin.opacity == 0.2 and len(skin.i) > 100
     fig2 = p.plot_3d(color_by="value", values={10: 1.0, 17: 2.0}, include=[10, 17])
     assert len([t for t in fig2.data if t.type == "mesh3d"]) == 2
+
+
+@pytest.mark.parametrize("name", ["kansai", "ardana-sardjono"])
+def test_plot_bsa_3d(name):
+    bsa = pk.load_bsa(name)
+    model = bsa.model()
+    fig = bsa.plot_3d(opacity={"pb": 0.4})
+    meshes = [t for t in fig.data if t.type == "mesh3d"]
+    drawn = {m["material"] for m in pk.bsa_meshes(bsa)}
+    assert drawn == set(model.materials_used()) - {"air", "void"}
+    assert len(meshes) == len(drawn)
+    lead = next(t for t in meshes if t.name == "lead")
+    assert lead.opacity == 0.4
+    assert {"proton beam", "beam port"} <= {t.name for t in fig.data}
+    # every vertex lies inside the envelope (plot frame: x = beam z, y = x, z = y)
+    for t in meshes:
+        r = np.hypot(np.asarray(t.y), np.asarray(t.z))
+        assert r.max() <= model.radius + 1e-3
+        assert model.z_rear - 1e-3 <= min(t.x) and max(t.x) <= model.z_front + 1e-3
+
+
+def test_bsa_meshes_cutaway():
+    bsa = pk.load_bsa("kansai")
+
+    def angles(cutaway):
+        m = {x["material"]: x for x in pk.bsa_meshes(bsa, cutaway=cutaway)}
+        v = m["pb"]["verts"]
+        keep = np.hypot(v[:, 0], v[:, 1]) > 1e-3
+        return np.degrees(np.arctan2(v[keep, 1], v[keep, 0])) % 360
+
+    closed, cut = angles(0), angles(90)
+    assert ((closed > 91) & (closed < 179)).any()
+    assert not ((cut > 91) & (cut < 179)).any()        # the wedge centred on 135 deg is empty
+    with pytest.raises(ValueError):
+        pk.plot_bsa_3d(bsa, exclude=bsa.model().materials_used() + ["void"])

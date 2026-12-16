@@ -10,6 +10,12 @@
 
 ::: phitskit.bnct.ArdanaSardjonoBSA
 
+## Interactive 3D
+
+::: phitskit.interactive.plot_bsa_3d
+
+::: phitskit.interactive.bsa_meshes
+
 ## Simulation
 
 ::: phitskit.bnct.simulate_bsa
