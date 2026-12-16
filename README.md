@@ -128,6 +128,21 @@ sobp.plot(); sobp.table()
 
 ![SOBP](docs/images/sobp_10_15.png)
 
+### BNCT: Kansai beam shaping assembly
+
+The beam shaping assembly of the Kansai BNCT Medical Center (Sumitomo NeuCure, 30 MeV protons on
+Be) as a PHITS model. Published dimensions are used where they exist; the rest are scaled from
+the IAEA drawing and labelled as estimated (`bsa.dimensions()`).
+
+```python
+bsa = pk.load_bsa("kansai", collimator_diameter=12)
+bsa.plot()                                   # section through the beam axis
+res = pk.simulate_bsa(bsa, histories=10_000_000)
+res.summary(); res.plot_spectrum()           # port spectrum, epithermal flux at 1 mA
+```
+
+![Kansai BSA](docs/images/kansai_bsa_section.png)
+
 ### Coupling with PHITS
 
 ```python

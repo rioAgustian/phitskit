@@ -23,6 +23,29 @@ if "FAIL" in text.split("[ Parameters ]")[0]:
                                     "  >>> s-type = 99\n Program terminated.\n")
     sys.exit(0)
 
+if "(phitskit BSA)" in text.split("[ Parameters ]")[0]:
+    # BSA input: write the port spectra (neutron and photon on one page, samepage = part)
+    stem = re.search(r"file\s*=\s*(\S+)_port\.out", text).group(1)
+    port = text.split("_port.out")[0].split("[ T-Track ]")[1]
+    ne = int(re.search(r"\bne\s*=\s*(\d+)", port).group(1))
+    edges = np.logspace(-10, np.log10(40.0), ne + 1)
+    ec = np.sqrt(edges[1:] * edges[:-1])
+    leth = np.log(edges[1:] / edges[:-1])
+    # epithermal-peaked shape (~27 keV), per lethargy, scaled to ~2e-7 /cm2 per proton
+    neu = 4e-8 * leth * (np.exp(-0.5 * (np.log(ec / 0.027) / 1.6) ** 2) + 0.02 * (ec < 5e-7))
+    pho = 1e-8 * leth * (ec > 0.01) * np.exp(-ec / 5.0)
+    err = 0.02 + 0.01 * rng.random(ne)
+    rows = "\n".join(f"  {a:11.4E}  {b:11.4E}  {v:11.4E}  {e:6.4f}  {w:11.4E}  {e:6.4f}"
+                     for a, b, v, w, e in zip(edges[:-1], edges[1:], neu, pho, err))
+    body = ("[ T-Track ]\n     file = x\n\n#newpage:\n#   no. =  1   ir  =  1   iz  =  1\n\n"
+            "x: Energy [MeV]\ny: Flux [1/cm^2/source]\n"
+            "h: n            x            y(neutron  ),hh0l   y(photon   ),hh1l   n\n"
+            "#  e-lower      e-upper      neutron      r.err        photon      r.err\n"
+            f"{rows}\n\n")
+    (here / f"{stem}_port.out").write_text(body)
+    (here / "phits.out").write_text("           [ Summary for the end of job ]\n   end of execution\n")
+    sys.exit(0)
+
 sys.path.insert(0, str(Path(__file__).resolve().parents[3] / "src"))
 from phitskit.bragg import bortfeld_bragg  # noqa: E402
 

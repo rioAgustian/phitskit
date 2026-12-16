@@ -62,6 +62,9 @@ am.plot_projection("front", exclude_groups=["Skin", "Muscle", "Adipose / RST", "
   input, runs PHITS and reads the results (depth dose, errors, Gy, lateral profiles, LET).
   Also: CSDA ranges (checked against NIST PSTAR), Bragg-peak metrics, the Bortfeld analytical
   curve, SOBP design and a reader for any PHITS tally. See [Proton beams](guide/proton/index.md).
+- **BNCT beam shaping assembly.** The Kansai BNCT Medical Center BSA (NeuCure, 30 MeV protons on
+  Be) as a ready PHITS model: `pk.simulate_bsa(pk.load_bsa("kansai"))` returns the port neutron
+  spectrum. See [BNCT](guide/bnct.md).
 - **PHITS coupling.** Write gshow / 3dshow / organ-dose inputs, run PHITS, read
   `[t-deposit]` region tallies and draw organ-dose maps.
 
@@ -70,7 +73,7 @@ am.plot_projection("front", exclude_groups=["Skin", "Muscle", "Adipose / RST", "
 - [Installation](installation.md) and [Getting started](getting-started.md)
 - User guide: [MRCP phantoms](guide/mrcp.md), [Voxel phantoms](guide/voxel.md),
   [ORNL stylised phantoms](guide/ornl.md), [Interactive 3D](guide/interactive.md),
-  [Proton beams and SOBP](guide/proton/index.md),
+  [Proton beams and SOBP](guide/proton/index.md), [BNCT beam shaping assembly](guide/bnct.md),
   [Plotting](guide/plotting.md), [Coupling with PHITS](guide/phits.md),
   [Conventions](guide/conventions.md)
 - [API reference](api/index.md)
