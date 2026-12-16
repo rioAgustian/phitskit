@@ -43,18 +43,23 @@ from .tally import Map, Table, Tally, dose_averaged_let, read_depth_dose, read_l
 from .bnct import (BEAM_LIMITS, ArdanaSardjonoBSA, BSA_MATERIALS, BSA_MODELS, PROTONS_PER_MA, BSAMaterial, BSAModel,
                    BSAResult, KansaiBSA, Segment, Slab, kerma_constant, load_bsa,
                    read_beam_quantities, read_port_spectrum, simulate_bsa, write_bsa_input)
+from .bnct_dose import (BNCT_COMPONENTS, BNCTDoseResult, BNCTProtocol, aim_beam, bnct_source,
+                        read_bnct_doses, simulate_bnct_mrcp, spectrum_source,
+                        write_bnct_mrcp_input)
 from .ornl import ORNL_PHANTOMS, ORNLPhantom, bundled_ornl_dir, load_ornl, ornl_file
 from .tetmesh import TetMesh, read_ele, read_node
 from .voxel import (ICRP110_ORGANS, VoxelPhantom, load_voxel, read_lattice, read_voxel_input,
                     voxel_files)
 
-__version__ = "0.8.0"
+__version__ = "0.9.0"
 
 __all__ = [
     "KansaiBSA", "ArdanaSardjonoBSA", "BSAModel", "Slab", "Segment", "BSAMaterial", "BSA_MATERIALS", "BSA_MODELS",
     "load_bsa", "write_bsa_input", "simulate_bsa", "BSAResult", "read_port_spectrum",
     "read_beam_quantities", "kerma_constant", "BEAM_LIMITS",
     "PROTONS_PER_MA",
+    "BNCT_COMPONENTS", "BNCTProtocol", "BNCTDoseResult", "aim_beam", "bnct_source",
+    "spectrum_source", "write_bnct_mrcp_input", "read_bnct_doses", "simulate_bnct_mrcp",
     "simulate_water", "simulate_sobp", "run_bragg_library", "check_phits", "WaterResult",
     "SOBPResult", "PHITSRunError", "DEFAULT_RUN_DIR",
     "PhantomBase", "MRCPPhantom", "load_mrcp", "VoxelPhantom", "load_voxel", "load_phantom",
