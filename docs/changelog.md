@@ -1,5 +1,15 @@
 # Changelog
 
+## Unreleased
+
+**Documentation: a visual home page**
+
+- The home page now shows what phitskit can do at a glance: a hero with quick links, eight
+  feature cards with figures (phantoms, cuts, shaded views, interactive 3D, organ dose maps,
+  proton beams, both BNCT BSAs), a seven-step workflow strip, tabbed code examples, the
+  interactive 3D demo embedded, and a figure gallery.
+- `mkdocs.yml`: adds the `pymdownx.tabbed` and `pymdownx.emoji` extensions.
+
 ## 0.7.0 — 2026-12-16
 
 **BNCT: the optimised Ardana & Sardjono beam shaping assembly**
