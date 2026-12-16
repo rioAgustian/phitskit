@@ -16,6 +16,14 @@
 
 ::: phitskit.bnct.read_port_spectrum
 
+::: phitskit.bnct.read_beam_quantities
+
+## Beam-quality criteria
+
+::: phitskit.bnct.kerma_constant
+
+::: phitskit.bnct.BEAM_LIMITS
+
 ## Generic coaxial assemblies
 
 ::: phitskit.bnct.BSAModel

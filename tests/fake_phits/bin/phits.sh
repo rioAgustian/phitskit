@@ -43,6 +43,29 @@ if "(phitskit BSA)" in text.split("[ Parameters ]")[0]:
             "#  e-lower      e-upper      neutron      r.err        photon      r.err\n"
             f"{rows}\n\n")
     (here / f"{stem}_port.out").write_text(body)
+
+    def table1d(name, part, rows):
+        """One-page 1D table (e-lower, e-upper, value, r.err) like a PHITS reg tally."""
+        lines = "\n".join(f"  {a:11.4E}  {b:11.4E}  {v:11.4E}  {e:6.4f}" for a, b, v, e in rows)
+        return (f"[ {name} ]\n     file = x\n\n#newpage:\n#   no. =  1   reg =  997\n\n"
+                f"x: Energy [MeV]\ny: value\nh: n            x            y({part:<9s}),hh0l n\n"
+                f"#  e-lower      e-upper      {part:<9s}  r.err\n{lines}\n\n")
+
+    groups = [(0.0, 5e-7, 2.0e-9, 0.03), (5e-7, 1e-2, 2.0e-7, 0.01), (1e-2, 40.0, 6.0e-8, 0.02)]
+    if f"{stem}_groups.out" in text:
+        (here / f"{stem}_groups.out").write_text(table1d("T-Track", "neutron", groups))
+    if f"{stem}_current.out" in text:
+        cur = [(a, b, 0.8 * v, e) for a, b, v, e in groups]
+        (here / f"{stem}_current.out").write_text(table1d("T-Cross", "neutron", cur))
+    if f"{stem}_dose_fast.out" in text:
+        (here / f"{stem}_dose_fast.out").write_text(
+            table1d("T-Track", "neutron", [(1e-2, 40.0, 1.0e-19, 0.02)]))
+    if f"{stem}_dose_gamma.out" in text:
+        (here / f"{stem}_dose_gamma.out").write_text(
+            table1d("T-Track", "photon", [(0.0, 40.0, 3.0e-20, 0.03)]))
+    if "[ T-WWG ]" in text:
+        (here / "wwg.out").write_text("[ Weight Window ]\n  mesh = xyz\n  part = all\n"
+                                      "  eng = 1\n  1.0E+05\n  1.0 0.5 0.25\n")
     (here / "phits.out").write_text("           [ Summary for the end of job ]\n   end of execution\n")
     sys.exit(0)
 

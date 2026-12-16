@@ -139,6 +139,7 @@ bsa = pk.load_bsa("kansai", collimator_diameter=12)
 bsa.plot()                                   # section through the beam axis
 res = pk.simulate_bsa(bsa, histories=10_000_000)
 res.summary(); res.plot_spectrum()           # port spectrum, epithermal flux at 1 mA
+res.criteria()                               # IAEA beam-quality criteria, errors, margins
 ```
 
 ![Kansai BSA](docs/images/kansai_bsa_section.png)

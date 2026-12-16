@@ -12,6 +12,14 @@
 - `write_bsa_input` (spectrum or gshow mode, geometric splitting, PHITS predefined or explicit
   materials, JENDL-5 proton data for 9Be), `simulate_bsa` (one call, cached runs) and `BSAResult`
   (port spectra, thermal / epithermal / fast / photon flux at 1 mA, IAEA ratios, plots).
+- IAEA beam-quality criteria: epithermal flux, thermal/epithermal ratio, current-to-flux ratio
+  (`[T-Cross]` through the aperture), fast-neutron and gamma kerma dose per epithermal fluence
+  (tissue kerma multipliers with `C` from the total atoms per gram, `pk.kerma_constant`).
+  `BSAResult.criteria(limits="iaea2023" | "tecdoc1223", k=2)` reports values, propagated errors,
+  k-sigma adjusted values, margins and pass flags (`pk.BEAM_LIMITS`, `pk.read_beam_quantities`).
+- Weight windows: `simulate_bsa` (default `variance_reduction="wwg"`) first runs a `[T-WWG]`
+  generation and then the main run with `infl:{wwg.out}`; `"importance"` and `"none"` remain.
+  Inputs set `negs = -1` and `igamma = 2`; energy tallies reach 40 MeV.
 - `BSAModel`, `Slab`, `Segment`: a generic coaxial assembly description for further BSAs, with
   `plot()` and `csg_check()` (no gaps or overlaps, checked with phitskit's CSG engine).
 

@@ -39,9 +39,9 @@ from .sobp import BraggLibrary, SOBPPlan, design_sobp, sobp_energies, sobp_metri
 from .simulate import (DEFAULT_RUN_DIR, PHITSRunError, SOBPResult, WaterResult, check_phits,
                        run_bragg_library, simulate_sobp, simulate_water)
 from .tally import Map, Table, Tally, dose_averaged_let, read_depth_dose, read_let_spectra, read_tally
-from .bnct import (BSA_MATERIALS, BSA_MODELS, PROTONS_PER_MA, BSAMaterial, BSAModel, BSAResult,
-                   KansaiBSA, Segment, Slab, load_bsa, read_port_spectrum, simulate_bsa,
-                   write_bsa_input)
+from .bnct import (BEAM_LIMITS, BSA_MATERIALS, BSA_MODELS, PROTONS_PER_MA, BSAMaterial, BSAModel,
+                   BSAResult, KansaiBSA, Segment, Slab, kerma_constant, load_bsa,
+                   read_beam_quantities, read_port_spectrum, simulate_bsa, write_bsa_input)
 from .ornl import ORNL_PHANTOMS, ORNLPhantom, bundled_ornl_dir, load_ornl, ornl_file
 from .tetmesh import TetMesh, read_ele, read_node
 from .voxel import (ICRP110_ORGANS, VoxelPhantom, load_voxel, read_lattice, read_voxel_input,
@@ -52,6 +52,7 @@ __version__ = "0.6.0"
 __all__ = [
     "KansaiBSA", "BSAModel", "Slab", "Segment", "BSAMaterial", "BSA_MATERIALS", "BSA_MODELS",
     "load_bsa", "write_bsa_input", "simulate_bsa", "BSAResult", "read_port_spectrum",
+    "read_beam_quantities", "kerma_constant", "BEAM_LIMITS",
     "PROTONS_PER_MA",
     "simulate_water", "simulate_sobp", "run_bragg_library", "check_phits", "WaterResult",
     "SOBPResult", "PHITSRunError", "DEFAULT_RUN_DIR",

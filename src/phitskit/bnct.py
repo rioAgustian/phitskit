@@ -59,11 +59,24 @@ import numpy as np
 
 __all__ = ["BSAMaterial", "Segment", "Slab", "BSAModel", "KansaiBSA", "BSA_MODELS", "load_bsa",
            "write_bsa_input", "simulate_bsa", "BSAResult", "read_port_spectrum",
-           "PROTONS_PER_MA", "BSA_MATERIALS"]
+           "PROTONS_PER_MA", "BSA_MATERIALS", "BEAM_LIMITS", "kerma_constant"]
 
 PROTONS_PER_MA = 6.241509074e15     # protons per second in 1 mA
 THERMAL_MAX = 0.5e-6                # MeV, IAEA TECDOC-1223 groups
 EPITHERMAL_MAX = 10.0e-3            # MeV
+E_MAX = 40.0                        # MeV, top of every energy mesh (30 MeV p + Be gives < 29 MeV n)
+_ATOMIC_MASS = {"H": 1.00794, "C": 12.0107, "N": 14.0067, "O": 15.9994}
+_NA = 6.02214076e23
+
+# Free-beam (in-air) criteria: (quantity, sense, limit). "min": value must be >= limit.
+BEAM_LIMITS = {
+    # IAEA, Advances in BNCT, CRCP-BOR-002 (2023)
+    "iaea2023": {"phi_epi": ("min", 5.0e8), "th_epi": ("max", 0.05), "J_phi": ("min", 0.7),
+                 "Df_phi": ("max", 7.0e-13), "Dg_phi": ("max", 2.0e-13)},
+    # IAEA-TECDOC-1223 (2001)
+    "tecdoc1223": {"phi_epi": ("min", 1.0e9), "th_epi": ("max", 0.05), "J_phi": ("min", 0.7),
+                   "Df_phi": ("max", 2.0e-13), "Dg_phi": ("max", 2.0e-13)},
+}
 
 
 # --------------------------------------------------------------------------- materials
@@ -136,6 +149,9 @@ BSA_MATERIALS = {
                       "#F2F3F4"),
     "lifpe": BSAMaterial("lifpe", "polyethylene + natural LiF (50/50 by mass)", _LIFPE_DENS,
                          _LIFPE_COMP, None, "poly.20t", "#82E0AA"),
+    "tissue": BSAMaterial("tissue", "ICRU four-component soft tissue (kerma only)", 1.0,
+                          (("H", 0.101172), ("C", 0.111), ("N", 0.026), ("O", 0.761828)),
+                          "TISSUEICRU", "lwtr.20t", "#F5B7B1"),
     "air": BSAMaterial("air", "air", 0.00120484,
                        _fractions((("C", 1.503641e-07), ("N", 0.0009099761),
                                    ("O", 0.0002792591), ("Ar", 1.545449e-05))), "AIR", None,
@@ -566,21 +582,44 @@ def _as_model(bsa) -> tuple:
     return bsa.model(), bsa
 
 
+def kerma_constant(material: str = "tissue") -> float:
+    """``C`` of the kerma multiplier ``(C m 1 -4)`` / ``(C m -5 -6)``: Gy per (MeV barn / cm2).
+
+    ``C = 1.602177e-10 [Gy g/MeV] * n [atoms/g] * 1e-24 [cm2/barn]`` with ``n`` the total number
+    of atoms per gram of the material, because PHITS multiplies the fluence by the
+    cross section and heating number per atom of the mixture.
+    """
+    m = BSA_MATERIALS[material]
+    n = sum(f * _NA / _ATOMIC_MASS[el] for el, f in m.composition)
+    return 1.602177e-10 * n * 1e-24
+
+
+_VR = ("importance", "wwg", "wwg-generate", "none")
+
+
 def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
-                    importance=True, predefined_materials=True, energy_bins=130,
-                    map_resolution=1.0, map_y_halfwidth=None, title=None) -> Path:
+                    variance_reduction="importance", ww_file="wwg.out", wwg_mesh=(15.0, 5.0),
+                    predefined_materials=True, energy_bins=130, map_resolution=1.0,
+                    map_y_halfwidth=None, title=None) -> Path:
     """Write a PHITS input of the BSA with a proton beam on its target.
 
     Parameters
     ----------
     path : output ``.inp`` path; tally files are named after its stem.
     bsa : :class:`KansaiBSA` (default) or a :class:`BSAModel`.
-    mode : ``"spectrum"`` (transport; port spectra and an x-z flux map) or ``"gshow"``
-        (``icntl = 7``: geometry plot only).
+    mode : ``"spectrum"`` (transport: port spectra, the five free-beam criteria and an x-z
+        flux map) or ``"gshow"`` (``icntl = 7``: geometry plot only).
     maxcas, maxbch : histories per batch, number of batches.
-    importance : bool
-        Geometric splitting along the beam (neutron importance 1 to 16 from the target to the
-        port, see :meth:`BSAModel.table`). Not optimised; set False for analogue transport.
+    variance_reduction : {"importance", "wwg", "wwg-generate", "none"}
+        ``"importance"``: neutron importance doubling per layer from the Fe to the port (1 to
+        16, not optimised). ``"wwg-generate"``: first step of the weight-window method, adds a
+        ``[T-WWG]`` tally that writes ``ww_file``. ``"wwg"``: second step, reads the
+        ``[Weight Window]`` section from ``ww_file`` with ``infl:``. ``"none"``: analogue.
+    ww_file : str
+        Weight-window file, relative to the run folder.
+    wwg_mesh : (float, float)
+        Approximate x and z mesh sizes [cm] of ``[T-WWG]`` (one y bin). The mesh edges are
+        integers, so PHITS moves them off any coinciding geometry surface.
     predefined_materials : bool
         Use the PHITS predefined material database (``@LEAD@`` ..., PHITS >= 3.37). False
         writes the same compositions element by element (any PHITS version).
@@ -590,8 +629,7 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
         Mesh size [cm] of the x-z neutron flux map.
     map_y_halfwidth : float, optional
         Half thickness in y [cm] of the x-z map. Default: the assembly radius, so the tally box
-        contains the whole assembly (the map is then the flux averaged over y); use e.g. 1.0
-        for a thin section through the beam axis.
+        contains the whole assembly (the map is then the flux averaged over y).
 
     Returns
     -------
@@ -599,19 +637,37 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
 
     Notes
     -----
-    Outputs: ``<stem>_port.out`` (neutron and photon fluence spectra, 1/cm2/source proton,
-    averaged over the aperture in a 1 cm air disc just beyond the port) and
-    ``<stem>_flux_xz.out`` (neutron fluence map). Nuclear data: ``dmax(1) = dmax(2) = 200``
-    MeV, so JENDL-5 proton and neutron data are used where the PHITS package has them (9Be
-    proton data are included) and models elsewhere.
+    All port tallies sit in a 1 cm air disc just beyond the port, with the aperture radius:
+
+    ========================  ==================================================================
+    ``<stem>_port.out``       neutron and photon fluence spectra
+    ``<stem>_groups.out``     thermal (< 0.5 eV), epithermal (0.5 eV - 10 keV), fast neutron flux
+    ``<stem>_current.out``    neutron current through the aperture ([T-Cross], same groups)
+    ``<stem>_dose_fast.out``  fast-neutron kerma in ICRU soft tissue, ``(C m 1 -4)``, E > 10 keV
+    ``<stem>_dose_gamma.out`` photon kerma in ICRU soft tissue, ``(C m -5 -6)``
+    ``<stem>_flux_xz.out``    neutron fluence map
+    ========================  ==================================================================
+
+    Units: 1/cm2/source proton and Gy/source proton. ``C`` is :func:`kerma_constant`.
+    Physics: ``negs = -1`` (kerma approximation, no electron transport), ``igamma = 2``
+    (EBITEM photon de-excitation), ``dmax(1) = dmax(2) = 200`` MeV (JENDL-5 proton and neutron
+    data where the PHITS package has them, 9Be proton data included; models elsewhere).
     """
     model, params = _as_model(bsa if bsa is not None else KansaiBSA())
     model.validate()
     if mode not in ("spectrum", "gshow"):
         raise ValueError("mode must be 'spectrum' or 'gshow'")
+    if variance_reduction is None or variance_reduction is False:
+        variance_reduction = "none"
+    if variance_reduction is True:
+        variance_reduction = "importance"
+    if variance_reduction not in _VR:
+        raise ValueError(f"variance_reduction must be one of {_VR}")
     path = Path(path)
     stem = path.stem
     mats = model.materials_used()
+    if mode == "spectrum":
+        mats = mats + ["tissue"]
     matno = {k: i for i, k in enumerate(mats, 1)}
 
     # ---- surfaces: one cz per radius, one pz per plane
@@ -630,6 +686,8 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
           f" icntl    = {icntl:>11d}",
           f" maxcas   = {int(maxcas):>11d}",
           f" maxbch   = {int(maxbch):>11d}",
+          " negs     =          -1       $ kerma approximation, no electron transport",
+          " igamma   =           2       $ EBITEM photon emission from de-excitation",
           " dmax(1)  =       200.0       $ proton nuclear data (JENDL-5) up to 200 MeV where available",
           " dmax(2)  =       200.0       $ neutron nuclear data up to 200 MeV where available",
           " file(6)  =  phits.out",
@@ -672,6 +730,7 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
 
     L.append("[ Cell ]")
     rows = []
+    aperture_cell = None
     for n, s, g, r_in in model.cells():
         expr = f"-{snum_r[g.r_out]}"
         if r_in > 0:
@@ -686,6 +745,8 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
                 dens = _lif_pe(params.lif_mass_fraction)[1]
             head = f"  {n:<5d}  {matno[g.material]:<3d} {-dens:<11.6g}"
         rows.append(f"{head} {expr:<24s} $ {s.name}: {g.name}")
+        if s is model.slabs[-1] and r_in == 0.0:
+            aperture_cell = n
     L += rows
     air = matno["air"]
     rho_air = BSA_MATERIALS["air"].density
@@ -697,7 +758,7 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
              "                       $ outer void")
     L.append("")
 
-    if importance and mode == "spectrum":
+    if mode == "spectrum" and variance_reduction == "importance":
         L += ["[ Importance ]", "  part = neutron", "  reg    imp"]
         for n, s, g, r_in in model.cells():
             L.append(f"  {n:<5d}  {s.importance:g}")
@@ -705,6 +766,8 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
         L.append(f"  997    {last:g}")
         L.append("  998    1")
         L.append("")
+    if mode == "spectrum" and variance_reduction == "wwg":
+        L += [f"infl:{{{ww_file}}}            $ [Weight Window] from the [T-WWG] run", ""]
 
     zr = model.z_rear
     zf = max(model.z_front, model.port_z) + 20.0
@@ -724,32 +787,98 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
     else:
         ne = int(energy_bins)
         zp = model.port_z
+        ra = model.port_radius
+        disc = ["     mesh =  r-z",
+                "   r-type =    2", "     rmin =   0.0", f"     rmax =   {ra:.4f}", "       nr =    1",
+                "   z-type =    2", f"     zmin =   {zp + 0.01:.4f}", f"     zmax =   {zp + 1.01:.4f}",
+                "       nz =    1"]
+        groups = ["   e-type =    1", "       ne =    3",
+                  f"            0.0   {THERMAL_MAX:.1E}   {EPITHERMAL_MAX:.1E}   {E_MAX:.1f}"]
         L += ["[ T-Track ]",
-              "    title = Neutron and photon spectra at the beam port (free in air)",
-              "     mesh =  r-z",
-              "   r-type =    2", "     rmin =   0.0", f"     rmax =   {model.port_radius:.4f}",
-              "       nr =    1",
-              "   z-type =    2", f"     zmin =   {zp + 0.01:.4f}", f"     zmax =   {zp + 1.01:.4f}",
-              "       nz =    1",
-              "   e-type =    3", "     emin =   1.0E-10", "     emax =   40.0", f"       ne =  {ne}",
+              "    title = Neutron and photon spectra at the beam port (free in air)"] + disc + [
+              "   e-type =    3", "     emin =   1.0E-10", f"     emax =   {E_MAX:.1f}", f"       ne =  {ne}",
               "     unit =    1            $ 1/cm^2/source",
               "     axis =  eng",
               f"     file =  {stem}_port.out",
               "     part =  neutron photon",
               "   epsout =    1", ""]
         L += ["[ T-Track ]",
+              "    title = Thermal, epithermal and fast neutron flux at the port"] + disc + groups + [
+              "     unit =    1            $ 1/cm^2/source",
+              "     axis =  eng",
+              f"     file =  {stem}_groups.out",
+              "     part =  neutron",
+              "   epsout =    0", ""]
+        L += ["[ T-Cross ]",
+              "    title = Neutron current through the beam port",
+              "     mesh =  reg",
+              "      reg =    1",
+              "   r-from    r-to    area",
+              f"   {aperture_cell:<8d}  997     {math.pi * ra * ra:.6f}"] + groups + [
+              "     unit =    1            $ 1/cm^2/source",
+              "     axis =  eng",
+              "   output =  current",
+              f"     file =  {stem}_current.out",
+              "     part =  neutron",
+              "   epsout =    0", ""]
+        tis = matno["tissue"]
+        L += ["[ T-Track ]",
+              "    title = Fast-neutron kerma in ICRU soft tissue (E > 10 keV)"] + disc + [
+              "   e-type =    1", "       ne =    1", f"            {EPITHERMAL_MAX:.1E}   {E_MAX:.1f}",
+              "     unit =    1",
+              "     part =  neutron",
+              "   multiplier = all",
+              "     part =  neutron",
+              f"     emax =  {E_MAX:.1f}",
+              "      mat   mset1",
+              f"      all   ( {kerma_constant('tissue'):.6e} {tis} 1 -4 )    $ total xs x heating number",
+              "     axis =  eng",
+              f"     file =  {stem}_dose_fast.out",
+              "   epsout =    0", ""]
+        L += ["[ T-Track ]",
+              "    title = Photon kerma in ICRU soft tissue"] + disc + [
+              "   e-type =    1", "       ne =    1", f"            0.0   {E_MAX:.1f}",
+              "     unit =    1",
+              "     part =  photon",
+              "   multiplier = all",
+              "     part =  photon",
+              f"     emax =  {E_MAX:.1f}",
+              "      mat   mset1",
+              f"      all   ( {kerma_constant('tissue'):.6e} {tis} -5 -6 )   $ total xs x photon heating",
+              "     axis =  eng",
+              f"     file =  {stem}_dose_gamma.out",
+              "   epsout =    0", ""]
+        L += ["[ T-Track ]",
               "    title = Neutron fluence in the x-z plane (all energies)",
               "     mesh =  xyz",
               "   x-type =    2", f"     xmin =  {-R:.4f}", f"     xmax =  {R:.4f}", f"       nx =  {nx}",
               "   y-type =    2", f"     ymin =  {-yh:.4f}", f"     ymax =  {yh:.4f}", "       ny =    1",
               "   z-type =    2", f"     zmin =  {zr:.4f}", f"     zmax =  {zf:.4f}", f"       nz =  {nz}",
-              "   e-type =    2", "     emin =   1.0E-10", "     emax =   40.0", "       ne =    1",
+              "   e-type =    2", "     emin =   1.0E-10", f"     emax =   {E_MAX:.1f}", "       ne =    1",
               "     unit =    1            $ 1/cm^2/source",
               "     axis =   xz",
               f"     file =  {stem}_flux_xz.out",
               "     part =  neutron",
               "     gshow =   1",
               "   epsout =    1", ""]
+        if variance_reduction == "wwg-generate":
+            dx, dz = wwg_mesh
+            xr = math.ceil(R)
+            wnx = max(1, int(round(2 * xr / dx)))
+            wz0 = math.floor(model.z_rear)
+            step = max(1, int(round(dz)))
+            wnz = int(math.ceil((zp + 5.0 - wz0) / step))
+            L += ["[ T-WWG ]",
+                  "     mesh =  xyz",
+                  "   x-type =    2", f"     xmin =  {-xr}", f"     xmax =  {xr}", f"       nx =  {wnx}",
+                  "   y-type =    2", f"     ymin =  {-xr}", f"     ymax =  {xr}", "       ny =    1",
+                  "   z-type =    2", f"     zmin =  {wz0}", f"     zmax =  {wz0 + step * wnz}",
+                  f"       nz =  {wnz}",
+                  "     part =  all",
+                  "   e-type =    1", "       ne =    1", "            0.0   1.0E5",
+                  "     axis =  wwg",
+                  f"     file =  {ww_file}",
+                  ""]
     L.append("[ End ]")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(L) + "\n")
@@ -789,12 +918,53 @@ def read_port_spectrum(path) -> dict:
     return out
 
 
+def _read_rows(path):
+    """``(values, rel_errors)`` of the first table of a 1D tally (first data column)."""
+    from .tally import read_tally
+
+    t = read_tally(path)
+    if not t.tables:
+        raise ValueError(f"{path}: no table (PHITS stopped early?)")
+    tab = t.tables[0]
+    return tab.value(), tab.error()
+
+
+def read_beam_quantities(folder, stem="run") -> dict:
+    """Read the criterion tallies of a BSA run -> ``{name: (value, rel_err)}`` per source proton.
+
+    Names: ``phi_th``, ``phi_epi``, ``phi_fast`` [1/cm2], ``J_th``, ``J_epi``, ``J_fast``
+    [1/cm2], ``D_fast``, ``D_gamma`` [Gy].
+    """
+    folder = Path(folder)
+    out = {}
+    v, e = _read_rows(folder / f"{stem}_groups.out")
+    for k, name in enumerate(("phi_th", "phi_epi", "phi_fast")):
+        out[name] = (float(v[k]), float(e[k]))
+    v, e = _read_rows(folder / f"{stem}_current.out")
+    for k, name in enumerate(("J_th", "J_epi", "J_fast")):
+        out[name] = (float(v[k]), float(e[k]))
+    v, e = _read_rows(folder / f"{stem}_dose_fast.out")
+    out["D_fast"] = (float(v[0]), float(e[0]))
+    v, e = _read_rows(folder / f"{stem}_dose_gamma.out")
+    out["D_gamma"] = (float(v[0]), float(e[0]))
+    return out
+
+
+def _ratio(a, b):
+    """(A/B, relative error) for independent tallies (r = sqrt(rA^2 + rB^2))."""
+    (va, ra), (vb, rb) = a, b
+    if vb == 0:
+        return float("nan"), float("nan")
+    return va / vb, math.sqrt(ra ** 2 + rb ** 2)
+
+
 @dataclass
 class BSAResult:
-    """Port spectra of a BSA run.
+    """Port spectra and free-beam quantities of a BSA run.
 
     ``neutron`` and ``photon`` are fluences per energy bin per source proton [1/cm2], averaged
-    over the collimator aperture just beyond the port. Fluxes at the nominal current are
+    over the collimator aperture just beyond the port. ``quantities`` holds the criterion
+    tallies (:func:`read_beam_quantities`). Fluxes at the nominal current are
     ``value * PROTONS_PER_MA * current_mA`` [1/cm2/s].
     """
 
@@ -810,13 +980,15 @@ class BSAResult:
     folder: Path | None = None
     input_file: Path | None = None
     bsa: object = None
+    quantities: dict | None = None
+    variance_reduction: str = "importance"
 
     @property
     def e_mid(self):
         return np.sqrt(self.e_lo * self.e_hi)
 
     def flux(self, emin=0.0, emax=np.inf, particle="neutron", per_mA=True) -> tuple:
-        """Integrated flux in ``[emin, emax]`` MeV and its relative error.
+        """Integrated flux in ``[emin, emax]`` MeV from the spectrum, and its relative error.
 
         Bins cut by a limit are split assuming a constant flux per unit lethargy.
         Units: 1/cm2/s at ``current_mA`` (``per_mA=True``) or 1/cm2/source proton.
@@ -833,7 +1005,7 @@ class BSAResult:
     @property
     def components(self) -> dict:
         """Thermal (< 0.5 eV), epithermal (0.5 eV - 10 keV) and fast (> 10 keV) neutron flux
-        and the photon flux [1/cm2/s], with the IAEA TECDOC-1223 ratios."""
+        and the photon flux [1/cm2/s] from the spectrum, with their flux ratios."""
         th = self.flux(0, THERMAL_MAX)[0]
         ep = self.flux(THERMAL_MAX, EPITHERMAL_MAX)[0]
         fa = self.flux(EPITHERMAL_MAX)[0]
@@ -842,15 +1014,68 @@ class BSAResult:
                 "thermal/epithermal": th / ep if ep else float("nan"),
                 "fast/epithermal": fa / ep if ep else float("nan")}
 
+    def beam_quality(self) -> dict:
+        """The five free-beam criteria ``{name: (value, rel_err)}``.
+
+        ``phi_epi`` [1/cm2/s at ``current_mA``], ``th_epi`` (thermal / epithermal flux),
+        ``J_phi`` (epithermal current / flux), ``Df_phi`` and ``Dg_phi`` (fast-neutron and
+        photon kerma in ICRU tissue per epithermal fluence, Gy cm2). Ratio errors assume
+        independent tallies.
+        """
+        if not self.quantities:
+            raise ValueError("this run has no criterion tallies (re-run with simulate_bsa)")
+        q = self.quantities
+        scale = PROTONS_PER_MA * self.current_mA
+        return {"phi_epi": (q["phi_epi"][0] * scale, q["phi_epi"][1]),
+                "th_epi": _ratio(q["phi_th"], q["phi_epi"]),
+                "J_phi": _ratio(q["J_epi"], q["phi_epi"]),
+                "Df_phi": _ratio(q["D_fast"], q["phi_epi"]),
+                "Dg_phi": _ratio(q["D_gamma"], q["phi_epi"])}
+
+    def criteria(self, limits="iaea2023", k: float = 2.0):
+        """Table of the five criteria against ``limits`` (``"iaea2023"``, ``"tecdoc1223"`` or a
+        dict like :data:`BEAM_LIMITS` entries).
+
+        ``adjusted`` is the value moved by ``k`` standard uncertainties towards failing
+        (``q - k sigma`` for a minimum, ``q + k sigma`` for a maximum); ``margin`` is
+        ``value / limit`` for a minimum and ``limit / value`` for a maximum (>= 1 passes).
+        """
+        import pandas as pd
+
+        lim = BEAM_LIMITS[limits] if isinstance(limits, str) else limits
+        labels = {"phi_epi": "epithermal flux (1/cm2/s)", "th_epi": "thermal / epithermal flux",
+                  "J_phi": "epithermal J / flux", "Df_phi": "fast-neutron dose / flux (Gy cm2)",
+                  "Dg_phi": "gamma dose / flux (Gy cm2)"}
+        rows = []
+        for name, (v, r) in self.beam_quality().items():
+            sense, L = lim[name]
+            sig = abs(v) * r if np.isfinite(r) else float("nan")
+            adj = v - k * sig if sense == "min" else v + k * sig
+            margin = (v / L) if sense == "min" else (L / v if v else float("inf"))
+            margin_k = (adj / L) if sense == "min" else (L / adj if adj else float("inf"))
+            rows.append({"criterion": labels[name], "key": name, "value": v, "rel_err": r,
+                         "limit": f"{'>=' if sense == 'min' else '<='} {L:g}",
+                         "adjusted": adj, "margin": margin, f"margin_{k:g}sigma": margin_k,
+                         "pass": margin >= 1, f"pass_{k:g}sigma": margin_k >= 1})
+        return pd.DataFrame(rows)
+
     def summary(self) -> str:
-        c = self.components
-        ep, ep_err = self.flux(THERMAL_MAX, EPITHERMAL_MAX)
-        lines = [f"Port spectrum, {self.histories:,} protons" + (" (loaded)" if self.cached else ""),
-                 f"epithermal flux {ep:.3e} /cm2/s at {self.current_mA:g} mA (stat. {100 * ep_err:.1f} %); "
-                 "measured at Kansai-type C-BENS: 1.2e9 (Tanaka et al. 2011)",
-                 f"thermal {c['thermal']:.3e}  fast {c['fast']:.3e}  photon {c['photon']:.3e} /cm2/s",
-                 f"thermal/epithermal {c['thermal/epithermal']:.3f} (IAEA < 0.05), "
-                 f"fast/epithermal {c['fast/epithermal']:.3f}"]
+        lines = [f"BSA port, {self.histories:,} protons, variance reduction: {self.variance_reduction}"
+                 + (" (loaded)" if self.cached else "")]
+        if self.quantities:
+            bq = self.beam_quality()
+            f = lambda k: f"{bq[k][0]:.3e} ({100 * bq[k][1]:.1f} %)"
+            lines += [f"epithermal flux {f('phi_epi')} /cm2/s at {self.current_mA:g} mA "
+                      "(measured at C-BENS: 1.2e9, Tanaka et al. 2011)",
+                      f"thermal/epithermal {f('th_epi')}   J/phi {f('J_phi')}",
+                      f"fast dose/flux {f('Df_phi')} Gy cm2 (IAEA Table 27, NeuCure: 6.6e-13)   "
+                      f"gamma dose/flux {f('Dg_phi')} Gy cm2"]
+            c = self.criteria()
+            failed = list(c.loc[~c["pass"], "key"])
+            lines.append("IAEA 2023 limits: " + ("all met" if not failed else "not met: " + ", ".join(failed)))
+        else:
+            c = self.components
+            lines.append(f"epithermal flux {c['epithermal']:.3e} /cm2/s at {self.current_mA:g} mA")
         if self.folder is not None:
             lines.append(f"run folder: {self.folder}")
         return "\n".join(lines)
@@ -892,67 +1117,117 @@ class BSAResult:
         return ax
 
 
-def simulate_bsa(bsa=None, histories: int = 1_000_000, batches: int = 10, folder=None,
-                 name: str | None = None, rerun: bool = False, importance: bool = True,
+def simulate_bsa(bsa=None, histories: int = 10_000_000, batches: int = 10, folder=None,
+                 name: str | None = None, rerun: bool = False, variance_reduction: str = "wwg",
+                 wwg_histories: int | None = None, wwg_batches: int = 20,
                  predefined_materials: bool = True, phits_path=None, timeout=None,
                  verbose: bool = True) -> BSAResult:
-    """Write the BSA input, run PHITS and read the port spectra, in one call.
+    """Write the BSA input, run PHITS and read the port spectra and criteria, in one call.
 
-    Runs live in ``phitskit_runs/<name>_<id>`` and are reused when the input is unchanged
-    (``rerun=True`` to force). Raises :class:`phitskit.PHITSRunError` when PHITS finishes
-    without the spectrum.
+    Parameters
+    ----------
+    bsa : :class:`KansaiBSA` (default) or a :class:`BSAModel`.
+    histories, batches : source protons of the production run and their batches.
+    variance_reduction : {"wwg", "importance", "none"}
+        ``"wwg"`` (default) runs PHITS twice: first with ``[T-WWG]`` (``wwg_histories``
+        protons in ``wwg_batches`` short batches; PHITS stops early once the windows are
+        stable) to generate the ``[Weight Window]``, then the production run reads it.
+        ``"importance"`` uses the fixed importances of :meth:`BSAModel.table`.
+    wwg_histories : int, optional
+        Protons of the weight-window generation run (default ``histories / 10``).
+    folder, name, rerun : run folder (default ``phitskit_runs/<name>_<id>``); finished runs
+        with the same input are reused unless ``rerun``.
 
-    The full chain (protons -> Be(p,n) -> moderator -> port) is inefficient: expect a few
-    percent statistical error on the epithermal flux only after 1e7 or more protons, even
-    with the default geometric splitting.
+    Returns
+    -------
+    BSAResult
+        ``summary()``, ``beam_quality()``, ``criteria(limits, k)``, ``plot_spectrum()``.
+
+    Raises
+    ------
+    phitskit.PHITSRunError
+        If PHITS finishes without the expected outputs (the message quotes ``phits.out``).
     """
     from .phits_io import run_phits
     from .simulate import DEFAULT_RUN_DIR, PHITSRunError, _tail
+    import shutil
     import tempfile
 
+    if variance_reduction not in ("wwg", "importance", "none"):
+        raise ValueError("variance_reduction must be 'wwg', 'importance' or 'none'")
     bsa = bsa if bsa is not None else KansaiBSA()
     batches = max(1, int(batches))
     maxcas = int(math.ceil(int(histories) / batches))
+    wwg_batches = max(2, int(wwg_batches))
+    wwg_hist = int(wwg_histories or max(int(histories) // 10, wwg_batches))
+    wwg_cas = int(math.ceil(wwg_hist / wwg_batches))
     stem = "run"
     with tempfile.TemporaryDirectory() as td:
-        tmp = write_bsa_input(Path(td) / f"{stem}.inp", bsa, maxcas=maxcas, maxbch=batches,
-                              importance=importance, predefined_materials=predefined_materials)
-        text = tmp.read_text()
-    run_id = hashlib.sha1(text.encode()).hexdigest()[:6]
+        text = write_bsa_input(Path(td) / f"{stem}.inp", bsa, maxcas=maxcas, maxbch=batches,
+                               variance_reduction=variance_reduction,
+                               predefined_materials=predefined_materials).read_text()
+        gen_text = None
+        if variance_reduction == "wwg":
+            gen_text = write_bsa_input(Path(td) / f"{stem}.inp", bsa, maxcas=wwg_cas,
+                                       maxbch=wwg_batches, variance_reduction="wwg-generate",
+                                       predefined_materials=predefined_materials).read_text()
+    run_id = hashlib.sha1((text + (gen_text or "")).encode()).hexdigest()[:6]
     run_dir = Path(folder) if folder is not None else DEFAULT_RUN_DIR / f"{name or 'bsa_kansai'}_{run_id}"
     inp = run_dir / f"{stem}.inp"
     done = run_dir / "phitskit_run.json"
     cur = getattr(bsa, "proton_current_mA", 1.0)
 
-    def load(cached):
+    def fail(e, where, proc=None):
+        msg = f"{e}\n\nLast lines of {where / 'phits.out'}:\n{_tail(where / 'phits.out')}"
+        if proc is not None:
+            out = ((getattr(proc, "stdout", "") or "") + (getattr(proc, "stderr", "") or "")).strip()
+            msg += f"\n\nPHITS console output (end):\n{out[-2000:]}"
+        return PHITSRunError(msg)
+
+    def load(cached, proc=None):
         try:
             sp = read_port_spectrum(run_dir / f"{stem}_port.out")
+            q = read_beam_quantities(run_dir, stem)
         except (FileNotFoundError, ValueError) as e:
-            raise PHITSRunError(f"{e}\n\nLast lines of {run_dir / 'phits.out'}:\n{_tail(run_dir / 'phits.out')}") from None
+            raise fail(e, run_dir, proc) from None
         return BSAResult(sp["e_lo"], sp["e_hi"], sp["neutron"], sp["neutron_err"], sp.get("photon"),
-                         sp.get("photon_err"), cur, maxcas * batches, cached, run_dir, inp, bsa)
+                         sp.get("photon_err"), cur, maxcas * batches, cached, run_dir, inp, bsa, q,
+                         variance_reduction)
 
-    if not rerun and done.exists() and inp.exists() and inp.read_text() == text:
+    if (not rerun and done.exists() and inp.exists() and inp.read_text() == text
+            and (variance_reduction != "wwg" or (run_dir / "wwg.out").exists())):
         if verbose:
             print(f"Loading the finished run in {run_dir} (rerun=True to run PHITS again).")
         return load(True)
     run_dir.mkdir(parents=True, exist_ok=True)
     if done.exists():
         done.unlink()
-    inp.write_text(text)
     for old in run_dir.glob(f"{stem}_*.out"):
         old.unlink()
-    if verbose:
-        print(f"Running PHITS: BSA, {maxcas * batches:,} protons, in {run_dir} ...", flush=True)
     t0 = time.time()
+    if variance_reduction == "wwg":
+        gen_dir = run_dir / "wwg_generation"
+        gen_dir.mkdir(exist_ok=True)
+        (gen_dir / f"{stem}.inp").write_text(gen_text)
+        for old in list(gen_dir.glob("*.out")):
+            old.unlink()
+        if verbose:
+            print(f"Step 1/2: generating weight windows ({wwg_cas * wwg_batches:,} protons max) "
+                  f"in {gen_dir} ...", flush=True)
+        proc = run_phits(gen_dir / f"{stem}.inp", phits_path=phits_path, timeout=timeout)
+        ww = gen_dir / "wwg.out"
+        if not ww.exists() or "weight" not in ww.read_text(errors="replace").lower():
+            raise fail("the [T-WWG] run wrote no [Weight Window] (wwg.out)", gen_dir, proc)
+        shutil.copyfile(ww, run_dir / "wwg.out")
+    inp.write_text(text)
+    if verbose:
+        step = "Step 2/2: " if variance_reduction == "wwg" else ""
+        print(f"{step}Running PHITS: BSA, {maxcas * batches:,} protons, in {run_dir} ...", flush=True)
     proc = run_phits(inp, phits_path=phits_path, timeout=timeout)
     dt = time.time() - t0
-    try:
-        res = load(False)
-    except PHITSRunError as e:
-        out = ((getattr(proc, "stdout", "") or "") + (getattr(proc, "stderr", "") or "")).strip()
-        raise PHITSRunError(f"{e}\n\nPHITS console output (end):\n{out[-2000:]}") from None
+    res = load(False, proc)
     done.write_text(json.dumps({"seconds": round(dt, 1), "histories": maxcas * batches,
+                                "variance_reduction": variance_reduction,
                                 "finished": time.strftime("%Y-%m-%d %H:%M:%S")}, indent=1))
     if verbose:
         print(f"Done in {dt:.0f} s.\n{res.summary()}")

@@ -25,8 +25,9 @@ bsa = pk.load_bsa("kansai")                 # or pk.KansaiBSA(collimator_diamete
 bsa.dimensions()                            # every dimension with its source
 bsa.plot()                                  # section through the beam axis
 
-res = pk.simulate_bsa(bsa, histories=10_000_000)   # write, run PHITS, read the port spectra
+res = pk.simulate_bsa(bsa, histories=10_000_000)   # weight windows, then the main run
 print(res.summary())
+res.criteria()                              # IAEA beam-quality criteria with errors and margins
 res.plot_spectrum()                         # flux per lethargy at 1 mA
 res.components                              # thermal / epithermal / fast / photon flux
 ```
@@ -46,11 +47,49 @@ are the same, exactly like `simulate_water`.
 `write_bsa_input(path, bsa, ...)` writes the input without running it:
 
 - `mode="gshow"` draws the geometry with `[T-Gshow]` (`icntl = 7`).
-- `importance=True` (default) splits neutrons by 2 per layer from the Pb to the CaF2 (importance
-  1 to 16). It is not optimised; `False` gives analogue transport.
+- `variance_reduction` chooses the variance reduction:
+    - `"wwg"` reads a weight window from `wwg.out` (`infl:{wwg.out}` after `[Cell]`);
+    - `"wwg-generate"` writes a `[T-WWG]` tally (xyz mesh over the assembly, all particles) that
+      produces `wwg.out`;
+    - `"importance"` uses fixed cell importances, splitting by 2 per layer from the Pb to the CaF2
+      (1 to 16, not optimised);
+    - `"none"` gives analogue transport.
 - `predefined_materials=True` uses the PHITS predefined material database (`@LEAD@`, `@CAF2@`,
   ..., PHITS 3.37 or later). `False` writes the same compositions element by element for older
   PHITS versions.
+
+`simulate_bsa(..., variance_reduction="wwg")` (default) runs PHITS twice: a short
+`"wwg-generate"` run (`wwg_histories`, default one tenth of `histories`) in
+`wwg_generation/`, then the main run with the generated window. `variance_reduction="importance"`
+or `"none"` makes a single run. Every input sets `negs = -1` (kerma approximation for photons and
+electrons) and `igamma = 2`.
+
+## Beam-quality criteria
+
+`res.criteria(limits="iaea2023", k=2)` compares the free beam at the port with the five
+IAEA criteria:
+
+| Key | Quantity | IAEA 2023 (CRCP-BOR-002) | TECDOC-1223 |
+|---|---|---|---|
+| `phi_epi` | epithermal flux (0.5 eV–10 keV), 1/cm²/s at the nominal current | ≥ 5 × 10⁸ | ≥ 1 × 10⁹ |
+| `th_epi` | thermal (< 0.5 eV) / epithermal flux | ≤ 0.05 | ≤ 0.05 |
+| `J_phi` | epithermal current / flux | ≥ 0.7 | ≥ 0.7 |
+| `Df_phi` | fast-neutron (> 10 keV) kerma dose / epithermal flux, Gy cm² | ≤ 7 × 10⁻¹³ | ≤ 2 × 10⁻¹³ |
+| `Dg_phi` | gamma kerma dose / epithermal flux, Gy cm² | ≤ 2 × 10⁻¹³ | ≤ 2 × 10⁻¹³ |
+
+Pass `limits="tecdoc1223"` or your own dict (same form as `pk.BEAM_LIMITS`). The relative error
+of each ratio is `sqrt(rA² + rB²)`. The table gives the value, its relative error, the value moved
+by `k` standard deviations towards failing (`adjusted`), the margin (≥ 1 passes) with and without
+that shift, and the pass flags. `res.beam_quality()` returns the same five values as
+`(value, rel_err)` pairs.
+
+The current `J` is a `[T-Cross]` tally (`mesh = reg`, `output = current`) from the collimator
+aperture into the air beyond the port, divided by the aperture area. The doses are track-length
+kerma tallies in ICRU four-component soft tissue: the neutron kerma uses the multiplier
+`(C m 1 -4)` and the photon kerma `(C m -5 -6)`, with
+`C = 1.602177 × 10⁻¹⁰ × n × 10⁻²⁴` Gy per (MeV b) and `n` the **total** number of atoms per gram
+of tissue (9.58 × 10²² /g, `C = 1.535 × 10⁻¹¹`; see `pk.kerma_constant`). Energy tallies extend to
+40 MeV, so neutrons above 20 MeV from the 30 MeV p + Be reaction are counted.
 
 ## Geometry and coordinates
 
@@ -81,10 +120,15 @@ surrounds the reflector.
 | File | Content |
 |---|---|
 | `run_port.out` | neutron and photon fluence spectra at the port, 1/cm²/source proton, averaged over the aperture in a 1 cm air disc |
+| `run_groups.out` | thermal, epithermal and fast neutron fluence in the port disc |
+| `run_current.out` | neutron current through the aperture in the same three groups |
+| `run_dose_fast.out`, `run_dose_gamma.out` | fast-neutron and gamma kerma in tissue, Gy/source proton |
 | `run_flux_xz.out` | neutron fluence map in the x-z plane (read with `pk.read_tally`) |
+| `wwg.out` | weight window used by the main run (with `variance_reduction="wwg"`) |
 
 Multiply by `pk.PROTONS_PER_MA` (6.24 × 10¹⁵ protons/s) for the flux at 1 mA; `BSAResult`
-does it for you.
+does it for you. `pk.read_beam_quantities(folder)` reads the four criterion tallies of any run
+folder.
 
 ## Sources
 

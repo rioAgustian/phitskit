@@ -53,7 +53,7 @@ def test_input_follows_phits_rules(tmp_path):
     assert min(abs(z0 - p) for p in planes) > 0.01
     # the x-z map covers the whole assembly
     m = pk.KansaiBSA().model()
-    tr = text.split("[ T-Track ]")[2]
+    tr = next(t for t in text.split("[ T-Track ]") if "_flux_xz.out" in t)
     get = lambda k: float(re.search(rf"{k}\s*=\s*(\S+)", tr).group(1))
     assert get("xmin") <= -m.radius and get("xmax") >= m.radius
     assert get("ymin") <= -m.radius and get("ymax") >= m.radius
@@ -94,3 +94,46 @@ def test_simulate_bsa_with_fake_phits(tmp_path, monkeypatch):
 def test_bin_fraction_is_lethargy_weighted():
     f = pk.bnct._bin_fraction(np.array([1e-3]), np.array([1e-1]), 1e-2, np.inf)
     assert f[0] == pytest.approx(0.5)
+
+
+def test_kerma_constant_uses_total_atoms_per_gram():
+    # ICRU four-component tissue: n = 9.5806e22 atoms/g -> C = 1.602177e-10 * n * 1e-24
+    assert pk.kerma_constant("tissue") == pytest.approx(1.5350e-11, rel=1e-3)
+    assert set(pk.BEAM_LIMITS) == {"iaea2023", "tecdoc1223"}
+    assert pk.BEAM_LIMITS["iaea2023"]["phi_epi"] == ("min", 5e8)
+
+
+def test_criterion_tallies_and_weight_windows(tmp_path):
+    text = pk.write_bsa_input(tmp_path / "k.inp", variance_reduction="wwg-generate").read_text()
+    assert "negs" in text and "igamma" in text
+    assert "[ T-Cross ]" in text and re.search(r"\b997\b.*113\.097", text)   # aperture area
+    c = f"{pk.kerma_constant('tissue'):.6e}"
+    assert re.search(rf"\(\s*{c}\s+\d+\s+1\s+-4\s*\)", text)                  # neutron kerma
+    assert re.search(rf"\(\s*{c}\s+\d+\s+-5\s+-6\s*\)", text)                 # photon kerma
+    assert "[ T-WWG ]" in text and "[ Importance ]" not in text
+    use = pk.write_bsa_input(tmp_path / "w.inp", variance_reduction="wwg").read_text()
+    assert "infl:{wwg.out}" in use and "[ T-WWG ]" not in use
+    imp = pk.write_bsa_input(tmp_path / "i.inp", variance_reduction="importance").read_text()
+    assert "[ Importance ]" in imp and "infl:" not in imp
+    none = pk.write_bsa_input(tmp_path / "n.inp", variance_reduction="none").read_text()
+    assert "[ Importance ]" not in none and "infl:" not in none
+    with pytest.raises(ValueError):
+        pk.write_bsa_input(tmp_path / "x.inp", variance_reduction="bogus")
+
+
+def test_criteria_with_weight_window_run(tmp_path, monkeypatch):
+    monkeypatch.setenv("PHITSPATH", str(FAKE))
+    monkeypatch.chdir(tmp_path)
+    r = pk.simulate_bsa(histories=1000, verbose=False)
+    assert r.variance_reduction == "wwg" and (r.folder / "wwg.out").exists()
+    assert (r.folder / "wwg_generation" / "wwg.out").exists()
+    q = r.beam_quality()
+    assert q["J_phi"][0] == pytest.approx(0.8)
+    assert q["th_epi"][0] == pytest.approx(0.01)
+    df = r.criteria("iaea2023", k=2)
+    assert list(df["key"]) == ["phi_epi", "th_epi", "J_phi", "Df_phi", "Dg_phi"]
+    row = df.set_index("key").loc["J_phi"]
+    assert bool(row["pass"]) and bool(row["pass_2sigma"])
+    assert "IAEA" in r.summary() or "criteria" in r.summary().lower()
+    imp = pk.simulate_bsa(histories=1000, variance_reduction="importance", verbose=False)
+    assert imp.folder != r.folder and not (imp.folder / "wwg_generation").exists()
