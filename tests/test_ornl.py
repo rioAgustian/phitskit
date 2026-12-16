@@ -99,8 +99,8 @@ def test_load_volumes_groups_and_checks(odir, tmp_path):
     assert p.check["overlap_voxels"] == 0 and p.check["undefined_voxels"] == 0
     assert p.organs[8].volume == pytest.approx(4 / 3 * np.pi * 8, rel=0.03)
     assert p.organs[21].volume == pytest.approx(np.pi * 16, rel=0.05)
-    assert p.organs[8].group == "Lungs" and p.organs[21].group == "Cortical bone"
-    assert p.organs[7].group == "Skin" and p.organs[63].group == "Soft tissue"
+    assert p.organs[8].group == "lungs" and p.organs[21].group == "cortical_bone"
+    assert p.organs[7].group == "skin" and p.organs[63].group == "soft_tissue"
     lr = p.left_right_check()
     assert lr.loc[8, "left_cm3"] == 0                             # right lung only at x<0
     vc = p.volume_check()

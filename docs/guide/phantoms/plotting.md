@@ -87,12 +87,12 @@ Every plot function accepts the same four selectors:
 Organ IDs usually come from `ph.find(regex)` or `ph.ids_in_groups(group)`:
 
 ```python
-outer    = ["Skin", "Muscle", "Adipose / RST", "Breast", "Lymph nodes", "Air"]
-skeleton = ["Cortical bone", "Spongiosa", "Medullary cavity", "Cartilage", "Teeth"]
+outer    = ["skin", "muscle", "adipose/RST", "breast", "lymph_nodes", "air"]
+skeleton = ["cortical_bone", "spongiosa", "medullary_cavity", "cartilage", "teeth"]
 
 am.plot_projection("front", exclude_groups=outer)               # organs + skeleton
 am.plot_projection("left",  include_groups=skeleton)            # skeleton only
-am.plot_projection("front", exclude_groups=outer + skeleton + ["Blood"])   # soft organs
+am.plot_projection("front", exclude_groups=outer + skeleton + ["blood"])   # soft organs
 am.plot_slice("z", 30, include=am.find("Liver|Kidney|Spleen"))  # only three organs
 ```
 
@@ -119,8 +119,8 @@ phantom's right side appears on the image left. `shading=False` gives flat colou
 ## 3D organ surfaces
 
 ```python
-am.plot_organ_3d(["^Liver", "Kidney", "Spleen", "Pancreas"])     # regex names
-am.plot_organ_3d("Lungs", alpha=0.6, azim=-60, elev=15)          # a tissue group
+am.plot_organ_3d(["^Liver", "Kidney", "spleen", "pancreas"])     # regex names
+am.plot_organ_3d("lungs", alpha=0.6, azim=-60, elev=15)          # a tissue group
 vam.plot_organ_3d([95, 127])                                     # organ IDs
 ```
 
@@ -137,7 +137,7 @@ fig, axs = plt.subplots(1, 3, figsize=(14, 9))
 am.plot_projection("front", ax=axs[0], legend=False, title=False)
 am.plot_projection("front", ax=axs[1], exclude_groups=outer, legend=False, title=False)
 am.plot_projection("left",  ax=axs[2], include_groups=skeleton, title=False)
-for a, t in zip(axs, ["Skin", "Organs", "Skeleton"]):
+for a, t in zip(axs, ["skin", "Organs", "Skeleton"]):
     a.set_title(t)
 fig.savefig("mrcp_am_views.png")
 ```

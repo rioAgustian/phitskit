@@ -13,7 +13,7 @@ from pathlib import Path
 
 import numpy as np
 
-from .organs import TISSUE_GROUPS, Organ, build_organ_table
+from .organs import GROUP_COLORS, TISSUE_GROUPS, Organ, build_organ_table
 from .paths import mrcp_files
 from .tetmesh import TetMesh
 
@@ -52,15 +52,18 @@ class PhantomBase:
         import re
 
         r = re.compile(pattern, re.I)
-        return [u for u, o in self.organs.items() if r.search(o.name)]
+        # names use "_" for spaces; also match patterns written with spaces (old style)
+        return [u for u, o in self.organs.items()
+                if r.search(o.name) or r.search(o.name.replace("_", " "))]
 
     def ids_in_groups(self, groups) -> list[int]:
         """Organ IDs that belong to one or more tissue groups (see ``TISSUE_GROUPS``)."""
         if isinstance(groups, str):
             groups = [groups]
-        bad = set(groups) - set(TISSUE_GROUPS)
+        bad = {g for g in groups if g not in GROUP_COLORS}
         if bad:
             raise ValueError(f"Unknown group(s) {bad}; choose from {TISSUE_GROUPS}")
+        groups = {GROUP_COLORS.canonical(g) for g in groups}  # old spellings accepted
         return [u for u, o in self.organs.items() if o.group in groups]
 
     # ------------------------------------------------------------- colours
@@ -150,7 +153,7 @@ class MRCPPhantom(PhantomBase):
         self.files = files or {}
         for u in np.unique(mesh.tags).tolist():  # tags without a .cell entry
             if u not in self.organs:
-                self.organs[u] = Organ(id=u, name=f"Organ_{u}")
+                self.organs[u] = Organ(id=u, name=f"organ_{u}")
 
     @classmethod
     def load(cls, sex: str = "AM", phits_path: str | os.PathLike | None = None,

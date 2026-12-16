@@ -1,6 +1,6 @@
 """Interactive 3D views (rotate with the mouse, zoom with the wheel) with Plotly.
 
->>> fig = am.plot_3d(exclude_groups=["Skin", "Muscle", "Adipose / RST"])
+>>> fig = am.plot_3d(exclude_groups=["skin", "muscle", "adipose/RST"])
 >>> fig.show()                      # in Jupyter: drag to rotate, scroll to zoom
 >>> fig.write_html("am_organs.html")
 
@@ -17,6 +17,8 @@ BNCT beam shaping assemblies are drawn by :func:`plot_bsa_3d` (``bsa.plot_3d()``
 from __future__ import annotations
 
 import numpy as np
+
+from .naming import LabelDict
 
 __all__ = ["plot_3d", "organ_meshes", "cluster_decimate", "plot_bsa_3d", "bsa_meshes"]
 
@@ -161,8 +163,8 @@ def plot_3d(ph, include=None, exclude=None, include_groups=None, exclude_groups=
 
     Examples
     --------
-    >>> fig = pk.plot_3d(am, exclude_groups=["Muscle", "Adipose / RST", "Breast"],
-    ...                  opacity={"Skin": 0.12})
+    >>> fig = pk.plot_3d(am, exclude_groups=["muscle", "adipose/RST", "breast"],
+    ...                  opacity={"skin": 0.12})
     >>> fig.show()
     """
     try:
@@ -201,7 +203,8 @@ def plot_3d(ph, include=None, exclude=None, include_groups=None, exclude_groups=
             else:
                 t = ((np.log10(val) if log else val) - vmin) / ((vmax - vmin) or 1)
                 col = sample_colorscale(cmap, [float(np.clip(t, 0, 1))])[0]
-        op = opacity.get(m["name"], 1.0) if isinstance(opacity, dict) else (opacity or 1.0)
+        op = (LabelDict(opacity).get(m["name"], 1.0) if isinstance(opacity, dict)
+              else (opacity or 1.0))
         names = sorted({ph.organs[i].name for i in m["ids"]})
         hover = m["name"] if per_organ else (m["name"] + "<br>" + "<br>".join(names[:12])
                                              + ("<br>…" if len(names) > 12 else ""))
@@ -362,7 +365,7 @@ def bsa_meshes(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, n_ph
             fs.append(f + off)
             off += len(v)
         m = BSA_MATERIALS.get(mat)
-        out.append({"material": mat, "label": m.label if m else "void (vacuum)",
+        out.append({"material": mat, "label": m.label if m else "void",
                     "density": None if m is None else m.density,
                     "color": m.color if m else "#1B2631", "parts": parts.get(mat, []),
                     "verts": np.vstack(vs).astype(np.float32),
@@ -446,13 +449,13 @@ def plot_bsa_3d(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, opa
         z0 = model.z_rear - 0.25 * (model.z_front - model.z_rear)
         traces.append(go.Scatter3d(
             x=[z0, model.source_z], y=[0, 0], z=[0, 0], mode="lines",
-            line=dict(color="#C0392B", width=6), name="proton beam",
+            line=dict(color="#C0392B", width=6), name="proton_beam",
             hovertemplate="proton beam<extra></extra>"))
         t = np.linspace(0, 2 * np.pi, 73)
         rp = model.port_radius
         traces.append(go.Scatter3d(
             x=np.full_like(t, model.port_z), y=rp * np.cos(t), z=rp * np.sin(t), mode="lines",
-            line=dict(color="#C0392B", width=5, dash="dash"), name="beam port",
+            line=dict(color="#C0392B", width=5, dash="dash"), name="beam_port",
             hovertemplate=f"beam port: z = {model.port_z:.2f} cm, r = {rp:g} cm<extra></extra>"))
     eye = {"iso": (-1.1, -1.5, 0.9), "side": (0, -2.2, 0.05), "top": (0, -0.05, 2.2),
            "port": (2.2, -0.05, 0.05)}[view]

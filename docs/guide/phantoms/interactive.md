@@ -26,7 +26,7 @@ pip install "phitskit[interactive] @ https://github.com/rioAgustian/phitskit/arc
 
 ```python
 am = pk.load_ornl("AMALE")
-fig = am.plot_3d(exclude_groups=["Soft tissue"], opacity={"Skin": 0.12})
+fig = am.plot_3d(exclude_groups=["soft_tissue"], opacity={"skin": 0.12})
 fig.show()                                    # in Jupyter
 fig.write_html("ornl_amale_3d.html")          # stand-alone page
 ```
@@ -34,16 +34,16 @@ fig.write_html("ornl_amale_3d.html")          # stand-alone page
 The same call works for every phantom type:
 
 ```python
-pk.load_mrcp("AM").plot_3d(exclude_groups=["Muscle", "Adipose / RST", "Breast", "Air"],
-                           opacity={"Skin": 0.1})
-pk.load_voxel("AF").plot_3d(include_groups=["Cortical bone", "Spongiosa"], view="left")
+pk.load_mrcp("AM").plot_3d(exclude_groups=["muscle", "adipose/RST", "breast", "air"],
+                           opacity={"skin": 0.1})
+pk.load_voxel("AF").plot_3d(include_groups=["cortical_bone", "spongiosa"], view="left")
 ```
 
 | Argument | Meaning |
 |---|---|
 | `include`, `exclude`, `include_groups`, `exclude_groups` | tissue selection, as in the other plot functions |
 | `color_by` | `"group"` (one trace per tissue group), `"organ"` (one per organ) or `"value"` (with `values={id: value}`, e.g. organ doses) |
-| `opacity` | one number, or `{name: opacity}` such as `{"Skin": 0.12}` |
+| `opacity` | one number, or `{name: opacity}` such as `{"skin": 0.12}` |
 | `resolution` | simplification grid in cm (default 0.6 MRCP, 0.4 voxel/ORNL); smaller is finer and heavier |
 | `view` | initial camera: `"front"`, `"back"`, `"left"`, `"right"`, `"top"` |
 

@@ -1,6 +1,6 @@
 # Changelog
 
-## Unreleased
+## 0.8.0 — 2026-12-16
 
 **Faster installation**
 
@@ -8,9 +8,24 @@
   prebuilt wheel from the GitHub releases, instead of `git+https://...`, which cloned about
   30 MB of notebooks and docs images and built the package locally.
 - `.gitattributes` keeps notebooks, docs, tests and tools out of GitHub's source archives.
-- New GitHub Actions workflow builds the wheel and sdist on every `v*` tag and attaches them
-  to the release.
+- New GitHub Actions workflow builds the wheel and sdist on every `v*` tag, attaches them
+  to the GitHub release and publishes them to PyPI (trusted publishing).
 - Docs: table of optional extras; the large `notebook` extra is only for setups without Jupyter.
+
+**Naming convention: lowercase, no spaces**
+
+- Every user-facing name is now lowercase with no spaces; acronyms and chemical symbols keep
+  their capitals. Tissue groups: `"Muscle"` -> `"muscle"`, `"Adipose / RST"` -> `"adipose/RST"`,
+  `"Cortical bone"` -> `"cortical_bone"`, `"Brain / CNS"` -> `"brain/CNS"`, ORNL `"Soft tissue"` ->
+  `"soft_tissue"`. Organ names (MRCP, voxel `pk.ICRP110_ORGANS`, ORNL), BSA slabs and parts
+  (`"Pb_reflector"`, `"CaF2_moderator"`), BSA material labels (`"beryllium_target"`,
+  `"LiF-polyethylene"`, `"void"`) and the legends of the 2D and 3D viewers follow the same rule.
+- Backward compatible: `include_groups=`, `exclude_groups=`, `opacity={...}`,
+  `pk.GROUP_COLORS[...]` and `ph.find(...)` also accept the old spellings.
+- New `pk.to_label(name)` / `pk.label_key(name)` (module `phitskit.naming`) to convert names.
+- `BSAMaterial.description` keeps the long material text for PHITS input comments.
+- Docs: new Conventions > Naming section; examples, notebooks, BSA figures and interactive 3D
+  pages use the new names.
 
 **BNCT: interactive 3D view of the beam shaping assemblies**
 

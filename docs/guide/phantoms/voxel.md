@@ -52,7 +52,7 @@ i = vam.index_of("z", 46.0)         # lattice index of the plane containing z = 
 z = vam.centers("z")                # voxel-centre coordinates
 liver = vam.labels == 95            # boolean volume
 liver.sum() * vam.voxel_volume      # cm³
-sel = vam.mask_volume(exclude_groups=["Skin", "Muscle"])   # selection as a volume
+sel = vam.mask_volume(exclude_groups=["skin", "muscle"])   # selection as a volume
 ```
 
 The universe used for the space around the body (555 in the PHITS files) is a void cell. It is
@@ -82,13 +82,13 @@ have clear causes:
 
 | Group | Voxel AM (kg) | MRCP AM (kg) | Why |
 |---|---|---|---|
-| Liver | 1.800 | 2.360 | MRCP organ masses include regional blood (ICRP 145, Ch. 4) |
-| Spleen | 0.150 | 0.228 | as above |
-| Kidneys | 0.310 | 0.422 | as above |
-| Blood | 0.881 | 1.854 | MRCP models the large arteries and veins explicitly |
-| Airways | 0.152 | 0.055 | MRCP models thin target layers; voxel airways are thick voxelised volumes |
-| Lungs | 1.201 | 1.199 | — |
-| Cortical bone | 4.399 | 4.444 | — |
+| liver | 1.800 | 2.360 | MRCP organ masses include regional blood (ICRP 145, Ch. 4) |
+| spleen | 0.150 | 0.228 | as above |
+| kidneys | 0.310 | 0.422 | as above |
+| blood | 0.881 | 1.854 | MRCP models the large arteries and veins explicitly |
+| airways | 0.152 | 0.055 | MRCP models thin target layers; voxel airways are thick voxelised volumes |
+| lungs | 1.201 | 1.199 | — |
+| cortical_bone | 4.399 | 4.444 | — |
 
 Notebook [`02_ICRP110_voxel_vs_MRCP`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/02_ICRP110_voxel_vs_MRCP.ipynb)
 reproduces this table for all groups.

@@ -6,78 +6,82 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
+from .naming import LabelDict, to_label
+
 __all__ = ["Organ", "read_material_names", "read_cell_file", "tissue_group",
            "TISSUE_GROUPS", "GROUP_COLORS", "build_organ_table"]
 
 # Tissue groups, in legend order, with an anatomical-atlas colour for each.
-GROUP_COLORS: dict[str, str] = {
-    "Skin":               "#E3AE8C",
-    "Muscle":             "#B4554B",
-    "Adipose / RST":      "#F3E2AE",
-    "Breast":             "#F2BDC1",
-    "Cortical bone":      "#F4EFE1",
-    "Spongiosa":          "#D8C39A",
-    "Medullary cavity":   "#C4875A",
-    "Cartilage":          "#A7C7D9",
-    "Teeth":              "#FFFFFF",
-    "Blood":              "#8E1B22",
-    "Heart":              "#B8343F",
-    "Lungs":              "#F1A7B5",
-    "Airways":            "#6FA7D2",
-    "Brain / CNS":        "#D6C0DA",
-    "Eyes":               "#4F86C6",
-    "GI tract":           "#D88B6C",
-    "GI contents":        "#977552",
-    "Liver":              "#7A3B28",
-    "Kidneys":            "#9C3757",
-    "Spleen":             "#6B2346",
-    "Pancreas":           "#E1B157",
-    "Urinary":            "#E6D166",
-    "Lymph nodes":        "#6FB96F",
-    "Glands":             "#3F9C93",
-    "Other soft tissue":  "#C79F7C",
-    "Air":                "#E8F2FA",
-}
+# Labels follow the phitskit naming convention (lowercase, no spaces, acronyms kept;
+# see :mod:`phitskit.naming`); old spellings such as ``"Adipose / RST"`` still work as keys.
+GROUP_COLORS: dict[str, str] = LabelDict({
+    "skin":               "#E3AE8C",
+    "muscle":             "#B4554B",
+    "adipose/RST":        "#F3E2AE",
+    "breast":             "#F2BDC1",
+    "cortical_bone":      "#F4EFE1",
+    "spongiosa":          "#D8C39A",
+    "medullary_cavity":   "#C4875A",
+    "cartilage":          "#A7C7D9",
+    "teeth":              "#FFFFFF",
+    "blood":              "#8E1B22",
+    "heart":              "#B8343F",
+    "lungs":              "#F1A7B5",
+    "airways":            "#6FA7D2",
+    "brain/CNS":          "#D6C0DA",
+    "eyes":               "#4F86C6",
+    "GI_tract":           "#D88B6C",
+    "GI_contents":        "#977552",
+    "liver":              "#7A3B28",
+    "kidneys":            "#9C3757",
+    "spleen":             "#6B2346",
+    "pancreas":           "#E1B157",
+    "urinary":            "#E6D166",
+    "lymph_nodes":        "#6FB96F",
+    "glands":             "#3F9C93",
+    "other_soft_tissue":  "#C79F7C",
+    "air":                "#E8F2FA",
+})
 TISSUE_GROUPS = list(GROUP_COLORS)
 
 # (regex on organ name, group) - first match wins
 _RULES = [
-    (r"^skin", "Skin"),
-    (r"^muscle", "Muscle"),
-    (r"^rst", "Adipose / RST"),
-    (r"breast", "Breast"),
-    (r"cortical|cotical", "Cortical bone"),
-    (r"spongiosa|spogiosa", "Spongiosa"),
-    (r"medullary", "Medullary cavity"),
-    (r"cartilage", "Cartilage"),
-    (r"^teeth", "Teeth"),
-    (r"heart_wall", "Heart"),
-    (r"^lung", "Lungs"),
-    (r"blood", "Blood"),
-    (r"lung", "Lungs"),
-    (r"^et[12]|^bb\(|bronchi|trachea|oral_mucosa", "Airways"),
-    (r"brain|spinal_cord|pituitary", "Brain / CNS"),
-    (r"eye|cornea|aqueous|vitreous", "Eyes"),
-    (r"content", "GI contents"),
-    (r"stomach|intestine|colon|rectum|oesophagus|gall_bladder", "GI tract"),
-    (r"liver", "Liver"),
-    (r"kidney", "Kidneys"),
-    (r"spleen", "Spleen"),
-    (r"pancreas", "Pancreas"),
-    (r"bladder|ureter", "Urinary"),
-    (r"lymph", "Lymph nodes"),
-    (r"thyroid|thymus|adrenal|salivary|prostate|testis|ovar|uter|tonsil", "Glands"),
-    (r"^air", "Air"),
+    (r"^skin", "skin"),
+    (r"^muscle", "muscle"),
+    (r"^rst", "adipose/RST"),
+    (r"breast", "breast"),
+    (r"cortical|cotical", "cortical_bone"),
+    (r"spongiosa|spogiosa", "spongiosa"),
+    (r"medullary", "medullary_cavity"),
+    (r"cartilage", "cartilage"),
+    (r"^teeth", "teeth"),
+    (r"heart_wall", "heart"),
+    (r"^lung", "lungs"),
+    (r"blood", "blood"),
+    (r"lung", "lungs"),
+    (r"^et[12]|^bb\(|bronchi|trachea|oral_mucosa", "airways"),
+    (r"brain|spinal_cord|pituitary", "brain/CNS"),
+    (r"eye|cornea|aqueous|vitreous", "eyes"),
+    (r"content", "GI_contents"),
+    (r"stomach|intestine|colon|rectum|oesophagus|gall_bladder", "GI_tract"),
+    (r"liver", "liver"),
+    (r"kidney", "kidneys"),
+    (r"spleen", "spleen"),
+    (r"pancreas", "pancreas"),
+    (r"bladder|ureter", "urinary"),
+    (r"lymph", "lymph_nodes"),
+    (r"thyroid|thymus|adrenal|salivary|prostate|testis|ovar|uter|tonsil", "glands"),
+    (r"^air", "air"),
 ]
 
 
 def tissue_group(name: str) -> str:
-    """Anatomical group of an MRCP organ name, e.g. ``'Femora_upper_cortical'`` -> ``'Cortical bone'``."""
+    """Anatomical group of an MRCP organ name, e.g. ``'femora_upper_cortical'`` -> ``'cortical_bone'``."""
     n = name.lower()
     for pat, grp in _RULES:
         if re.search(pat, n):
             return grp
-    return "Other soft tissue"
+    return "other_soft_tissue"
 
 
 @dataclass
@@ -90,7 +94,7 @@ class Organ:
         Universe number in PHITS. It is also the cell and material number for the MRCP
         and the ICRP 110 organ ID for the voxel phantoms.
     name : str
-        Organ name, e.g. ``"Liver"`` or ``"Femora_upper_cortical"``.
+        Organ name, e.g. ``"liver"`` or ``"Femora_upper_cortical"``.
     density : float or None
         Mass density in g/cm³.
     volume : float or None
@@ -106,6 +110,7 @@ class Organ:
     group: str = field(init=False)
 
     def __post_init__(self):
+        self.name = to_label(self.name)
         self.group = tissue_group(self.name)
 
     @property
@@ -168,6 +173,6 @@ def build_organ_table(cell_file, material_file) -> dict[int, Organ]:
     cells = read_cell_file(cell_file)["cells"]
     table = {}
     for u, c in sorted(cells.items()):
-        name, dens = names.get(c["mat"], (f"Organ_{u}", None))
+        name, dens = names.get(c["mat"], (f"organ_{u}", None))
         table[u] = Organ(id=u, name=name, density=c["density"] or dens, volume=c["volume"])
     return table

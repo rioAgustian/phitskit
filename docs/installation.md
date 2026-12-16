@@ -23,7 +23,7 @@ Replace the version with the one you want from the
 [releases page](https://github.com/rioAgustian/phitskit/releases):
 
 ```bash
-pip install "phitskit[interactive] @ https://github.com/rioAgustian/phitskit/releases/download/v0.7.0/phitskit-0.7.0-py3-none-any.whl"
+pip install "phitskit[interactive] @ https://github.com/rioAgustian/phitskit/releases/download/v0.8.0/phitskit-0.8.0-py3-none-any.whl"
 ```
 
 !!! tip "Why not `git+https://...`?"

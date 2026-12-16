@@ -31,10 +31,10 @@ ph  = pk.load_phantom("voxel", "AM")   # choose the type with a string
 tab = am.organ_table()            # pandas DataFrame indexed by organ ID
 tab.head()
 
-am.find("Liver")                  # [9500]       organ IDs whose name matches (regex)
+am.find("liver")                  # [9500]       organ IDs whose name matches (regex)
 am.find("Kidney")                 # [8900, 9000, 9100, 9200, 9300, 9400]
 am.organs[9500].mass              # 2360.0 g
-am.ids_in_groups("Lungs")         # IDs in a tissue group
+am.ids_in_groups("lungs")         # IDs in a tissue group
 
 # total mass by tissue group, kg
 (tab.groupby("group")["mass_g"].sum() / 1000).sort_values(ascending=False)
@@ -50,9 +50,9 @@ am.plot_orthogonal(point=(0, 0, 30))           # coronal + sagittal + transverse
 am.plot_slice("z", 46)                         # one transverse cut (thorax)
 am.plot_projection("front")                    # skin surface
 am.plot_projection("front",                    # organs and skeleton
-                   exclude_groups=["Skin", "Muscle", "Adipose / RST", "Breast",
-                                   "Lymph nodes", "Air"])
-am.plot_organ_3d(["^Liver", "Kidney", "Spleen"])
+                   exclude_groups=["skin", "muscle", "adipose/RST", "breast",
+                                   "lymph_nodes", "air"])
+am.plot_organ_3d(["^Liver", "Kidney", "spleen"])
 plt.show()
 ```
 

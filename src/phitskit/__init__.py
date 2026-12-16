@@ -19,10 +19,11 @@ Medical Center (NeuCure / C-BENS type, 30 MeV protons on Be):
 >>> import phitskit as pk
 >>> am = pk.load_mrcp("AM")            # reads <PHITSPATH>/sample/icrp/mrcp/phantoms
 >>> am.plot_orthogonal((0, 0, 30))
->>> am.plot_projection("front", exclude_groups=["Skin", "Muscle", "Adipose / RST"])
+>>> am.plot_projection("front", exclude_groups=["skin", "muscle", "adipose/RST"])
 >>> vam = pk.load_voxel("AM")           # <PHITSPATH>/sample/icrp/voxel
 >>> vam.plot_orthogonal((0, 0, 30))    # same plotting API
 """
+from .naming import label_key, to_label
 from .organs import GROUP_COLORS, TISSUE_GROUPS, Organ, tissue_group
 from .paths import find_phits_path, mrcp_dir, mrcp_files
 from .phantom import MRCPPhantom, PhantomBase, load_mrcp, load_phantom
@@ -47,7 +48,7 @@ from .tetmesh import TetMesh, read_ele, read_node
 from .voxel import (ICRP110_ORGANS, VoxelPhantom, load_voxel, read_lattice, read_voxel_input,
                     voxel_files)
 
-__version__ = "0.7.0"
+__version__ = "0.8.0"
 
 __all__ = [
     "KansaiBSA", "ArdanaSardjonoBSA", "BSAModel", "Slab", "Segment", "BSAMaterial", "BSA_MATERIALS", "BSA_MODELS",
@@ -68,5 +69,5 @@ __all__ = [
     "tissue_group", "TISSUE_GROUPS", "GROUP_COLORS", "find_phits_path", "mrcp_dir",
     "mrcp_files", "plot_slice", "plot_orthogonal", "plot_projection", "plot_organ_3d",
     "group_legend", "use_style", "write_mrcp_input", "run_phits", "read_tdeposit_reg",
-    "values_from_tally",
+    "values_from_tally", "to_label", "label_key",
 ]

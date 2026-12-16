@@ -102,7 +102,7 @@ The voxel grid is used for volumes and for the 3D-like views. Two steps keep the
 ![Organs and skeleton](../../images/ornl_organs.png)
 
 The ORNL body tissue (muscle and fat together, in cells such as *legs*, *trunk*, *head and neck*) is
-the tissue group **Soft tissue**. Hide it with `exclude_groups=["Skin", "Soft tissue"]` to reveal
+the tissue group **`soft_tissue`**. Hide it with `exclude_groups=["skin", "soft_tissue"]` to reveal
 the organs.
 
 ## Geometry audit
