@@ -362,6 +362,12 @@ class BSAModel:
                       frameon=False)
         return ax
 
+    def plot_3d(self, **kw):
+        """Interactive 3D cut-away view (Plotly). See :func:`phitskit.interactive.plot_bsa_3d`."""
+        from .interactive import plot_bsa_3d
+
+        return plot_bsa_3d(self, **kw)
+
     def csg_check(self, step=0.5, path=None):
         """Write the geometry, read it back with phitskit's CSG evaluator and count points that
         belong to no cell or to several cells (gaps and overlaps). Returns a dict."""
@@ -590,6 +596,10 @@ class KansaiBSA:
         """Section through the beam axis coloured by material (see :meth:`BSAModel.plot`)."""
         return self.model().plot(ax=ax, **kw)
 
+    def plot_3d(self, **kw):
+        """Interactive 3D cut-away view (Plotly). See :func:`phitskit.interactive.plot_bsa_3d`."""
+        return self.model().plot_3d(**kw)
+
     def summary(self) -> str:
         return (f"Kansai BNCT BSA: {self.proton_energy:g} MeV protons, {self.proton_current_mA:g} mA, "
                 f"Be {10 * self.t_target:g} mm (d = {self.target_diameter:g} cm)\n"
@@ -795,6 +805,10 @@ class ArdanaSardjonoBSA:
     def plot(self, ax=None, **kw):
         """Section through the beam axis coloured by material (see :meth:`BSAModel.plot`)."""
         return self.model().plot(ax=ax, **kw)
+
+    def plot_3d(self, **kw):
+        """Interactive 3D cut-away view (Plotly). See :func:`phitskit.interactive.plot_bsa_3d`."""
+        return self.model().plot_3d(**kw)
 
     def summary(self) -> str:
         return (f"Optimised Ardana & Sardjono BSA, design {self.design}: {self.proton_energy:g} MeV protons, "

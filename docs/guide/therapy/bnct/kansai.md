@@ -24,6 +24,7 @@ import phitskit as pk
 bsa = pk.load_bsa("kansai")                 # or pk.KansaiBSA(collimator_diameter=12)
 bsa.dimensions()                            # every dimension with its source
 bsa.plot()                                  # section through the beam axis
+bsa.plot_3d()                               # interactive 3D cut-away
 
 res = pk.simulate_bsa(bsa, histories=10_000_000)   # weight windows, then the main run
 print(res.summary())

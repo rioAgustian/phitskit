@@ -8,6 +8,9 @@ Surfaces: MRCP uses the boundary triangles of each tissue's tetrahedra; voxel an
 phantoms use marching cubes on a lightly smoothed mask. Every surface is simplified by
 vertex clustering on a ``resolution`` grid so that the browser stays responsive.
 
+BNCT beam shaping assemblies are drawn by :func:`plot_bsa_3d` (``bsa.plot_3d()``): the exact
+(r, z) cell boundaries are revolved about the beam axis, with a cut-away that shows the layers.
+
 .. warning:: An exported HTML file contains the phantom surfaces. For the ICRP phantoms,
    whose redistribution is not allowed, keep such files to yourself.
 """
@@ -15,7 +18,7 @@ from __future__ import annotations
 
 import numpy as np
 
-__all__ = ["plot_3d", "organ_meshes", "cluster_decimate"]
+__all__ = ["plot_3d", "organ_meshes", "cluster_decimate", "plot_bsa_3d", "bsa_meshes"]
 
 
 def cluster_decimate(verts: np.ndarray, faces: np.ndarray, cell: float):
@@ -228,6 +231,238 @@ def plot_3d(ph, include=None, exclude=None, include_groups=None, exclude_groups=
                                                      " click legend to hide" if title else None)),
         scene=dict(aspectmode="data", xaxis=dict(title="x (cm)", **ax),
                    yaxis=dict(title="y (cm)", **ax), zaxis=dict(title="z (cm)", **ax),
+                   camera=dict(eye=dict(x=eye[0], y=eye[1], z=eye[2]), up=dict(x=0, y=0, z=1))),
+        height=height, width=width, margin=dict(l=0, r=0, t=40 if title else 0, b=0),
+        legend=dict(itemsizing="constant", bgcolor="rgba(255,255,255,0.7)"),
+        font=dict(family="Times New Roman, serif"), paper_bgcolor="white")
+    return fig
+
+
+# --------------------------------------------------------------------------- BNCT BSA
+def _revolve(r, z, phis):
+    """Vertices ``(len(phis) * len(r), 3)`` of the polyline ``(r, z)`` turned through ``phis``."""
+    c, s = np.cos(phis)[:, None], np.sin(phis)[:, None]
+    x = (c * r[None, :]).ravel()
+    y = (s * r[None, :]).ravel()
+    zz = np.broadcast_to(z[None, :], (len(phis), len(r))).ravel()
+    return np.column_stack([x, y, zz])
+
+
+def _bsa_edges(model, eps=1e-6):
+    """Boundaries between different materials in the (r, z) half-plane.
+
+    Returns ``[((r0, z0), (r1, z1), mat_a, mat_b), ...]`` where ``mat_a``/``mat_b`` are the
+    materials on the two sides (``"outside"`` beyond the envelope).
+    """
+    edges = []
+    R = model.radius
+    # lateral (cylindrical or conical) boundaries inside each slab
+    for s in model.slabs:
+        for g, _, (b0, b1) in model.bounds(s):
+            zm, rm = 0.5 * (s.z_lo + s.z_hi), 0.5 * (b0 + b1)
+            ma = model.material_at(rm - eps * 10, zm).item()
+            mb = model.material_at(rm + eps * 10, zm).item() if rm < R - 1e-9 else "outside"
+            if ma != mb:
+                edges.append(((b0, s.z_lo), (b1, s.z_hi), ma, mb))
+    # axial planes: rear, between slabs, front
+    planes = [model.slabs[0].z_lo] + [s.z_hi for s in model.slabs]
+    for zp in planes:
+        radii = {0.0, R}
+        for s in model.slabs:
+            if abs(s.z_hi - zp) < 1e-9:
+                radii |= {g.r_hi for g in s.segments}
+            if abs(s.z_lo - zp) < 1e-9:
+                radii |= {g.r_out for g in s.segments}
+        radii = sorted(radii)
+        for r0, r1 in zip(radii, radii[1:]):
+            if r1 - r0 < 1e-9:
+                continue
+            rm = 0.5 * (r0 + r1)
+            ma = model.material_at(rm, zp - eps).item()
+            mb = model.material_at(rm, zp + eps).item()
+            if ma != mb:
+                edges.append(((r0, zp), (r1, zp), ma, mb))
+    return edges
+
+
+def bsa_meshes(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, n_phi=96):
+    """Triangle meshes of a BSA, one per material, built by revolving the (r, z) cells.
+
+    Parameters
+    ----------
+    bsa : KansaiBSA, ArdanaSardjonoBSA or BSAModel
+    exclude : iterable of str
+        Material keys that are not drawn (default air and vacuum).
+    cutaway : float
+        Angle in degrees of the wedge removed to show the inside (0 = closed assembly).
+    cut_angle : float
+        Direction (degrees from +x towards +y) of the middle of the removed wedge.
+    n_phi : int
+        Segments of a full turn.
+
+    Returns
+    -------
+    list of dict
+        ``{"material", "label", "parts", "verts", "faces"}``, with ``verts`` in cm in the
+        BSA frame (beam along +z).
+    """
+    from .bnct import BSA_MATERIALS
+
+    model = bsa if hasattr(bsa, "slabs") else bsa.model()
+    exclude = set(exclude or ())
+    cutaway = float(np.clip(cutaway, 0.0, 359.0))
+    span = 2 * np.pi - np.radians(cutaway)
+    start = np.radians(cut_angle + cutaway / 2.0)
+    nseg = max(3, int(np.ceil(n_phi * span / (2 * np.pi))))
+    phis = start + np.linspace(0.0, span, nseg + 1)
+    closed = cutaway == 0
+    if closed:
+        phis = phis[:-1]
+
+    pieces: dict[str, list] = {}
+
+    def add(mat, v, f):
+        if mat in ("outside",) or mat in exclude:
+            return
+        pieces.setdefault(mat, []).append((v, f))
+
+    # revolved surfaces of every material boundary
+    for (r0, z0), (r1, z1), ma, mb in _bsa_edges(model):
+        if r0 < 1e-12 and r1 < 1e-12:
+            continue
+        v = _revolve(np.array([r0, r1]), np.array([z0, z1]), phis)
+        n = len(phis)
+        k = np.arange(n if closed else n - 1)
+        a, b = 2 * k, 2 * ((k + 1) % n)
+        f = np.concatenate([np.column_stack([a, a + 1, b + 1]), np.column_stack([a, b + 1, b])])
+        add(ma, v, f)
+        add(mb, v, f)
+
+    # flat faces where the wedge was cut
+    if not closed:
+        for s in model.slabs:
+            for g, (a0, a1), (b0, b1) in model.bounds(s):
+                if g.material in exclude:
+                    continue
+                quad_r = np.array([a0, b0, b1, a1])
+                quad_z = np.array([s.z_lo, s.z_lo, s.z_hi, s.z_hi])
+                for ph in (phis[0], phis[-1]):
+                    v = _revolve(quad_r, quad_z, np.array([ph]))
+                    add(g.material, v, np.array([[0, 1, 2], [0, 2, 3]]))
+
+    parts: dict[str, list] = {}
+    for _, s, g, _ in model.cells():
+        if g.name not in parts.setdefault(g.material, []):
+            parts[g.material].append(g.name)
+    out = []
+    for mat in [m for m in model.materials_used() + ["void"] if m in pieces]:
+        vs, fs, off = [], [], 0
+        for v, f in pieces[mat]:
+            vs.append(v)
+            fs.append(f + off)
+            off += len(v)
+        m = BSA_MATERIALS.get(mat)
+        out.append({"material": mat, "label": m.label if m else "void (vacuum)",
+                    "density": None if m is None else m.density,
+                    "color": m.color if m else "#1B2631", "parts": parts.get(mat, []),
+                    "verts": np.vstack(vs).astype(np.float32),
+                    "faces": np.vstack(fs).astype(np.int32)})
+    return out
+
+
+def plot_bsa_3d(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, opacity=None,
+                n_phi=96, beam=True, show_axes=False, view="iso", height=700, width=None,
+                title=True):
+    """Interactive 3D view of a BNCT beam shaping assembly: rotate, zoom, hide materials.
+
+    The assembly is coaxial, so every cell boundary of :meth:`BSAModel.table` is turned about
+    the beam axis. A wedge of ``cutaway`` degrees is removed to show the layers; each
+    material is one Plotly ``Mesh3d`` trace, so clicking a legend entry hides it and hovering
+    shows the material, its density and the parts made of it.
+
+    Parameters
+    ----------
+    bsa : KansaiBSA, ArdanaSardjonoBSA or BSAModel
+    exclude : iterable of str
+        Material keys not drawn (default ``("air", "void")``).
+    cutaway : float
+        Opening of the removed wedge in degrees; 0 shows the closed assembly, 180 a half.
+    cut_angle : float
+        Direction (degrees, from +x towards +y) of the centre of the removed wedge.
+    opacity : float or dict, optional
+        One opacity, or ``{material_key: opacity}``, e.g. ``{"pe": 0.2}``.
+    n_phi : int
+        Segments of a full turn (smoothness of the round surfaces).
+    beam : bool
+        Draw the proton beam (red line on the axis) and the beam port (red circle).
+    show_axes : bool
+        Show the axes and grid.
+    view : {"iso", "side", "top", "port"}
+        Initial camera: oblique, side, from above, or looking into the beam port.
+    height, width : int
+        Figure size in pixels.
+    title : bool or str
+        Automatic title, a custom title, or ``False``.
+
+    Returns
+    -------
+    plotly.graph_objects.Figure
+
+    Notes
+    -----
+    The plot axes are the BSA axes, with the beam (+z) drawn horizontally.
+
+    Examples
+    --------
+    >>> bsa = pk.load_bsa("kansai")
+    >>> fig = bsa.plot_3d(opacity={"pe": 0.25})
+    >>> fig.write_html("kansai_bsa_3d.html", include_plotlyjs="cdn")
+    """
+    try:
+        import plotly.graph_objects as go
+    except ImportError as e:  # pragma: no cover
+        raise ImportError("plot_bsa_3d needs plotly: pip install plotly") from e
+
+    model = bsa if hasattr(bsa, "slabs") else bsa.model()
+    meshes = bsa_meshes(model, exclude=exclude, cutaway=cutaway, cut_angle=cut_angle, n_phi=n_phi)
+    if not meshes:
+        raise ValueError("nothing to draw: every material is excluded")
+    traces = []
+    for m in meshes:
+        v, f = m["verts"], m["faces"]
+        op = opacity.get(m["material"], 1.0) if isinstance(opacity, dict) else (opacity or 1.0)
+        hover = m["label"]
+        if m["density"] is not None:
+            hover += f"<br>{m['density']:.4g} g/cm³"
+        hover += "<br>" + "<br>".join(m["parts"])
+        # plot frame: horizontal = beam (z), depth = x, vertical = y
+        traces.append(go.Mesh3d(
+            x=v[:, 2], y=v[:, 0], z=v[:, 1], i=f[:, 0], j=f[:, 1], k=f[:, 2],
+            color=m["color"], opacity=op, name=m["label"], showlegend=True,
+            hovertemplate=hover.replace("%", "%%") + "<extra></extra>", flatshading=True,
+            lighting=dict(ambient=0.55, diffuse=0.7, specular=0.15, roughness=0.6, fresnel=0.05),
+            lightposition=dict(x=-1000, y=-2000, z=3000)))
+    if beam:
+        z0 = model.z_rear - 0.25 * (model.z_front - model.z_rear)
+        traces.append(go.Scatter3d(
+            x=[z0, model.source_z], y=[0, 0], z=[0, 0], mode="lines",
+            line=dict(color="#C0392B", width=6), name="proton beam",
+            hovertemplate="proton beam<extra></extra>"))
+        t = np.linspace(0, 2 * np.pi, 73)
+        rp = model.port_radius
+        traces.append(go.Scatter3d(
+            x=np.full_like(t, model.port_z), y=rp * np.cos(t), z=rp * np.sin(t), mode="lines",
+            line=dict(color="#C0392B", width=5, dash="dash"), name="beam port",
+            hovertemplate=f"beam port: z = {model.port_z:.2f} cm, r = {rp:g} cm<extra></extra>"))
+    eye = {"iso": (-1.1, -1.5, 0.9), "side": (0, -2.2, 0.05), "top": (0, -0.05, 2.2),
+           "port": (2.2, -0.05, 0.05)}[view]
+    ax = dict(visible=show_axes, showbackground=False)
+    fig = go.Figure(traces)
+    fig.update_layout(
+        title=(title if isinstance(title, str) else (f"{model.name}: drag to rotate, scroll to "
+                                                     "zoom, click legend to hide" if title else None)),
+        scene=dict(aspectmode="data", xaxis=dict(title="z (cm), beam", **ax),
+                   yaxis=dict(title="x (cm)", **ax), zaxis=dict(title="y (cm)", **ax),
                    camera=dict(eye=dict(x=eye[0], y=eye[1], z=eye[2]), up=dict(x=0, y=0, z=1))),
         height=height, width=width, margin=dict(l=0, r=0, t=40 if title else 0, b=0),
         legend=dict(itemsizing="constant", bgcolor="rgba(255,255,255,0.7)"),

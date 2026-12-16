@@ -26,3 +26,6 @@ res = pk.simulate_bsa(bsa, histories=10_000_000)  # T-WWG step, then the main ru
 res.plot_spectrum()
 res.criteria()
 ```
+
+Both assemblies can also be explored in 3D: rotate, zoom and hide materials in the
+[interactive 3D BSA viewer](interactive.md) (`bsa.plot_3d()`).

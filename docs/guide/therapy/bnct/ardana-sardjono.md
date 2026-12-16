@@ -26,6 +26,7 @@ import phitskit as pk
 bsa = pk.load_bsa("ardana-sardjono")          # design R-0223 (= pk.ArdanaSardjonoBSA())
 bsa.dimensions()                              # the nine design variables and the fixed parts
 bsa.plot()
+bsa.plot_3d()                                 # interactive 3D cut-away
 
 res = pk.simulate_bsa(bsa, histories=10_000_000)   # T-WWG step, then the main run
 print(res.summary())                          # includes the published R-0223 values
