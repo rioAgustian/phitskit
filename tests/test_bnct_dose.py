@@ -49,13 +49,14 @@ def test_protocol_lookup_and_factors():
     assert p.ppm(skin) == pytest.approx(30.0)               # group "skin": 1.5 x blood
     assert p.cbe_for(skin) == 2.5
     assert p.cbe_for(mucosa) == 4.9                         # part of the name
-    assert p.cbe_for(brain) == 1.35                         # tissue group brain/CNS
+    assert p.cbe_for(brain) == 1.3                          # normal tissue default
     assert p.ppm(liver) == 20.0 and p.cbe_for(liver) == p.default_cbe
     f = p.factors(liver)
-    assert f["boron"] == pytest.approx(1.35 * 20.0)
-    assert f["hydrogen"] == f["other"] == 2.5 and f["photon"] == 1.0
+    assert f["boron"] == pytest.approx(1.3 * 20.0)
+    assert f["hydrogen"] == f["other"] == f["nitrogen"] == 3.2 and f["photon"] == 1.0
     assert p.factors(tumour=True)["boron"] == pytest.approx(3.8 * 3.5 * 20.0)
     # an organ ID beats a group
+    assert pk.BNCTProtocol(cbe={"brain/CNS": 1.35}).cbe_for(brain) == 1.35   # tissue group
     p2 = pk.BNCTProtocol(cbe={4: 4.25, "liver": 1.0})
     assert p2.cbe_for(liver) == 4.25
     with pytest.raises(ValueError):
@@ -145,7 +146,7 @@ def test_simulate_with_fake_phits(phantom_dir, phantom, tmp_path, monkeypatch):
     liver = df[df["organ"] == "liver"].iloc[0]
     rate = pk.PROTONS_PER_MA * 60
     assert liver["boron_Gy_per_min"] == pytest.approx(3.0e-17 * 25 * rate)
-    expect = rate * (1.35 * 25 * 3e-17 + 2.5 * 2e-17 + 2.5 * 5e-17 + 2.5 * 4e-18 + 6e-17)
+    expect = rate * (1.3 * 25 * 3e-17 + 3.2 * 2e-17 + 3.2 * 5e-17 + 3.2 * 4e-18 + 6e-17)
     assert liver["weighted_GyEq_per_min"] == pytest.approx(expect)
     assert res.weighted_rate("liver", proto) == pytest.approx(expect)
     assert res.treatment_time(12.0, "liver", proto) == pytest.approx(12.0 / expect)

@@ -105,9 +105,11 @@ def _match(table: dict, organ, default):
 class BNCTProtocol:
     """Boron uptake and biological weighting of a BNCT treatment.
 
-    The defaults are typical values for **BPA** (boronophenylalanine) used in clinical BNCT
-    (Coderre and Morris, Radiat. Res. 151 (1999) 1; Kyoto/Osaka head-and-neck and brain
-    protocols); check them against your own protocol.
+    The defaults are common values for **BPA** (boronophenylalanine) in head-and-neck and brain
+    BNCT (Coderre and Morris, Radiat. Res. 151 (1999) 1): 25 ppm in blood, tumour-to-blood 3.5,
+    CBE 1.3 for normal tissue (2.5 skin, 4.9 mucosa) and 3.8 for tumour, RBE 3.2 for the
+    nitrogen and fast-neutron (hydrogen) doses and 1.0 for photons. Every value is a field you
+    can change, e.g. ``BNCTProtocol(blood_ppm=20, tumour_to_blood=4.0, rbe_hydrogen=2.5)``.
 
     Parameters
     ----------
@@ -122,7 +124,7 @@ class BNCTProtocol:
         use ``default_cbe``.
     rbe_hydrogen, rbe_nitrogen, rbe_photon : float
         RBE of the hydrogen (and ``other``) neutron dose, the nitrogen dose and the photon dose.
-        2.5 follows the PHITS BNCT sample; 3.2 is also common for neutrons.
+        3.2 by default; the PHITS BNCT sample uses 2.5.
     tumour_to_blood, cbe_tumour : float
         Boron ratio and CBE of the tumour (BPA: 3.5 and 3.8).
     """
@@ -131,10 +133,10 @@ class BNCTProtocol:
     blood_ppm: float = 25.0
     tissue_to_blood: dict = field(default_factory=lambda: {"skin": 1.5})
     default_ratio: float = 1.0
-    cbe: dict = field(default_factory=lambda: {"skin": 2.5, "mucosa": 4.9, "brain/CNS": 1.35})
-    default_cbe: float = 1.35
-    rbe_hydrogen: float = 2.5
-    rbe_nitrogen: float = 2.5
+    cbe: dict = field(default_factory=lambda: {"skin": 2.5, "mucosa": 4.9})
+    default_cbe: float = 1.3
+    rbe_hydrogen: float = 3.2
+    rbe_nitrogen: float = 3.2
     rbe_photon: float = 1.0
     tumour_to_blood: float = 3.5
     cbe_tumour: float = 3.8

@@ -13,10 +13,12 @@ tumour-to-blood ratio and weighting factor.
 
 ## In one call
 
+The phantom is your choice: `"AM"` (adult male) or `"AF"` (adult female).
+
 ```python
 import phitskit as pk
 
-am = pk.load_mrcp("AM")
+am = pk.load_mrcp("AM")                          # or pk.load_mrcp("AF")
 pos = pk.aim_beam(am, target="brain", direction="+x", gap=2.0)   # port 2 cm from the skin
 
 # 1. accurate: a dump (phase space) of the BSA exit, when available
@@ -31,6 +33,38 @@ res.table(proto)                                  # Gy/min and Gy-Eq/min per org
 res.treatment_time(limit=12.0, organ="skin", protocol=proto)    # minutes
 res.table(proto, minutes=40)                      # doses for a 40 min irradiation
 ```
+
+## Head, neck and brain examples
+
+```python
+import phitskit as pk
+
+sex = "AF"                                        # or "AM"
+ph = pk.load_mrcp(sex)
+bsa = pk.load_bsa("kansai")                       # or a dump: "bsa_kansai.npz"
+proto = pk.BNCTProtocol()                         # 25 ppm blood, tumour/blood 3.5
+
+# Brain tumour, lateral field: aim at the brain, port 2 cm from the skin
+pos = pk.aim_beam(ph, "brain", "+x", gap=2.0)
+brain = pk.simulate_bnct_mrcp(bsa, sex, pos, "+x", phantom=ph)
+t = brain.treatment_time(limit=12.0, organ="skin", protocol=proto)   # skin mean 12 Gy-Eq
+brain.tumour("brain", proto)                       # tumour dose rates in the brain
+brain.table(proto, minutes=t).head(10)
+brain.plot_organs(proto, organs=["brain", "skin", "eye", "lens", "spinal_cord"], minutes=t)
+
+# Head and neck (e.g. parotid tumour), lateral field
+pos = pk.aim_beam(ph, "parotid", "-x", gap=2.0)
+hn = pk.simulate_bnct_mrcp(bsa, sex, pos, "-x", phantom=ph)
+t = hn.treatment_time(limit=12.0, organ="mucosa", protocol=proto)   # oral mucosa constraint
+hn.tumour("parotid", proto)
+hn.plot_organs(proto, organs=["mucosa", "skin", "salivary", "thyroid", "brain", "spinal_cord"],
+               minutes=t)
+hn.plot_map("weighted", proto, tumour=True)        # tumour dose if the tumour were anywhere
+```
+
+Organ names are those of the MRCP files in the phitskit naming convention; `ph.find("parotid")`
+lists matching organs. Mean organ doses understate peak doses, so check small organs (lens,
+mucosa) and the dose map as well.
 
 ## The beam
 
@@ -57,8 +91,8 @@ PHITS `[T-Deposit]` with the `mother` parameter and the kerma approximation (`ne
 | Component | Scored as | Default weighting |
 |---|---|---|
 | `boron` | neutron kerma of B: 10B(n,α)7Li, per ppm of 10B | CBE x concentration |
-| `nitrogen` | neutron kerma of N: 14N(n,p)14C | `rbe_nitrogen` = 2.5 |
-| `hydrogen` | neutron kerma of H: recoil protons | `rbe_hydrogen` = 2.5 |
+| `nitrogen` | neutron kerma of N: 14N(n,p)14C | `rbe_nitrogen` = 3.2 |
+| `hydrogen` | neutron kerma of H: recoil protons | `rbe_hydrogen` = 3.2 |
 | `other` | neutron kerma of all other nuclei (O, C, P, Ca ...) | `rbe_hydrogen` |
 | `photon` | photon kerma: beam photons and capture gamma rays | `rbe_photon` = 1.0 |
 
@@ -68,23 +102,24 @@ field, and the boron dose is scaled to each organ's concentration afterwards.
 ## Boron uptake and weighting
 
 `pk.BNCTProtocol` holds the blood concentration, tissue-to-blood ratios, CBE and RBE factors.
-The defaults are typical values for BPA; set your own protocol's values.
+The defaults are common values for BPA in head-and-neck and brain BNCT. Every value is
+adjustable, so researchers can set their own protocol.
 
 | Parameter | Default (BPA) |
 |---|---|
 | `blood_ppm` | 25 |
 | `tissue_to_blood` | skin 1.5, others 1.0 (`default_ratio`) |
-| `cbe` | skin 2.5, mucosa 4.9, brain/CNS 1.35, others 1.35 (`default_cbe`) |
+| `cbe` | normal tissue 1.3 (`default_cbe`), skin 2.5, mucosa 4.9 |
 | `tumour_to_blood`, `cbe_tumour` | 3.5, 3.8 |
-| `rbe_hydrogen`, `rbe_nitrogen`, `rbe_photon` | 2.5, 2.5, 1.0 |
+| `rbe_hydrogen`, `rbe_nitrogen`, `rbe_photon` | 3.2, 3.2, 1.0 (the PHITS BNCT sample uses 2.5 for neutrons) |
 
 Keys of `tissue_to_blood` and `cbe` can be an organ ID, an organ name (`"skin_head"`), a part of
 a name (`"mucosa"`) or a tissue group (`"brain/CNS"`), following the
 [naming convention](../../conventions.md).
 
 ```python
-proto = pk.BNCTProtocol(blood_ppm=20.0, rbe_hydrogen=3.2, rbe_nitrogen=3.2,
-                        cbe={"skin": 2.5, "mucosa": 4.9, "brain/CNS": 1.35, "liver": 4.25})
+proto = pk.BNCTProtocol(blood_ppm=20.0, tumour_to_blood=4.0, rbe_hydrogen=2.5, rbe_nitrogen=2.5,
+                        cbe={"skin": 2.5, "mucosa": 4.9, "brain/CNS": 1.35})
 res.components("brain", proto)        # Gy/min of each component, and the weighted ones
 res.tumour("brain", proto)            # a tumour in the brain: tumour boron and CBE
 ```
