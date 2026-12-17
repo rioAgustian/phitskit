@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.10.4 — 2026-12-17
+
+- Progress bar fix: the bar now shows the total, percentage and time left
+  (e.g. `48%| 1.20M/2.50M [04:43<05:06, 4.25khist/s, batch 23]`). It read the number of
+  batches from a misspelt key (`maxbas` instead of PHITS's `maxbch`), so it never knew the
+  total and showed `1.20M/?`.
+
 ## 0.10.3 — 2026-12-17
 
 - `pk.simulate_bnct` refuses a set-up where the BSA cuts into the body
@@ -33,7 +40,7 @@
   on an axial cut and front and side views; `setup.plot_3d()` (`pk.plot_beam_setup_3d`) is an
   interactive 3D view with the real BSA layers at the beam port.
 - Progress bar while PHITS runs (`pk.run_phits` and every `pk.simulate_*`): histories done
-  out of `maxcas` x `maxbas`, batch, elapsed time and time left, from the `bat[ n] ncas = ...`
+  out of `maxcas` x `maxbch`, batch, elapsed time and time left, from the `bat[ n] ncas = ...`
   lines PHITS prints after each batch, with `batch.out` as a fallback. Uses `tqdm` when
   installed. `run_phits(..., progress=False)` or `PHITSKIT_PROGRESS=0` turns it off;
   `quiet=False` also prints the PHITS console output live.

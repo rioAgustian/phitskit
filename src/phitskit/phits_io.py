@@ -401,19 +401,19 @@ def _param_value(text, key):
 
 
 def _run_plan(inp):
-    """``(maxcas, maxbas, batch_file_name)`` read from a PHITS input, None where unknown."""
+    """``(maxcas, maxbch, batch_file_name)`` read from a PHITS input, None where unknown."""
     try:
         text = Path(inp).read_text(errors="replace")
     except OSError:
         return None, None, "batch.out"
-    maxcas, maxbas = _param_value(text, "maxcas"), _param_value(text, "maxbas")
+    maxcas, maxbch = _param_value(text, "maxcas"), _param_value(text, "maxbch")
     m = re.search(r"(?im)^\s*file\(22\)\s*=\s*(\S+)", text)
-    return (int(maxcas) if maxcas else None, int(maxbas) if maxbas else None,
+    return (int(maxcas) if maxcas else None, int(maxbch) if maxbch else None,
             m.group(1) if m else "batch.out")
 
 
 class _ProgressBar:
-    """Text progress bar for a PHITS run: histories done out of maxcas x maxbas.
+    """Text progress bar for a PHITS run: histories done out of maxcas x maxbch.
 
     Uses ``tqdm`` (notebook widget or terminal) when it is installed, else draws its
     own one-line bar on stderr with carriage returns.
@@ -481,11 +481,11 @@ def run_phits(inp, phits_path=None, cwd=None, timeout=None, quiet=True, progress
     """Run PHITS on ``inp`` and wait for it to finish. Returns the CompletedProcess.
 
     While PHITS runs, a progress bar shows the histories done out of
-    ``maxcas x maxbas`` (from the input's [Parameters]), the batch number, the elapsed
+    ``maxcas x maxbch`` (from the input's [Parameters]), the batch number, the elapsed
     time and an estimate of the time left. It follows the ``bat[ n] ncas = ...`` lines
     PHITS prints after each batch, and ``batch.out`` (or ``file(22)``) as a fallback when
     the console output is buffered. The bar moves once per batch, so give a run several
-    batches (``maxbas``) for a smooth bar. Uses ``tqdm`` when installed.
+    batches (``maxbch``) for a smooth bar. Uses ``tqdm`` when installed.
 
     Parameters
     ----------
@@ -604,8 +604,8 @@ def _run_process(cmd, cwd, env, timeout, quiet, inp, progress):
     whole process tree on KeyboardInterrupt (Jupyter "Interrupt kernel", Ctrl+C) or timeout."""
     bar = None
     if progress:
-        maxcas, maxbas, bfile = _run_plan(inp)
-        total = maxcas * maxbas if maxcas and maxbas else None
+        maxcas, maxbch, bfile = _run_plan(inp)
+        total = maxcas * maxbch if maxcas and maxbch else None
         batch_path = Path(cwd) / bfile
         try:
             t_start = batch_path.stat().st_mtime

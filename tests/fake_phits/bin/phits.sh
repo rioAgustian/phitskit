@@ -18,9 +18,9 @@ text = inp.read_text()
 here = inp.parent
 rng = np.random.default_rng(1)
 
-# console progress like PHITS: one 'bat[ n] ncas = ...' line per batch (maxcas x maxbas)
+# console progress like PHITS: one 'bat[ n] ncas = ...' line per batch (maxcas x maxbch)
 _mc = re.search(r"(?im)^\s*maxcas\s*=\s*(\d+)", text)
-_mb = re.search(r"(?im)^\s*maxbas\s*=\s*(\d+)", text)
+_mb = re.search(r"(?im)^\s*maxbch\s*=\s*(\d+)", text)
 if _mc and _mb:
     for _b in range(1, int(_mb.group(1)) + 1):
         print(f"bat[{_b:6d}] ncas = {_b * int(_mc.group(1)):12d}. : "

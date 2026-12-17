@@ -112,8 +112,10 @@ def test_run_phits_progress_bar(tmp_path, monkeypatch, capsys):
     fake = Path(__file__).parent / "fake_phits"
     monkeypatch.setenv("PHITSPATH", str(fake))
     monkeypatch.delenv("PHITSKIT_PROGRESS", raising=False)
+    import sys
+    monkeypatch.setitem(sys.modules, "tqdm.auto", None)        # the built-in text bar
     inp = tmp_path / "p.inp"
-    inp.write_text("[ Title ]\nprogress test\n\n[ Parameters ]\n maxcas = 250\n maxbas = 4\n"
+    inp.write_text("[ Title ]\nprogress test\n\n[ Parameters ]\n maxcas = 250\n maxbch = 4\n"
                    " file(22) = mybatch.out\n\n[ End ]\n")
     assert _run_plan(inp) == (250, 4, "mybatch.out")
     proc = pk.run_phits(inp)
@@ -126,6 +128,22 @@ def test_run_phits_progress_bar(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("PHITSKIT_PROGRESS", "0")
     pk.run_phits(inp)
     assert capsys.readouterr().err == ""
+
+
+def test_run_phits_progress_bar_tqdm_has_total(tmp_path, monkeypatch, capsys):
+    """With tqdm the bar shows done/total and a percentage, not '1.20M/?'."""
+    from pathlib import Path
+
+    pytest.importorskip("tqdm")
+    import phitskit as pk
+
+    monkeypatch.setenv("PHITSPATH", str(Path(__file__).parent / "fake_phits"))
+    monkeypatch.delenv("PHITSKIT_PROGRESS", raising=False)
+    inp = tmp_path / "t.inp"
+    inp.write_text("[ Title ]\ntqdm test\n\n[ Parameters ]\n maxcas = 250\n maxbch = 4\n\n[ End ]\n")
+    pk.run_phits(inp)
+    err = capsys.readouterr().err
+    assert "1.00k/1.00k" in err and "100%" in err and "/?" not in err
 
 
 def _alive(pid):
@@ -143,7 +161,7 @@ def _alive(pid):
 
 def _hang_input(tmp_path):
     inp = tmp_path / "h.inp"
-    inp.write_text("[ Title ]\nHANG test\n\n[ Parameters ]\n maxcas = 10\n maxbas = 100\n\n[ End ]\n")
+    inp.write_text("[ Title ]\nHANG test\n\n[ Parameters ]\n maxcas = 10\n maxbch = 100\n\n[ End ]\n")
     return inp
 
 
@@ -195,3 +213,13 @@ def test_run_phits_timeout_kills_process_tree(tmp_path, monkeypatch):
     pids = [int(p) for p in (tmp_path / "hang_pids.txt").read_text().split()]
     time.sleep(0.2)
     assert not any(_alive(p) for p in pids)
+
+
+def test_run_plan_reads_generated_inputs(tmp_path):
+    """The bar's total comes from maxcas x maxbch in inputs phitskit writes."""
+    import phitskit as pk
+    from phitskit.phits_io import _run_plan
+
+    inp = pk.write_bsa_input(tmp_path / "bsa.inp", pk.load_bsa("kansai"), maxcas=120000, maxbch=25)
+    maxcas, maxbch, _ = _run_plan(inp)
+    assert (maxcas, maxbch) == (120000, 25)

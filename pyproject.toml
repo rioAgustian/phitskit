@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "phitskit"
-version = "0.10.3"
+version = "0.10.4"
 description = "Python toolkit coupled with PHITS: load and visualise the ICRP adult reference phantoms (ICRP 145 MRCP, ICRP 110 voxel) and ORNL stylised phantoms with matplotlib."
 readme = "README.md"
 requires-python = ">=3.9"
