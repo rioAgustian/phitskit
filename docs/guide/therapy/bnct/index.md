@@ -46,3 +46,5 @@ The beam of either BSA (a dump of its exit, or its port spectrum) can irradiate 
 (MRCP, ICRP 110 voxel, ORNL): [dosimetry in phantoms](dosimetry.md) gives the boron, nitrogen,
 hydrogen and photon dose of every organ and of a spherical tumour's GTV, CTV and PTV, with
 RBE/CBE weighting and DVHs (`pk.simulate_bnct`, `pk.TumourSphere`, `pk.BNCTProtocol`).
+[Normal-tissue tolerance](tolerance.md) compares the organ doses with published limits (BNCT
+trials, AAPM TG-101, QUANTEC, ICRP) and lists the organs over a limit and the effect to expect.

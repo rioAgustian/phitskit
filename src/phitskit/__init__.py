@@ -52,12 +52,14 @@ from .bnct_dose import (BNCT_COMPONENTS, BNCTDoseResult, BNCTProtocol, TumourSph
 from .dump import (BSA_DUMPS, BeamDump, DumpDoseResult, DumpSpectrum, TissueCylinder,
                    boron_kerma_constant, load_bsa_dump, load_dump, plot_dump_spectra,
                    simulate_dump, write_dump_input)
+from .tolerance import (TOLERANCE_LIMITS, TOLERANCE_SETS, TOLERANCE_SOURCES, ToleranceLimit,
+                        check_tolerance, eqd2, single_fraction_dose, tolerance_table)
 from .ornl import ORNL_PHANTOMS, ORNLPhantom, bundled_ornl_dir, load_ornl, ornl_file
 from .tetmesh import TetMesh, read_ele, read_node
 from .voxel import (ICRP110_ORGANS, VoxelPhantom, load_voxel, read_lattice, read_voxel_input,
                     voxel_files)
 
-__version__ = "0.10.7"
+__version__ = "0.11.0"
 
 __all__ = [
     "KansaiBSA", "ArdanaSardjonoBSA", "BSAModel", "Slab", "Segment", "BSAMaterial", "BSA_MATERIALS", "BSA_MODELS",
@@ -68,6 +70,8 @@ __all__ = [
     "spectrum_source", "write_bnct_mrcp_input", "read_bnct_doses", "simulate_bnct_mrcp",
     "TumourSphere", "beam_direction", "beam_angles", "BeamSetup", "BeamSetupWarning", "BSACollisionError", "beam_setup",
     "plot_beam_setup", "plot_beam_setup_3d", "organ_centroid", "write_bnct_input", "simulate_bnct",
+    "ToleranceLimit", "TOLERANCE_LIMITS", "TOLERANCE_SETS", "TOLERANCE_SOURCES", "tolerance_table",
+    "check_tolerance", "eqd2", "single_fraction_dose",
     "BeamDump", "TissueCylinder", "DumpDoseResult", "load_bsa_dump", "simulate_dump",
     "DumpSpectrum", "load_dump", "plot_dump_spectra",
     "write_dump_input", "boron_kerma_constant", "BSA_DUMPS",
