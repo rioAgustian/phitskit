@@ -170,12 +170,18 @@ def _hang_input(tmp_path):
 def test_run_phits_interrupt_kills_process_tree(tmp_path, monkeypatch, progress):
     """Interrupt kernel / Ctrl+C stops PHITS and its worker processes, then re-raises."""
     import _thread
+    import signal
     import threading
     import time
     from pathlib import Path
 
     import phitskit as pk
 
+    # interrupt_main() only raises KeyboardInterrupt while Python handles SIGINT. A test
+    # run started in the background (nohup, '&', CI runners, agent shells) inherits SIGINT
+    # as ignored, so restore the handler Jupyter and an interactive Python have.
+    saved = signal.getsignal(signal.SIGINT)
+    signal.signal(signal.SIGINT, signal.default_int_handler)
     monkeypatch.setenv("PHITSPATH", str(Path(__file__).parent / "fake_phits"))
     inp = _hang_input(tmp_path)
     pids_file = tmp_path / "hang_pids.txt"
@@ -189,8 +195,11 @@ def test_run_phits_interrupt_kills_process_tree(tmp_path, monkeypatch, progress)
 
     threading.Thread(target=interrupt, daemon=True).start()
     t0 = time.time()
-    with pytest.raises(KeyboardInterrupt):
-        pk.run_phits(inp, progress=progress)
+    try:
+        with pytest.raises(KeyboardInterrupt):
+            pk.run_phits(inp, progress=progress, timeout=60)   # fail fast, never hang
+    finally:
+        signal.signal(signal.SIGINT, saved)
     assert time.time() - t0 < 20
     pids = [int(p) for p in pids_file.read_text().split()]
     assert len(pids) == 3
