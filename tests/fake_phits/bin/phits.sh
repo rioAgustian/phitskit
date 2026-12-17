@@ -111,7 +111,7 @@ if "(phitskit BNCT dose)" in text.split("[ Parameters ]")[0]:
         if not t.startswith("[ T-Deposit ]"):
             continue
         out = re.search(r"file\s*=\s*(\S+)", t).group(1)
-        comp = re.match(r"run_(\w+?)_(reg|map|tumor|tumour)\.out", out).group(1)
+        comp = re.match(r"run_(\w+?)_(reg|map|tumor|tumour|organs)\.out", out).group(1)
         if "mesh = reg" in t:
             spec = t.split("reg =", 1)[1].split("axis")[0]
             if spec.strip().startswith("all"):

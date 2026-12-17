@@ -449,6 +449,8 @@ made by phitskit 0.11.0 and earlier, which still load). Raw values are Gy per so
 returns them. Rates use the BSA's proton current (`current_mA`). A run with the same settings
 is loaded again unless `rerun=True`.
 
-The organ dose is a mean over the organ: a peak-dose limit (for example 12 Gy-Eq to the
-mucosa) needs a small organ or the dose map. To compare organ doses with published limits and
-see the expected effects, use [`res.tolerance_check`](tolerance.md).
+The organ dose of `res.table` is a mean over the organ. Peak doses (for example the 12 Gy-Eq
+limit of the mucosa) and DVHs of each organ come from the organ dose mesh
+(`run_<component>_organs.out`): see [Organ peaks, DVHs and dose report](organ-dvh.md). To
+compare organ doses with published limits and see the expected effects, use
+[`res.tolerance_check`](tolerance.md); `res.report(proto)` writes a full dose report.

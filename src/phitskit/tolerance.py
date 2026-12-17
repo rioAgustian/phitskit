@@ -24,11 +24,13 @@ or Gy (IsoE), is compared with **single-fraction** limits. Four sets of limits a
 
 Limitations
 -----------
-* phitskit scores the **mean** dose of each organ. A ``max`` limit (point or small-volume dose)
-  is compared with the mean, which is a lower bound of the peak: ``exceeded`` is certain, but
-  ``ok`` does not prove that the peak is below the limit (status ``ok (mean only)``). In BNCT the
-  peak of skin, mucosa and brain near the beam is often 2-3 times the organ mean; use the tumor
-  mesh or the dose maps for peaks.
+* A ``max`` limit (point or small-volume dose) is compared with the organ's **peak** dose from
+  the organ dose mesh of the run (:meth:`phitskit.BNCTDoseResult.organ_peak`; highest 0.5 cm
+  bin by default, ``peak="D0.1cc"`` etc. for a volume metric), column ``basis``. Organs outside
+  the mesh, and runs without one, fall back to the organ **mean**, a lower bound of the peak:
+  ``exceeded`` is then certain, but ``ok`` does not prove that the peak is below the limit
+  (status ``ok (mean only)``). In BNCT the peak of skin, mucosa and brain near the beam is
+  often 2-3 times the organ mean.
 * The linear-quadratic conversion of fractionated limits to one fraction is uncertain above
   about 8-10 Gy per fraction; the ``tg101`` and ``bnct`` limits are measured single-session data
   and take priority where they exist.
@@ -323,7 +325,7 @@ def tolerance_table(sets=None, limits=None):
 
 
 def check_tolerance(result, protocol, minutes=None, sets=None, limits=None, margin: float = 0.8,
-                    phantom_only: bool = True):
+                    phantom_only: bool = True, peak: str = "max"):
     """Compare the weighted organ doses of a :class:`phitskit.BNCTDoseResult` with the limits.
 
     Parameters
@@ -341,12 +343,16 @@ def check_tolerance(result, protocol, minutes=None, sets=None, limits=None, marg
         Fraction of a limit from which the status is ``near`` (default 0.8).
     phantom_only : bool
         Leave out limits for organs the phantom does not have (default).
+    peak : str
+        Peak metric of the organ dose mesh for ``max`` limits: ``"max"`` (highest bin,
+        default), ``"D0.1cc"``, ``"D1cc"`` or ``"D2"``.
 
     Returns
     -------
     pandas.DataFrame
         One row per limit, worst first: ``organ``, ``metric``, ``dose_GyEq`` (mass-weighted mean
-        of the matching organs for ``mean``, the highest organ mean for ``max``), ``eqd2_Gy``,
+        of the matching organs for ``mean``; for ``max`` the highest organ peak, see ``basis``),
+        ``basis`` (``organ mean``, ``mesh <peak>`` or ``mesh <peak>, part of organ``), ``eqd2_Gy``,
         ``limit_GyEq`` (single session), ``ratio``, ``status`` (``exceeded``, ``near``, ``ok``,
         ``ok (mean only)``, or ``not in phantom``), ``time_to_limit_min``, ``effect``,
         ``endpoint``, ``set``, ``source`` and ``phantom_organs``.
@@ -356,6 +362,8 @@ def check_tolerance(result, protocol, minutes=None, sets=None, limits=None, marg
     t = 1.0 if minutes is None else float(minutes)
     tab = result.table(protocol)
     rate = dict(zip(tab["organ_id"], tab["weighted_GyEq_per_min"]))
+    om = getattr(result, "organ_mesh", None)
+    in_mesh = set(om.organ_ids()) if om is not None and om.dose else set()
     rows = []
     for lim in _select(sets, limits):
         orgs = [o for o in lim.organs(result.organs) if o.id in rate]
@@ -365,12 +373,22 @@ def check_tolerance(result, protocol, minutes=None, sets=None, limits=None, marg
                 continue
             row.update(dose_GyEq=float("nan"), status="not in phantom")
         else:
+            basis = "organ mean"
             if lim.metric == "mean":
                 w = [o.mass or 1.0 for o in orgs]
                 r = sum(wi * rate[o.id] for wi, o in zip(w, orgs)) / sum(w)
             else:
                 r = max(rate[o.id] for o in orgs)
+                meshed = [o for o in orgs if o.id in in_mesh]
+                if meshed:
+                    p = max(result.organ_peak(o.id, protocol, metric=peak) for o in meshed)
+                    if p == p:                                   # not nan
+                        r = max(r, p)
+                        part = (len(meshed) < len(orgs)
+                                or any(om.coverage(o.id) < 0.99 for o in meshed))
+                        basis = f"mesh {peak}" + (", part of organ" if part else "")
             row["dose_GyEq"] = r * t
+            row["basis"] = basis
         lim_d = lim.single_dose
         d = row["dose_GyEq"]
         row.update(eqd2_Gy=eqd2(d, lim.alpha_beta) if not math.isnan(d) else float("nan"),
@@ -382,7 +400,8 @@ def check_tolerance(result, protocol, minutes=None, sets=None, limits=None, marg
             elif ratio >= margin:
                 row["status"] = "near"
             else:
-                row["status"] = "ok" if lim.metric == "mean" else "ok (mean only)"
+                row["status"] = ("ok" if lim.metric == "mean" or row["basis"] != "organ mean"
+                                 else "ok (mean only)")
         r_min = d / t if not math.isnan(d) else 0.0
         row["time_to_limit_min"] = lim_d / r_min if r_min > 0 else float("inf")
         row.update(effect=lim.effect, endpoint=lim.endpoint, set=lim.set, source=lim.source,
@@ -394,10 +413,11 @@ def check_tolerance(result, protocol, minutes=None, sets=None, limits=None, marg
     return df
 
 
-def tolerance_report(result, protocol, minutes, sets=None, limits=None, margin=0.8) -> str:
+def tolerance_report(result, protocol, minutes, sets=None, limits=None, margin=0.8,
+                     peak="max") -> str:
     """Plain-text summary of :func:`check_tolerance`: the limits that are exceeded or near, with
     the effect to expect."""
-    df = check_tolerance(result, protocol, minutes, sets, limits, margin)
+    df = check_tolerance(result, protocol, minutes, sets, limits, margin, peak=peak)
     lines = [f"Normal-tissue check for {minutes:g} min of irradiation "
              f"({protocol.name}, {protocol.blood_ppm:g} ppm blood 10B):"]
     if not len(df):
@@ -408,21 +428,21 @@ def tolerance_report(result, protocol, minutes, sets=None, limits=None, margin=0
             continue
         lines.append(f"{title}:")
         for _, r in sub.iterrows():
-            lines.append(f"  {r['organ']} ({r['metric']}): {r['dose_GyEq']:.2f} Gy-Eq vs "
+            lines.append(f"  {r['organ']} ({r['metric']}, {r['basis']}): {r['dose_GyEq']:.2f} Gy-Eq vs "
                          f"{r['limit_GyEq']:.2f} [{r['set']}, {r['source']}] -> {r['effect']}")
     if not (df["status"].isin(["exceeded", "near"])).any():
         lines.append("  no limit exceeded or near")
     n = (df["status"] == "ok (mean only)").sum()
     if n:
-        lines.append(f"{n} peak (max) limits are met by the organ mean only; the peak dose is not "
-                     "scored, check it on the dose map.")
+        lines.append(f"{n} peak (max) limits are met by the organ mean only (organ outside the "
+                     "organ dose mesh); check the peak on the dose map.")
     return "\n".join(lines)
 
 
-def max_irradiation_time(result, protocol, sets=("bnct", "tg101"), limits=None):
+def max_irradiation_time(result, protocol, sets=("bnct", "tg101"), limits=None, peak="max"):
     """Irradiation time [min] at which the first limit of ``sets`` is reached, and that limit's
     row of :func:`check_tolerance` (the dose-limiting organ)."""
-    df = check_tolerance(result, protocol, None, sets, limits)
+    df = check_tolerance(result, protocol, None, sets, limits, peak=peak)
     if not len(df):
         raise ValueError("no limit of these sets matches an organ of this phantom")
     i = df["time_to_limit_min"].idxmin()

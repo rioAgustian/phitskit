@@ -25,6 +25,26 @@
   edges for ICRP 110 and ORNL); `plot_slice(..., outlines=True)` on any phantom cut (on by
   default for `color_by="value"`).
 
+**Organ peak doses and DVHs, IsoE labels and a BNCT dose report**
+
+- Every `pk.simulate_bnct` run scores an **organ dose mesh** (24 cm cube, 0.5 cm bins, around
+  the tumor or the beam entry; `organ_mesh=`, `organ_mesh_size=`, `organ_mesh_resolution=`).
+  New: `res.organ_dvh_table(proto, minutes)` (max, D0.1cc, D1cc, D2, D50, D98, mean,
+  coverage per organ), `res.organ_dvh(organ, proto)`, `res.organ_peak(organ, proto)` and
+  `res.plot_organ_dvh(proto)` (cumulative DVH or, `cumulative=False`, the dose histogram of each
+  organ).
+- `res.tolerance_check`, `tolerance_report` and `max_irradiation_time` compare `max` limits
+  with the organ peak from the mesh (column `basis`; `peak="D0.1cc"` etc.) instead of the organ
+  mean.
+- `proto.isoe_label()` gives the dose unit with its factors, e.g. `Gy (IsoE; RBE_H = 3.2,
+  RBE_N = 3.2, RBE_gamma = 1, CBE = 3.8)`, as the IAEA asks; `proto.describe()`.
+- `res.report(proto, minutes=None, path=None)`: Markdown dose report with the items asked for
+  by the IAEA (2023, section 12.6) and ICRU 83: set-up and proton charge, boron and weighting,
+  tumor D98/D90/D50/D2, organ peaks, limits, dose components, Monte Carlo details and
+  uncertainty. `res.meta` holds the set-up and calculation details.
+- Runs finished by older versions load as before (without the mesh); `rerun=True` adds it.
+- New guide page: BNCT → Organ peaks, DVHs and dose report.
+
 ## 0.11.0 — 2026-12-17
 
 **Normal-tissue tolerance check for BNCT**
