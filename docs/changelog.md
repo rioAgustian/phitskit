@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.10.5 — 2026-12-17
+
+- `histories=` now limits a dump beam in `pk.simulate_bnct`, `pk.simulate_bnct_mrcp` and
+  `pk.simulate_dump`: only the particles of the first `histories` source protons are run (whole
+  batches; fewer than one batch is taken exactly), for quick tests. Doses stay per source proton,
+  so they are scaled correctly. Default: the whole dump, as before. Before, `histories` was
+  ignored for a dump.
+- `BeamDump.first(n)` keeps exactly `n` protons when `n` is less than one batch.
+- `threads=` (OpenMP, `$OMP`) in `pk.simulate_bnct`, `pk.simulate_bnct_mrcp`,
+  `pk.simulate_water`, `pk.run_bragg_library` and `pk.simulate_sobp`, as in `pk.simulate_bsa`
+  and `pk.simulate_dump`. `threads=0` uses all cores. Changing `threads` reuses a finished run.
+
 ## 0.10.4 — 2026-12-17
 
 - Progress bar fix: the bar now shows the total, percentage and time left

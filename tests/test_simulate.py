@@ -223,3 +223,15 @@ def test_run_plan_reads_generated_inputs(tmp_path):
     inp = pk.write_bsa_input(tmp_path / "bsa.inp", pk.load_bsa("kansai"), maxcas=120000, maxbch=25)
     maxcas, maxbch, _ = _run_plan(inp)
     assert (maxcas, maxbch) == (120000, 25)
+
+
+def test_with_threads():
+    from phitskit.phits_io import with_threads
+
+    t = "[ Title ]\nx\n"
+    assert with_threads(t, 1) == t and with_threads(t, None) == t
+    assert with_threads(t, 8) == "$OMP = 8\n" + t
+    assert with_threads("$OMP = 8\n" + t, 0) == "$OMP = 0\n" + t
+    assert with_threads("$OMP = 8\n" + t, 1) == t
+    with pytest.raises(ValueError):
+        with_threads(t, -2)

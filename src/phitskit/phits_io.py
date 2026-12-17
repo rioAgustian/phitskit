@@ -383,6 +383,29 @@ def write_ornl_input(path, name="AMALE", ornl_dir=None, file=None, mode="gshow",
     return path
 
 
+_OMP_RE = re.compile(r"(?im)^\s*\$OMP\s*=.*\n?")
+
+
+def with_threads(text: str, threads: int | None) -> str:
+    """Input ``text`` set to run on ``threads`` OpenMP threads: ``$OMP = threads`` as the first
+    line (any old ``$OMP`` line removed). ``threads=1`` or None: single thread (no line);
+    ``threads=0``: PHITS uses all cores of the computer."""
+    text = _OMP_RE.sub("", text)
+    if threads is None or int(threads) == 1:
+        return text
+    if int(threads) < 0:
+        raise ValueError("threads must be 0 (all cores) or a positive number")
+    return f"$OMP = {int(threads)}\n" + text
+
+
+def set_threads(inp, threads: int | None):
+    """Rewrite the PHITS input file ``inp`` for ``threads`` OpenMP threads (see
+    :func:`with_threads`). Returns the path."""
+    inp = Path(inp)
+    inp.write_text(with_threads(inp.read_text(), threads))
+    return inp
+
+
 _BAT_RE = re.compile(r"bat\[\s*(\d+)\s*\]\s*ncas\s*=\s*([\d.Ee+-]+)")
 
 
