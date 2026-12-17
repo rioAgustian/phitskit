@@ -15,6 +15,7 @@ theme:
   features:
     - navigation.tabs
     - navigation.sections
+    - navigation.expanded
     - navigation.indexes
     - navigation.path
     - navigation.top
