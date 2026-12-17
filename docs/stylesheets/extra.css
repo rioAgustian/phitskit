@@ -121,3 +121,7 @@
     color: var(--md-default-fg-color--light);
   }
 }
+/* Home: user guide contents, always expanded */
+.md-typeset .pk-toc.grid { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
+.md-typeset .pk-toc.grid.cards ul ul { margin-top: 0.1rem; margin-bottom: 0.2rem; }
+.md-typeset .pk-toc.grid.cards li { margin-bottom: 0.15rem; }
