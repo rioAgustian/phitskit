@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.10.7 — 2026-12-17
+
+- Default threads of every `simulate_*` (`pk.simulate_bnct`, `pk.simulate_bnct_mrcp`,
+  `pk.simulate_dump`, `pk.simulate_bsa`, `pk.simulate_water`, `pk.run_bragg_library`,
+  `pk.simulate_sobp`): all logical cores but two, at least 1 (`pk.default_threads()`), instead
+  of all cores, so the computer stays usable. `threads=0` still takes every core. The
+  `PHITSKIT_THREADS` environment variable sets the default for every run.
+
 ## 0.10.6 — 2026-12-17
 
 **Faster BNCT runs in phantoms**

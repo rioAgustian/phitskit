@@ -60,8 +60,10 @@ res = pk.simulate_bnct(beam, ph, direction="+x", tumour=tum, histories=500_000, 
   tests. The doses stay correctly scaled, since they are per source proton; only the statistical
   errors grow. With a spectrum beam, `histories` is the number of source neutrons and photons
   (default 1,000,000).
-- `threads`: OpenMP threads of PHITS (`$OMP`). 0 uses every core (default since 0.10.6) and 1
-  is a single thread (use it to keep the computer free for other work). It does not change the settings, so a finished run is reused whatever `threads` is.
+- `threads`: OpenMP threads of PHITS (`$OMP`). The default is every logical core but two
+  (`pk.default_threads()`, at least 1), so the computer stays usable during a run. 0 uses every
+  core and 1 is a single thread. The `PHITSKIT_THREADS` environment variable changes the default
+  for every run (e.g. `PHITSKIT_THREADS=4` on a shared office computer). It does not change the settings, so a finished run is reused whatever `threads` is.
   `pk.simulate_dump`, `pk.simulate_bsa`, `pk.simulate_water` and `pk.simulate_sobp` take
   `threads` too.
 - `reproducible`: with a dump on several threads, PHITS by default hands every thread its
@@ -84,7 +86,7 @@ angle 60, tilt 20, brain tumour, 500,000 source protons):
 | `threads=1, outfield_keep=0.1` | 41 s | means within ~1 %, errors twice as large, tumour DVH noisy |
 | `threads=1, outfield_keep=0.1, outfield_radius=20` | 69 s | tumour means within ~3 %, D98 still noisier |
 
-- All cores (`threads=0`) is the default; give `threads=8` or `threads=1` to leave cores free.
+- All cores but two is the default; `threads=0` takes every core.
 - `outfield_keep` (with `outfield_radius`) plays Russian roulette with the dump particles that
   leave the BSA face outside the aperture: 96 % of the `"ardana-sardjono"` particles. The
   expected doses do not change, but their errors grow, and the tumour DVH (D98, D2) needs the

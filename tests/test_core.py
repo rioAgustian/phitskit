@@ -108,3 +108,19 @@ def test_write_input(phantom_dir, tmp_path):
     assert "tfile=" + (phantom_dir / "MRCP-AM").as_posix() in txt
     assert "[ T-Deposit ]" in txt and "[ T-3Dshow ]" not in txt
     assert "y0 = -100.0" in txt
+
+
+def test_default_threads(monkeypatch):
+    """Default threads: all logical cores but two (at least 1); PHITSKIT_THREADS overrides."""
+    import os
+    from phitskit.phits_io import resolve_threads
+
+    monkeypatch.delenv("PHITSKIT_THREADS", raising=False)
+    monkeypatch.setattr(os, "cpu_count", lambda: 20)
+    assert pk.default_threads() == 18 and resolve_threads(None) == 18
+    monkeypatch.setattr(os, "cpu_count", lambda: 2)
+    assert pk.default_threads() == 1
+    monkeypatch.setenv("PHITSKIT_THREADS", "0")
+    assert resolve_threads(None) == 0 and resolve_threads(4) == 4
+    with pytest.raises(ValueError):
+        resolve_threads(-1)

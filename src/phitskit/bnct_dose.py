@@ -1266,7 +1266,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
                   map_plane="auto", map_resolution=0.5, map_thickness=2.0,
                   tumour_resolution=0.25, radius=None, current_mA=None, folder=None, name=None,
                   rerun=False, bsa_kwargs=None, phits_path=None, timeout=None, verbose=True,
-                  angle=None, tilt=None, allow_collision: bool = False, threads: int = 0,
+                  angle=None, tilt=None, allow_collision: bool = False, threads: int | None = None,
                   outfield_keep: float = 1.0, outfield_radius: float | None = None,
                   reproducible: bool = False, _spec_obj=None) -> BNCTDoseResult:
     """Irradiate a phantom with a BNCT beam and read the organ (and tumour) dose components.
@@ -1315,7 +1315,9 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
         (default: the aperture radius). Much of the tumour dose comes from particles that leave
         just outside the aperture, so a larger radius (e.g. 15-20 cm) keeps the tumour and DVH
         errors close to a full run while the far leakage is still thinned out.
-    threads : OpenMP threads of PHITS (``$OMP``): 0 = all cores (default), 1 = single thread.
+    threads : OpenMP threads of PHITS (``$OMP``). None (default): all logical cores but two
+        (:func:`phitskit.default_threads`; ``PHITSKIT_THREADS`` overrides it); 0 = all cores;
+        1 = single thread.
         Also used for the BSA run when ``beam`` is a BSA model (unless ``bsa_kwargs`` sets it).
         Does not change the settings id, so a finished run is reused whatever ``threads``.
     reproducible : dump beams on several threads only. False (default): the threads read the
@@ -1337,9 +1339,10 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
     phitskit.PHITSRunError
         If PHITS finishes without the expected outputs.
     """
-    from .phits_io import run_phits, set_threads
+    from .phits_io import resolve_threads, run_phits, set_threads
     from .simulate import DEFAULT_RUN_DIR, PHITSRunError, _tail
 
+    threads = resolve_threads(threads)
     sp = _spec_obj or _spec(phantom)
     angled = angle is not None or tilt is not None
     if angled:
