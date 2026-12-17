@@ -77,7 +77,7 @@ phitskit has two parts: **phantoms**, and **radiation therapy** beams (proton an
 
     ---
 
-    ![Organ dose map](images/organ_dose_map.png)
+    ![Organ dose map](images/organ_dose_map_jet.png)
 
     Read PHITS `[t-deposit]` region tallies and paint the dose back onto the phantom.
 
