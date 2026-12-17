@@ -613,6 +613,8 @@ def run_phits(inp, phits_path=None, cwd=None, timeout=None, quiet=True, progress
         Show the progress bar. Default True, or the ``PHITSKIT_PROGRESS`` environment
         variable (``0`` turns it off everywhere, e.g. for batch jobs and logs).
 
+    Notes
+    -----
     Stopping a run: Jupyter's "Interrupt kernel" (or Ctrl+C in a terminal) stops PHITS
     and every process it started (wrapper script, PHITS executable, MPI/OpenMP
     workers), then raises ``KeyboardInterrupt`` so the cell ends. A ``timeout`` stops the
