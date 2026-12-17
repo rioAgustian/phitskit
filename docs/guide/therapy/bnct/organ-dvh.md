@@ -28,6 +28,8 @@ res.organ_dvh_table(proto, minutes=t)              # one row per organ in the me
 res.plot_organ_dvh(proto, minutes=t)               # DVHs of the 8 organs with the highest D1cc
 res.plot_organ_dvh(proto, organs=["brain", "lens", "skin_head", "mucosa"],
                    minutes=t, cumulative=False)    # dose histogram of each organ
+res.plot_organ_dvh(proto, minutes=t, targets=("GTV", "CTV", "PTV"),
+                   cumulative=False)               # tumor volumes in the same histogram
 dose, volume = res.organ_dvh("brain", proto, minutes=t)
 res.organ_peak("oral_mucosa", proto, minutes=t)    # highest bin; metric="D0.1cc", "D1cc", "D2"
 ```
@@ -41,6 +43,11 @@ res.organ_peak("oral_mucosa", proto, minutes=t)    # highest bin; metric="D0.1cc
 | `D2`, `D50`, `D98` | dose to 2 %, 50 % and 98 % of the organ volume (ICRU 83) |
 | `mean` | mean over the bins (the whole-organ mean is `res.table`) |
 | `mesh_cm3`, `coverage` | organ volume inside the mesh, and its part of the whole organ |
+
+With a tumor in the run, `plot_organ_dvh` also draws the **GTV** (thick dashed line, tumor
+boron and CBE) by default, so the tumor and the organs at risk can be compared on one plot;
+`targets=("GTV", "CTV", "PTV")` adds the other target volumes and `targets=None` shows the
+organs only.
 
 Options of `pk.simulate_bnct`:
 

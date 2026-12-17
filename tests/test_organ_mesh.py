@@ -85,6 +85,15 @@ def test_voxel_run_with_organ_mesh(vox, tmp_path):
     assert res.organ_peak("liver", proto, metric="D1cc") == pytest.approx(r["D1cc_GyEq_per_min"])
     res.plot_organ_dvh(proto)
     res.plot_organ_dvh(proto, organs=["liver", 128], cumulative=False, minutes=30)
+    ax = res.plot_organ_dvh(proto)                      # tumor run: GTV added by default
+    assert "GTV (tumor)" in [t.get_text() for t in ax.get_legend().get_texts()]
+    ax = res.plot_organ_dvh(proto, targets=("GTV", "CTV", "PTV"), cumulative=False)
+    labels = [t.get_text() for t in ax.get_legend().get_texts()]
+    assert {"GTV (tumor)", "CTV (tumor)", "PTV (tumor)"} <= set(labels)
+    ax = res.plot_organ_dvh(proto, targets=None)
+    assert not any("tumor" in t.get_text() for t in ax.get_legend().get_texts())
+    with pytest.raises(ValueError):
+        res.plot_organ_dvh(proto, targets="ITV")
     assert "organ dose mesh" in res.summary(proto)
 
 

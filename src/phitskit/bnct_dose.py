@@ -1304,12 +1304,17 @@ class BNCTDoseResult:
         return out
 
     def plot_organ_dvh(self, protocol, organs=None, n: int = 8, minutes=None, ax=None,
-                       cumulative: bool = True, bins: int = 60, min_volume: float = 0.5):
+                       cumulative: bool = True, bins: int = 60, min_volume: float = 0.5,
+                       targets="auto"):
         """DVHs of organs from the organ dose mesh. ``organs=None`` shows the ``n`` organs with
         the highest D1cc (at least ``min_volume`` cm3 in the mesh); otherwise one curve per
         name (a group or part of a name combines its organs). ``cumulative=False`` draws the
         differential DVH, i.e. the dose histogram of each organ (percent of its volume per
-        bin)."""
+        bin).
+
+        ``targets`` adds the tumor target volumes to the same plot (thick dashed lines, tumor
+        boron and CBE): ``"auto"`` (default) = the GTV when the run has a tumor, a name or a
+        list such as ``("GTV", "CTV", "PTV")``, or None for organs only."""
         import matplotlib.pyplot as plt
 
         u = "GyEq_per_min" if minutes is None else "GyEq"
@@ -1326,18 +1331,33 @@ class BNCTDoseResult:
         if ax is None:
             _, ax = plt.subplots(figsize=(7.0, 4.4))
         colors = plt.get_cmap("tab10").colors
-        data = [(self.organ_dvh(key, protocol, minutes), label) for key, label in curves]
-        dmax = max(float(d[0].max()) for d, _ in data) if data else 1.0
+        data = [(self.organ_dvh(key, protocol, minutes), label, None) for key, label in curves]
+        has_tumor = self.target is not None and bool(self.tumor_dose)
+        if isinstance(targets, str) and targets == "auto":
+            targets = ("GTV",) if has_tumor else ()
+        elif targets is None:
+            targets = ()
+        elif isinstance(targets, str):
+            targets = (targets,)
+        if targets and not has_tumor:
+            raise ValueError("this run has no tumor: simulate_bnct(..., tumor=TumorSphere(...))")
+        tcol = {"GTV": "#d62728", "CTV": "#7f3fbf", "PTV": "#444444"}
+        for s in targets:
+            s = str(s).upper()
+            if s not in tcol:
+                raise ValueError("targets must be among 'GTV', 'CTV', 'PTV'")
+            data.append((self.dvh(protocol, s, minutes), f"{s} (tumor)", tcol[s]))
+        dmax = max(float(d[0].max()) for d, _, _ in data) if data else 1.0
         edges = np.linspace(0.0, dmax * 1.02, bins + 1)
-        for k, ((d, v), label) in enumerate(data):
-            c = colors[k % len(colors)]
+        for k, ((d, v), label, tc) in enumerate(data):
+            c = tc or colors[k % len(colors)]
+            style = dict(color=c, lw=2.6 if tc else 1.8, ls="--" if tc else "-", label=label)
             if cumulative:
-                ax.plot(np.r_[0.0, d[::-1]], 100 * np.r_[1.0, v[::-1]], color=c, lw=1.8,
-                        label=label)
+                ax.plot(np.r_[0.0, d[::-1]], 100 * np.r_[1.0, v[::-1]], **style)
             else:
                 w = np.diff(np.r_[0.0, v])                    # volume fraction of each bin
                 h, _ = np.histogram(d, edges, weights=w)
-                ax.stairs(100 * h, edges, color=c, lw=1.6, label=label)
+                ax.stairs(100 * h, edges, **style)
         ax.set_xlabel("Weighted dose " + ("rate (Gy-Eq/min)" if minutes is None
                                           else f"after {minutes:.1f} min (Gy-Eq)"))
         ax.set_ylabel("Volume (%)" if cumulative else "Volume per dose bin (%)")
