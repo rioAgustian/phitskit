@@ -26,6 +26,17 @@ if _mc and _mb:
         print(f"bat[{_b:6d}] ncas = {_b * int(_mc.group(1)):12d}. : "
               "date = 2026-12-17 : time = 14h 29m 45s", flush=True)
 
+if "HANG" in text.split("[ Parameters ]")[0]:
+    # imitate a long run with worker processes (like MPI ranks): never finishes by itself
+    import os
+    import subprocess
+    import time
+    kids = [subprocess.Popen([sys.executable, "-c", "import time; time.sleep(600)"])
+            for _ in range(2)]
+    (here / "hang_pids.txt").write_text(" ".join(str(p) for p in [os.getpid()] +
+                                                 [k.pid for k in kids]))
+    time.sleep(600)
+
 if "[ Source ]" not in text:                  # a bare input: console progress only
     (here / "phits.out").write_text("   end of execution\n")
     sys.exit(0)

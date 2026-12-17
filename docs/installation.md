@@ -104,6 +104,14 @@ tqdm bar, which looks better in Jupyter. To print the full PHITS console output 
 or set the environment variable `PHITSKIT_PROGRESS=0` for every run (useful for logs and batch
 jobs).
 
+### Stopping a PHITS run
+
+Use **Interrupt kernel** in Jupyter (the ■ button, or `I`, `I` in command mode), or Ctrl+C in
+a terminal. phitskit stops PHITS together with every process it started (the wrapper script,
+the PHITS executable, MPI or OpenMP workers), so nothing keeps running in the background, and
+the cell ends with `KeyboardInterrupt`. The kernel and its variables stay as they were. Tally
+files keep the results PHITS wrote at the last completed batch.
+
 ## ORNL phantom folder
 
 The ORNL stylised phantoms are bundled with phitskit, so nothing is needed. To use your own or

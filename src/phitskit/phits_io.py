@@ -496,13 +496,19 @@ def run_phits(inp, phits_path=None, cwd=None, timeout=None, quiet=True, progress
     cwd : path, optional
         Working folder; default the input's folder.
     timeout : float, optional
-        Seconds before the run is killed (``subprocess.TimeoutExpired``).
+        Seconds before the run is stopped (``subprocess.TimeoutExpired``).
     quiet : bool
         True (default): keep PHITS's console output in the result's ``stdout`` only.
         False: also print it live.
     progress : bool, optional
         Show the progress bar. Default True, or the ``PHITSKIT_PROGRESS`` environment
         variable (``0`` turns it off everywhere, e.g. for batch jobs and logs).
+
+    Stopping a run: Jupyter's "Interrupt kernel" (or Ctrl+C in a terminal) stops PHITS
+    and every process it started (wrapper script, PHITS executable, MPI/OpenMP
+    workers), then raises ``KeyboardInterrupt`` so the cell ends. A ``timeout`` stops the
+    whole tree the same way. Tally files keep whatever PHITS wrote at the last
+    completed batch (``itall = 0``, the default, rewrites them every batch).
 
     Windows uses ``<PHITS>/workbench/task/win/run_phits_no_pause.ps1`` when present
     (so the run does not stop at a 'press any key' prompt), else ``bin/phits.bat``;
@@ -524,41 +530,109 @@ def run_phits(inp, phits_path=None, cwd=None, timeout=None, quiet=True, progress
     env = dict(os.environ, PHITSPATH=str(root))
     if progress is None:
         progress = _progress_default()
-    if not progress and quiet:
-        return subprocess.run(cmd, cwd=cwd, env=env, timeout=timeout, text=True,
-                              capture_output=True)
-    if not progress:
-        return subprocess.run(cmd, cwd=cwd, env=env, timeout=timeout, text=True)
-    return _run_with_progress(cmd, cwd, env, timeout, quiet, inp)
+    return _run_process(cmd, cwd, env, timeout, quiet, inp, progress)
 
 
-def _run_with_progress(cmd, cwd, env, timeout, quiet, inp):
-    """Popen PHITS, read its console line by line and drive a :class:`_ProgressBar`."""
-    maxcas, maxbas, bfile = _run_plan(inp)
-    total = maxcas * maxbas if maxcas and maxbas else None
-    batch_path = Path(cwd) / bfile
+def _popen_tree_kwargs():
+    """Start PHITS in its own process group / job so the whole tree can be stopped."""
+    if os.name == "nt":
+        return {"creationflags": subprocess.CREATE_NEW_PROCESS_GROUP}
+    return {"start_new_session": True}
+
+
+def _kill_tree(proc, grace=3.0):
+    """Stop ``proc`` and every process it started (PHITS, MPI ranks, OpenMP workers).
+
+    Windows: ``taskkill /T /F`` on the process tree (the PowerShell or cmd wrapper, the
+    PHITS executable and any ``mpiexec`` children). Linux/macOS: SIGTERM to the run's
+    process group, then SIGKILL after ``grace`` seconds. ``psutil`` is used as well when
+    installed, to catch children that left the group.
+    """
+    kids = []
     try:
-        t_start = batch_path.stat().st_mtime
-    except OSError:
-        t_start = None
-    bar = _ProgressBar(total, f"PHITS {inp.name}")
+        import psutil
+        try:
+            kids = psutil.Process(proc.pid).children(recursive=True)
+        except psutil.Error:
+            pass
+    except ImportError:
+        pass
+    if os.name == "nt":
+        subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)],
+                       stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
+    else:
+        import signal
+
+        def group_alive():
+            proc.poll()                            # reap the leader so it does not linger
+            try:
+                os.killpg(proc.pid, 0)
+                return True
+            except OSError:
+                return False
+
+        try:
+            os.killpg(proc.pid, signal.SIGTERM)    # start_new_session: pgid == pid
+        except OSError:
+            pass
+        t_end = time.time() + grace
+        while group_alive() and time.time() < t_end:
+            time.sleep(0.05)
+        if group_alive():
+            try:
+                os.killpg(proc.pid, signal.SIGKILL)
+            except OSError:
+                pass
+    for k in kids:                                 # children that left the group
+        try:
+            k.kill()
+        except Exception:
+            pass
+    if proc.poll() is None:
+        try:
+            proc.kill()
+        except OSError:
+            pass
+    try:
+        proc.wait(timeout=5)
+    except subprocess.TimeoutExpired:
+        pass
+
+
+def _run_process(cmd, cwd, env, timeout, quiet, inp, progress):
+    """Popen PHITS, read its console line by line, drive the progress bar, and stop the
+    whole process tree on KeyboardInterrupt (Jupyter "Interrupt kernel", Ctrl+C) or timeout."""
+    bar = None
+    if progress:
+        maxcas, maxbas, bfile = _run_plan(inp)
+        total = maxcas * maxbas if maxcas and maxbas else None
+        batch_path = Path(cwd) / bfile
+        try:
+            t_start = batch_path.stat().st_mtime
+        except OSError:
+            t_start = None
+        bar = _ProgressBar(total, f"PHITS {inp.name}")
     lines, lock = [], threading.Lock()
 
     def seen(line):
-        m = _BAT_RE.search(line)
+        m = _BAT_RE.search(line) if bar is not None else None
         if m:
             with lock:
                 bar.update(int(float(m.group(2))), int(m.group(1)))
 
     proc = subprocess.Popen(cmd, cwd=cwd, env=env, text=True, stdout=subprocess.PIPE,
-                            stderr=subprocess.STDOUT, bufsize=1, errors="replace")
+                            stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, bufsize=1,
+                            errors="replace", **_popen_tree_kwargs())
 
     def reader():
         for line in proc.stdout:
             lines.append(line)
             if not quiet:
                 with lock:
-                    if bar._tqdm is not None:
+                    if bar is None:
+                        sys.stdout.write(line)
+                        sys.stdout.flush()
+                    elif bar._tqdm is not None:
                         bar._tqdm.write(line.rstrip("\n"))
                     else:                         # clear the bar, print the line, redraw
                         sys.stderr.write("\r" + " " * 100 + "\r")
@@ -573,24 +647,39 @@ def _run_with_progress(cmd, cwd, env, timeout, quiet, inp):
     deadline = None if timeout is None else time.time() + timeout
     ok = False
     try:
-        while t.is_alive():
-            t.join(0.5)
-            try:                                  # fallback: PHITS rewrites batch.out each batch
-                st = batch_path.stat()
-                if t_start is None or st.st_mtime > t_start:
-                    seen(batch_path.read_text(errors="replace"))
-            except OSError:
+        while proc.poll() is None:
+            try:
+                proc.wait(timeout=0.5)            # short waits keep Ctrl+C / interrupt responsive
+            except subprocess.TimeoutExpired:
                 pass
+            if bar is not None:
+                try:                              # fallback: PHITS rewrites batch.out each batch
+                    st = batch_path.stat()
+                    if t_start is None or st.st_mtime > t_start:
+                        seen(batch_path.read_text(errors="replace"))
+                except OSError:
+                    pass
             if deadline is not None and time.time() > deadline:
-                proc.kill()
-                proc.wait()
+                _kill_tree(proc)
+                t.join(2)
                 raise subprocess.TimeoutExpired(cmd, timeout, output="".join(lines))
-        proc.wait()
+        t.join(5)                                 # drain the rest of the console output
         ok = proc.returncode == 0
+    except KeyboardInterrupt:
+        _kill_tree(proc)
+        if bar is not None:
+            bar.close(False)
+            bar = None
+        sys.stderr.write(f"\nPHITS run stopped by the user ({inp.name}); PHITS and its "
+                         "child processes were terminated. Tally files hold the results up "
+                         "to the last completed batch, if any.\n")
+        sys.stderr.flush()
+        raise
     finally:
         if proc.poll() is None:
-            proc.kill()
-        bar.close(ok)
+            _kill_tree(proc)
+        if bar is not None:
+            bar.close(ok)
     return subprocess.CompletedProcess(cmd, proc.returncode, stdout="".join(lines), stderr="")
 
 
