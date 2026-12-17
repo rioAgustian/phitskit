@@ -117,6 +117,7 @@ nav:
               - Kansai BNCT Medical Center BSA: guide/therapy/bnct/kansai.md
               - Optimised Ardana & Sardjono BSA: guide/therapy/bnct/ardana-sardjono.md
               - Interactive 3D BSA: guide/therapy/bnct/interactive.md
+              - Dump sources and neutron spectra: guide/therapy/bnct/dumps.md
               - Dosimetry in phantoms (organs, tumour): guide/therapy/bnct/dosimetry.md
       - Conventions: guide/conventions.md
   - API reference:
@@ -130,6 +131,7 @@ nav:
       - Radiation therapy:
           - Proton beams and SOBP: api/proton.md
           - BNCT beam shaping assemblies: api/bnct.md
+          - BNCT dump sources: api/dump.md
           - BNCT dosimetry: api/bnct_dose.md
       - PHITS and utilities:
           - PHITS coupling: api/phits.md

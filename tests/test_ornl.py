@@ -126,5 +126,7 @@ def test_projection_refinement(odir):
 def test_write_ornl_input(odir, tmp_path):
     f = pk.write_ornl_input(tmp_path / "o.inp", "AMALE", ornl_dir=odir, mode="dose")
     t = f.read_text()
-    assert t.count("infl:{") == 6                                # source, mat, tr, surf, cell, vol
+    assert "infl:" not in t                    # PHITS 3.370 takes only one infl:{file}[n1-n2] per input
+    for sec in ("Source", "Material", "Transform", "Surface", "Cell", "Volume"):
+        assert t.count(f"[ {sec} ]") == 1
     assert "reg = 7 8 21 22 63" in t and "unit = 0" in t

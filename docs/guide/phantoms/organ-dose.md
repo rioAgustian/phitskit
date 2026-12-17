@@ -76,7 +76,7 @@ inp = pk.write_ornl_input("runs/ORNL-AMALE_dose.inp", "AMALE", mode="dose")
 ```
 
 The phantom input's own `[Source]`, `[Material]`, `[Transform]`, `[Surface]`, `[Cell]` and
-`[Volume]` are pulled in with `infl:{file}[n1-n2]`. The dose tally covers every organ cell. Run
+`[Volume]` are copied into it. The dose tally covers every organ cell. Run
 the [geometry audit](ornl.md#geometry-audit) first: PHITS uses the `[Volume]` entries for the
 organ masses.
 

@@ -2,6 +2,26 @@
 
 ## 0.10.0 — unreleased
 
+**BSA dump sources and neutron spectra**
+
+- `pk.load_dump("kansai")` or `"ardana-sardjono"` (also `pk.load_bsa_dump`): every neutron and
+  photon at the beam port of either BSA, ready to use. The files (119 and 275 MB) are on the
+  GitHub release `dump-data-v1`, downloaded and checked on first use only.
+- `dump.plot_spectrum()`, `pk.plot_dump_spectra("kansai", "ardana-sardjono")` and
+  `dump.spectrum()` (`DumpSpectrum.to_dataframe()`): neutron spectrum at the port, per lethargy
+  or per MeV, absolute or normalised, with statistical errors.
+- `pk.simulate_dump(dump, pk.TissueCylinder())`: dose components against depth in tissue from
+  track-length kerma. `variance_reduction="wwg"` (off by default) makes weight windows in the
+  phantom automatically with two short `[T-WWG]` runs: about half the error of the fast-neutron
+  dose at depth for Ardana & Sardjono, but noisier boron and photon doses.
+- `pk.simulate_bsa(..., dump=True, threads=, navigate=, seed=)`, `BSAResult.read_dump`,
+  `BeamDump.merge`, `save`, `source`: make, join and reuse your own dumps.
+- Fixed: `pk.simulate_bnct` and `pk.write_bnct_input` stopped with `UnicodeEncodeError` on
+  Windows.
+- Fixed: `write_ornl_input` copies the sections of the phantom file instead of using several
+  `infl:{file}[n1-n2]`, which PHITS 3.370 rejects after the first one.
+- Docs: Radiation therapy > BNCT > Dump sources and neutron spectra.
+
 **BNCT dosimetry: every phantom, both BSAs, a spherical tumour**
 
 - `pk.simulate_bnct(beam, phantom, position, direction, tumour=...)`: BNCT doses in any

@@ -47,6 +47,9 @@ from .bnct_dose import (BNCT_COMPONENTS, BNCTDoseResult, BNCTProtocol, TumourSph
                         bnct_source, organ_centroid, read_bnct_doses, simulate_bnct,
                         simulate_bnct_mrcp, spectrum_source, write_bnct_input,
                         write_bnct_mrcp_input)
+from .dump import (BSA_DUMPS, BeamDump, DumpDoseResult, DumpSpectrum, TissueCylinder,
+                   boron_kerma_constant, load_bsa_dump, load_dump, plot_dump_spectra,
+                   simulate_dump, write_dump_input)
 from .ornl import ORNL_PHANTOMS, ORNLPhantom, bundled_ornl_dir, load_ornl, ornl_file
 from .tetmesh import TetMesh, read_ele, read_node
 from .voxel import (ICRP110_ORGANS, VoxelPhantom, load_voxel, read_lattice, read_voxel_input,
@@ -62,6 +65,9 @@ __all__ = [
     "BNCT_COMPONENTS", "BNCTProtocol", "BNCTDoseResult", "aim_beam", "bnct_source",
     "spectrum_source", "write_bnct_mrcp_input", "read_bnct_doses", "simulate_bnct_mrcp",
     "TumourSphere", "organ_centroid", "write_bnct_input", "simulate_bnct",
+    "BeamDump", "TissueCylinder", "DumpDoseResult", "load_bsa_dump", "simulate_dump",
+    "DumpSpectrum", "load_dump", "plot_dump_spectra",
+    "write_dump_input", "boron_kerma_constant", "BSA_DUMPS",
     "simulate_water", "simulate_sobp", "run_bragg_library", "check_phits", "WaterResult",
     "SOBPResult", "PHITSRunError", "DEFAULT_RUN_DIR",
     "PhantomBase", "MRCPPhantom", "load_mrcp", "VoxelPhantom", "load_voxel", "load_phantom",
