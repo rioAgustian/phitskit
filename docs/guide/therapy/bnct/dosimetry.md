@@ -257,8 +257,10 @@ BeamSetup: angle 60 deg, tilt 20 deg (direction -0.814, 0.470, -0.342)
 
 ![Beam set-up preview: axial cut, front and side views](../../../images/beam_setup_preview.png)
 
-The beam (red band, dashed axis, arrow), the beam port (red ring), the GTV, CTV and PTV and
-the outline of the BSA behind the port are drawn over the phantom. `beam` can be the BSA name,
+The beam (red band, dashed axis, arrow), the beam port (red ring) and the GTV, CTV and PTV
+are drawn over the phantom. The BSA (grey, dash-dot outline) is drawn where the plane through
+the target, parallel to each view, crosses its envelope cylinder; a set-up where it cuts into
+the body gets a red "BSA cuts ... cm into the body" label. `beam` can be the BSA name,
 a dump, a BSA model or a `BSAResult`; it sets the beam radius and the BSA drawn.
 
 | Option | Meaning |

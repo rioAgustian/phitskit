@@ -9,6 +9,8 @@
 - `pk.beam_setup` takes `"AM"`/`"AF"` to load the MRCP phantom, warns
   (`pk.BeamSetupWarning`) when the BSA cuts into the body or the port is inside it, and
   `setup.plot()` labels such set-ups in red.
+- `setup.plot()` draws the BSA where the plane through the target crosses it, instead of its
+  projection, which covered the body for tilted beams.
 
 ## 0.10.2 — 2026-12-17
 

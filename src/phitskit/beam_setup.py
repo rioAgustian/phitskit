@@ -210,14 +210,16 @@ class BeamSetup:
                            **slice_kw)
                 ia, ib = [i for i in range(3) if i != k]
                 proj = (lambda P, ia=ia, ib=ib: np.atleast_2d(P)[:, [ia, ib]])
+                cut = (k, float(centre[k]), ia, ib, 1)
                 title = f"{v} cut, {normal} = {centre[k]:.1f} cm"
             else:
                 plot_projection(ph, v, ax=ax, legend=False, title=False, **slice_kw)
-                ua, usgn, va, _, _ = VIEWS[v]
+                ua, usgn, va, kn, _ = VIEWS[v]
                 proj = (lambda P, ua=ua, usgn=usgn, va=va:
                         np.column_stack([usgn * np.atleast_2d(P)[:, ua], np.atleast_2d(P)[:, va]]))
+                cut = (kn, float(centre[kn]), ua, va, usgn)   # BSA: plane through the target
                 title = f"{v} view"
-            self._draw(ax, proj, show_bsa)
+            self._draw(ax, proj, show_bsa, cut)
             if window is not None:
                 c = proj(centre)[0]
                 flip = ax.yaxis_inverted()
@@ -238,7 +240,7 @@ class BeamSetup:
                                  frameon=False, bbox_to_anchor=(0.5, -0.04))
         return out
 
-    def _draw(self, ax, proj, show_bsa):
+    def _draw(self, ax, proj, show_bsa, cut):
         from matplotlib.patches import Circle, Polygon
         from scipy.spatial import ConvexHull
 
@@ -253,9 +255,29 @@ class BeamSetup:
         if show_bsa and self.bsa is not None:
             t0, t1 = self._bsa_span()
             h = hull(self._cylinder_points(t0, t1, self.bsa.radius))
-            ax.add_patch(Polygon(h, closed=True, fc=_BSA, ec="none", alpha=0.12, zorder=2.5))
-            ax.add_patch(Polygon(h, closed=True, fill=False, ec="#2C3E50", lw=1.4, ls="-.",
-                                 zorder=2.6, label="BSA envelope"))
+            # the BSA where the plane through the target (parallel to the view) crosses it;
+            # a projection of the whole assembly would cover the body and mislead
+            if cut is not None:
+                from matplotlib.lines import Line2D
+
+                k, val, ia, ib, sgn = cut
+                (a0, b0), (a1, b1) = h.min(0), h.max(0)
+                pad = 1.0
+                A, B = np.meshgrid(np.linspace(a0 - pad, a1 + pad, 600),
+                                   np.linspace(b0 - pad, b1 + pad, 600))
+                P = np.zeros(A.shape + (3,))
+                P[..., ia], P[..., ib], P[..., k] = sgn * A, B, val
+                q = P - self.position
+                t = q @ d
+                rho = np.linalg.norm(q - t[..., None] * d, axis=-1)
+                inside = ((t >= t0) & (t <= t1) & (rho <= self.bsa.radius)).astype(float)
+                if inside.any():
+                    ax.contourf(A, B, inside, levels=[0.5, 1.5], colors=[_BSA], alpha=0.12,
+                                zorder=2.5)
+                    ax.contour(A, B, inside, levels=[0.5], colors="#2C3E50", linewidths=1.4,
+                               linestyles="-.", zorder=2.6)
+                ax.add_line(Line2D([], [], color="#2C3E50", lw=1.4, ls="-.",
+                                   label="BSA (in the plane of the target)"))
         ax.add_patch(Polygon(hull(self._cylinder_points(0.0, self.beam_length, self.radius)),
                              closed=True, fc=_BEAM, ec="none", alpha=0.25, zorder=3,
                              label="beam"))

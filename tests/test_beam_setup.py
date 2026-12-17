@@ -50,7 +50,7 @@ def test_plot(phantom, views):
                            window=None)
     assert len(s.axes) == len(views)
     labels = s.axes[0].get_legend_handles_labels()[1]
-    assert {"beam", "beam port", "BSA envelope", "GTV", "PTV"} <= set(labels)
+    assert {"beam", "beam port", "BSA (in the plane of the target)", "GTV", "PTV"} <= set(labels)
     plt.close("all")
 
 
