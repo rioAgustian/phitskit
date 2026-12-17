@@ -6,11 +6,11 @@
 
 ::: phitskit.organs.TISSUE_GROUPS
     options:
-      show_value: true
+      show_attribute_values: true
 
 ::: phitskit.organs.GROUP_COLORS
     options:
-      show_value: true
+      show_attribute_values: true
 
 ::: phitskit.organs.build_organ_table
 

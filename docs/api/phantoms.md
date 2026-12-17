@@ -36,4 +36,4 @@ ORNL stylised phantoms are documented on [ORNL phantoms and CSG](ornl.md).
 
 ::: phitskit.voxel.ICRP110_ORGANS
     options:
-      show_value: false
+      show_attribute_values: false

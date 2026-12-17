@@ -19,7 +19,7 @@
 
 ::: phitskit.ornl.ORNL_PHANTOMS
     options:
-      show_value: true
+      show_attribute_values: true
 
 ## Combinatorial (CSG) geometry
 
