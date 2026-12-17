@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.11.0 — 2026-12-17
+
+**Normal-tissue tolerance check for BNCT**
+
+- `res.tolerance_check(protocol, minutes)` compares the weighted organ doses of a
+  `pk.simulate_bnct` run with 45 published limits and returns, worst first, the dose, the
+  limit, the ratio, a status (`exceeded`, `near`, `ok`), the minutes until the limit is reached
+  and the **effect to expect** (radiation necrosis, mucositis, alopecia, xerostomia, myelitis,
+  cataract ...), with the endpoint and the reference.
+- Four sets of single-session limits: `"bnct"` (normal brain, IAEA 2023; oral mucosa 12 Gy-Eq,
+  JHN002; scalp skin 8.5 Gy-Eq, JG002), `"tg101"` (AAPM TG-101, one fraction), `"conventional"`
+  (QUANTEC, Emami, AIRO 2014, thyroid 2022, converted from EQD2 with the linear-quadratic model)
+  and `"icrp118"` (lens, gonads, red bone marrow thresholds).
+- `res.tolerance_report(protocol, minutes)`: text summary of the exceeded and near limits.
+- `res.max_irradiation_time(protocol)`: minutes until the first BNCT or TG-101 limit, and the
+  dose-limiting organ.
+- `pk.tolerance_table()`, `pk.ToleranceLimit` (your own limits), `pk.eqd2`,
+  `pk.single_fraction_dose`.
+- New guide page: BNCT → Normal-tissue tolerance, with the full table of limits, effects and
+  sources, and the side effects reported in the JHN002 and JG002 trials.
+
 ## 0.10.6 — 2026-12-17
 
 **Faster BNCT runs in phantoms**

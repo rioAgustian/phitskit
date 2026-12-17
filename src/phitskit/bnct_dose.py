@@ -957,6 +957,26 @@ class BNCTDoseResult:
             raise ValueError(f"no dose in {organ!r}")
         return limit / r
 
+    # ---- normal-tissue tolerance
+    def tolerance_check(self, protocol, minutes=None, sets=None, limits=None, margin=0.8,
+                        phantom_only=True):
+        """Organ doses against normal-tissue limits (BNCT trials, AAPM TG-101, QUANTEC, ICRP):
+        which limits are exceeded after ``minutes`` of irradiation and what effect to expect.
+        See :func:`phitskit.check_tolerance` and :func:`phitskit.tolerance_table`."""
+        from .tolerance import check_tolerance
+        return check_tolerance(self, protocol, minutes, sets, limits, margin, phantom_only)
+
+    def tolerance_report(self, protocol, minutes, sets=None, limits=None, margin=0.8) -> str:
+        """Text summary of :meth:`tolerance_check`: exceeded and near limits with their effects."""
+        from .tolerance import tolerance_report
+        return tolerance_report(self, protocol, minutes, sets, limits, margin)
+
+    def max_irradiation_time(self, protocol, sets=("bnct", "tg101"), limits=None):
+        """Minutes until the first normal-tissue limit of ``sets`` is reached, and that limit
+        (the dose-limiting organ) as a row of :meth:`tolerance_check`."""
+        from .tolerance import max_irradiation_time
+        return max_irradiation_time(self, protocol, sets, limits)
+
     # ---- tumour target volumes
     def _target_arrays(self, protocol, minutes=None):
         """Weighted dose per mesh bin (Gy-Eq/min, or Gy-Eq for ``minutes``), the absorbed

@@ -429,4 +429,5 @@ returns them. Rates use the BSA's proton current (`current_mA`). A run with the 
 is loaded again unless `rerun=True`.
 
 The organ dose is a mean over the organ: a peak-dose limit (for example 12 Gy-Eq to the
-mucosa) needs a small organ or the dose map.
+mucosa) needs a small organ or the dose map. To compare organ doses with published limits and
+see the expected effects, use [`res.tolerance_check`](tolerance.md).

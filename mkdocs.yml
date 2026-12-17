@@ -125,6 +125,7 @@ nav:
               - Interactive 3D BSA: guide/therapy/bnct/interactive.md
               - Dump sources and neutron spectra: guide/therapy/bnct/dumps.md
               - Dosimetry in phantoms (organs, tumour): guide/therapy/bnct/dosimetry.md
+              - Normal-tissue tolerance: guide/therapy/bnct/tolerance.md
       - Conventions: guide/conventions.md
   - API reference:
       - api/index.md
@@ -139,6 +140,7 @@ nav:
           - BNCT beam shaping assemblies: api/bnct.md
           - BNCT dump sources: api/dump.md
           - BNCT dosimetry: api/bnct_dose.md
+          - Normal-tissue tolerance: api/tolerance.md
       - PHITS and utilities:
           - PHITS coupling: api/phits.md
           - Paths: api/paths.md
