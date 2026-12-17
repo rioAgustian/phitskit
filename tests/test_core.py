@@ -105,7 +105,10 @@ def test_read_tdeposit_reg(tmp_path):
 def test_write_input(phantom_dir, tmp_path):
     p = pk.write_mrcp_input(tmp_path / "a.inp", "AM", phantom_dir=phantom_dir, mode="dose")
     txt = p.read_text()
-    assert "tfile=" + (phantom_dir / "MRCP-AM").as_posix() in txt
+    # PHITS hangs on a long tfile path: the mesh is linked into the run folder instead
+    assert "tfile=MRCP-AM\n" in txt or "tfile=MRCP-AM " in txt
+    for ext in (".ele", ".node"):
+        assert (tmp_path / ("MRCP-AM" + ext)).read_bytes() == (phantom_dir / ("MRCP-AM" + ext)).read_bytes()
     assert "[ T-Deposit ]" in txt and "[ T-3Dshow ]" not in txt
     assert "y0 = -100.0" in txt
 

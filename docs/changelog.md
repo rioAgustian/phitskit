@@ -7,6 +7,14 @@
   `pk.simulate_sobp`): all logical cores but two, at least 1 (`pk.default_threads()`), instead
   of all cores, so the computer stays usable. `threads=0` still takes every core. The
   `PHITSKIT_THREADS` environment variable sets the default for every run.
+- MRCP phantoms run again on Windows: PHITS 3.370 hung for hours after reading the mesh when
+  `tfile` held a long path, as phitskit wrote it. The `.ele` and `.node` files are now linked
+  into the run folder (a hard link, or a copy on another drive) and `tfile` is just their name.
+  A short MRCP BNCT run now starts in under a minute; the PHITS MRCP sample runs in 5 minutes.
+- MRCP BNCT runs no longer lose particles: the beam port usually lies inside the mesh
+  container's box, where PHITS loses particles that start outside every tetrahedron. The
+  beam path upstream of the port is now cut out of the container (a cylinder that stops short
+  of the body), so the beam starts in empty space.
 
 ## 0.10.6 — 2026-12-17
 
