@@ -2,6 +2,14 @@
 
 ## 0.10.1 — unreleased
 
+- Beam angle as a variable: `pk.simulate_bnct(beam, ph, angle=60, tilt=0, tumour=tum)` (also
+  `simulate_bnct_mrcp` and `aim_beam`). Angle 0 = from the front, 90 = from the phantom's left,
+  180 = from the back, 270 = from its right; `tilt` raises the source towards the head.
+  `pk.beam_direction(angle, tilt)` and `pk.beam_angles(direction)` convert between angles and
+  direction vectors; `BNCTDoseResult.angle` and `.tilt` record them. Coplanar angled beams map
+  the dose in the axial plane, and oblique `direction` vectors now get the axis plane closest
+  to the beam instead of the plane of their largest component.
+
 - Dose maps use the jet colour map by default (`BNCTDoseResult.plot_map`, organ colouring by
   value in `plot_slice`, `plot_projection` and `Phantom.plot_slice`); pass `cmap=` to change it.
 

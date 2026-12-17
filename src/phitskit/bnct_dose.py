@@ -67,6 +67,7 @@ import numpy as np
 from .naming import label_key
 
 __all__ = ["BNCT_COMPONENTS", "BNCTProtocol", "BNCTDoseResult", "TumourSphere", "aim_beam",
+           "beam_direction", "beam_angles",
            "organ_centroid", "bnct_source", "spectrum_source", "write_bnct_input",
            "write_bnct_mrcp_input", "read_bnct_doses", "simulate_bnct", "simulate_bnct_mrcp"]
 
@@ -185,6 +186,57 @@ def _direction(direction) -> np.ndarray:
     return v / np.linalg.norm(v)
 
 
+def beam_direction(angle: float = 0.0, tilt: float = 0.0) -> np.ndarray:
+    """Unit beam direction from a beam angle and a tilt, in degrees.
+
+    All phitskit phantoms (MRCP, ICRP 110 voxel, ORNL) share the ICRP axes: +x towards the
+    phantom's left, +y towards its back (posterior) and +z towards the head.
+
+    Parameters
+    ----------
+    angle : where the beam comes from, around the body's long axis (z), like a gantry angle:
+        0 = from the front (anterior, the beam travels along +y), 90 = from the phantom's left
+        (travels along -x), 180 = from the back (travels along -y), 270 = from the phantom's
+        right (travels along +x). Any value works, e.g. 30 or -45.
+    tilt : how far the beam source is raised towards the head, out of the axial plane:
+        0 = in the axial plane, 90 = from above the head (vertex, travels along -z), negative
+        values come from below.
+
+    Returns
+    -------
+    numpy.ndarray
+        The unit vector ``(u, v, w)`` the beam travels along, for ``direction=`` of
+        :func:`simulate_bnct` and :func:`aim_beam` (or give ``angle=``/``tilt=`` there).
+
+    Examples
+    --------
+    >>> pk.beam_direction(0)        # anterior beam:  [0, 1, 0]
+    >>> pk.beam_direction(90)       # left lateral:   [-1, 0, 0]
+    >>> pk.beam_direction(45, 20)   # oblique, raised 20 degrees towards the head
+    """
+    a, t = math.radians(float(angle)), math.radians(float(tilt))
+    v = np.array([-math.cos(t) * math.sin(a), math.cos(t) * math.cos(a), -math.sin(t)])
+    return np.round(v, 12) + 0.0
+
+
+def beam_angles(direction) -> tuple[float, float]:
+    """``(angle, tilt)`` in degrees of a beam direction (``"+x"`` ... or a vector); the inverse
+    of :func:`beam_direction`. The angle is in ``[0, 360)``; a beam along z has angle 0."""
+    v = _direction(direction)
+    tilt = round(math.degrees(math.asin(max(-1.0, min(1.0, -v[2])))), 9) + 0.0
+    if math.hypot(v[0], v[1]) < 1e-12:
+        return 0.0, tilt
+    angle = round(math.degrees(math.atan2(-v[0], v[1])) % 360.0, 9) % 360.0
+    return angle + 0.0, tilt
+
+
+def _resolve_direction(direction, angle=None, tilt=None):
+    """``direction``, or the vector of ``angle``/``tilt`` when either is given."""
+    if angle is None and tilt is None:
+        return direction
+    return beam_direction(angle or 0.0, tilt or 0.0)
+
+
 def _rotation(direction) -> np.ndarray:
     """Rotation matrix that turns +z into ``direction``."""
     v = _direction(direction)
@@ -259,7 +311,7 @@ def organ_centroid(phantom, target) -> np.ndarray:
 
 
 def aim_beam(phantom, target, direction="+x", gap: float = 2.0, radius: float = 2.0,
-             chunk: int = 1_000_000) -> np.ndarray:
+             chunk: int = 1_000_000, angle=None, tilt=None) -> np.ndarray:
     """Beam port position so that the beam axis passes through ``target`` and the port is
     ``gap`` cm in front of the body surface.
 
@@ -273,13 +325,16 @@ def aim_beam(phantom, target, direction="+x", gap: float = 2.0, radius: float = 
     gap : air gap [cm] between the port and the skin, measured along the axis.
     radius : the body surface is the most upstream vertex (tetrahedron or voxel corner) of the
         elements whose centre lies within ``radius`` cm of the axis.
+    angle, tilt : beam angle and tilt in degrees instead of ``direction``
+        (:func:`beam_direction`): angle 0 = from the front, 90 = from the phantom's left,
+        180 = from the back, 270 = from its right; tilt raises the source towards the head.
 
     Returns
     -------
     numpy.ndarray
         ``(x, y, z)`` of the centre of the beam port [cm], for :func:`simulate_bnct`.
     """
-    d = _direction(direction)
+    d = _direction(_resolve_direction(direction, angle, tilt))
     if isinstance(target, TumourSphere):
         point = np.asarray(target.centre, float)
     elif np.ndim(target) == 1 and len(target) == 3 and not isinstance(target, str):
@@ -577,7 +632,10 @@ def _map_plane(direction, plane):
             raise ValueError("map_plane must be 'auto', 'xy', 'xz', 'yz' or None")
         return plane
     d = np.abs(_direction(direction))
-    return {0: "xz", 1: "yz", 2: "xz"}[int(np.argmax(d))]
+    if np.count_nonzero(d > 1e-9) == 1:                       # along an axis: as before
+        return {0: "xz", 1: "yz", 2: "xz"}[int(np.argmax(d))]
+    # oblique: the axis plane closest to the beam axis (it holds the axis when one cosine is 0)
+    return {0: "yz", 1: "xz", 2: "xy"}[int(np.argmin(d))]
 
 
 def _map_mesh(plane, lo, hi, centre, res, thick):
@@ -783,6 +841,8 @@ class BNCTDoseResult:
     label: str = ""
     folder: Path | None = None
     cached: bool = False
+    angle: float | None = None
+    tilt: float | None = None
 
     @property
     def rate(self) -> float:
@@ -1108,8 +1168,10 @@ class BNCTDoseResult:
     def summary(self, protocol=None) -> str:
         lines = [f"BNCT in {self.phantom_label or 'MRCP-' + self.sex}: "
                  f"{self.label or self.source_kind} beam at "
-                 f"{tuple(round(float(p), 2) for p in self.position)} cm, direction "
-                 f"{self.direction}, {self.current_mA:g} mA" + (" (loaded)" if self.cached else "")]
+                 f"{tuple(round(float(p), 2) for p in self.position)} cm, "
+                 + (f"angle {self.angle:g} deg, tilt {self.tilt or 0:g} deg"
+                    if self.angle is not None or self.tilt is not None
+                    else f"direction {self.direction}") + f", {self.current_mA:g} mA" + (" (loaded)" if self.cached else "")]
         df = self.table(protocol).head(5)
         col = [c for c in df.columns if c.startswith("weighted_Gy")] or ["total_Gy_per_min"]
         unit = "Gy-Eq/min" if protocol else "Gy/min"
@@ -1195,7 +1257,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
                   map_plane="auto", map_resolution=0.5, map_thickness=2.0,
                   tumour_resolution=0.25, radius=None, current_mA=None, folder=None, name=None,
                   rerun=False, bsa_kwargs=None, phits_path=None, timeout=None, verbose=True,
-                  _spec_obj=None) -> BNCTDoseResult:
+                  angle=None, tilt=None, _spec_obj=None) -> BNCTDoseResult:
     """Irradiate a phantom with a BNCT beam and read the organ (and tumour) dose components.
 
     Parameters
@@ -1209,6 +1271,11 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
     position : centre of the beam port in phantom coordinates [cm], outside the phantom box.
         Default: aimed at the tumour centre, ``gap`` cm from the skin (:func:`aim_beam`).
     direction : beam direction, ``"+x"`` ... ``"-z"`` or a vector.
+    angle, tilt : beam angle and tilt in degrees, instead of ``direction`` (either one replaces
+        it; see :func:`beam_direction`). Angle 0 = from the front (anterior), 90 = from the
+        phantom's left, 180 = from the back, 270 = from its right; tilt raises the source
+        towards the head (90 = vertex). Handy for scanning beam angles in a loop. With tilt 0
+        the dose map (``map_plane="auto"``) is the axial plane through the beam axis.
     tumour : :class:`TumourSphere`, optional: centre, GTV radius and CTV/PTV margins. Adds a
         fine dose mesh around the PTV for target doses and DVHs.
     gap : air gap [cm] used when ``position`` is aimed automatically.
@@ -1235,6 +1302,12 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
     from .simulate import DEFAULT_RUN_DIR, PHITSRunError, _tail
 
     sp = _spec_obj or _spec(phantom)
+    angled = angle is not None or tilt is not None
+    if angled:
+        angle, tilt = float(angle or 0.0), float(tilt or 0.0)
+        direction = beam_direction(angle, tilt)
+        if map_plane == "auto" and tilt == 0.0:
+            map_plane = "xy"           # coplanar beams all lie in the axial plane: same map view
     if tumour is not None and not isinstance(tumour, TumourSphere):
         raise TypeError("tumour must be a TumourSphere")
     if position is None:
@@ -1287,7 +1360,8 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
             raise PHITSRunError(f"{e}\n\nLast lines of phits.out:\n{_tail(run_dir / 'phits.out')}") from None
         return BNCTDoseResult(od, sp.organs, maps, current_mA, sp.name, td, tumour, edges,
                               sp.label, position=position, direction=direction, source_kind=kind,
-                              label=bsa_name, folder=run_dir, cached=cached)
+                              label=bsa_name, folder=run_dir, cached=cached,
+                              angle=angle if angled else None, tilt=tilt if angled else None)
 
     if not rerun and done.exists() and json.loads(done.read_text()).get("key") == key:
         if verbose:
@@ -1322,7 +1396,8 @@ def simulate_bnct_mrcp(beam, sex="AM", position=None, direction="+y", histories:
                        **kw) -> BNCTDoseResult:
     """:func:`simulate_bnct` on an MRCP phantom given by ``sex`` (``"AM"`` or ``"AF"``). The mesh
     need not be loaded; with ``phantom`` its exact bounding box is used and the beam can be
-    aimed at a tumour. Other keywords as :func:`simulate_bnct`."""
+    aimed at a tumour. Other keywords as :func:`simulate_bnct`, such as ``angle`` and
+    ``tilt``."""
     sp = _spec(phantom, sex, phits_path, phantom_dir)
     return simulate_bnct(beam, phantom, position, direction, histories=histories, batches=batches,
                          phits_path=phits_path, _spec_obj=sp, **kw)

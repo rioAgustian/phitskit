@@ -173,9 +173,57 @@ directly. Both BSAs work the same way. The parallel beam ignores the beam diverg
 and neutrons scattered back by the collimator, so it overestimates the dose at depth.
 
 `position` is the centre of the beam port in phantom coordinates and `direction` the beam
-direction (`"+x"` ... `"-z"`, or a vector). `pk.aim_beam` finds a position so that the beam axis
+direction (`"+x"` ... `"-z"`, or a vector), or use `angle` and `tilt` ([beam angle](#beam-angle)). `pk.aim_beam` finds a position so that the beam axis
 passes through an organ (its volume-weighted centroid) or a point, with an air gap to the skin.
 The phantom is in vacuum, as in the PHITS phantom samples.
+
+## Beam angle
+
+Instead of `direction`, give the beam `angle` (and, for a non-coplanar beam, `tilt`) in degrees.
+Every phitskit phantom uses the ICRP axes: +x towards the phantom's left, +y towards its back
+and +z towards the head.
+
+| `angle=` | The beam comes from | It travels along |
+|---|---|---|
+| 0 | the front (anterior) | +y |
+| 90 | the phantom's left | -x |
+| 180 | the back (posterior) | -y |
+| 270 | the phantom's right | +x |
+
+Any value in between works (30, 135, -45 ...), like a gantry angle. `tilt` raises the beam
+source towards the head, out of the axial plane: 0 keeps it in the axial plane, 90 is a vertex
+beam from above the head (travelling along -z), negative values come from below.
+
+```python
+import phitskit as pk
+
+ph = pk.load_mrcp("AM")
+bsa = pk.load_dump("ardana-sardjono")
+tum = pk.TumourSphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
+proto = pk.BNCTProtocol()
+
+res = pk.simulate_bnct(bsa, ph, angle=60, tumour=tum)            # oblique, from front-left
+res = pk.simulate_bnct(bsa, ph, angle=90, tilt=30, tumour=tum)   # left, raised 30 degrees
+
+# Scan the beam angle as a variable: the port is aimed at the tumour every time
+import pandas as pd
+
+rows = []
+for angle in range(0, 360, 30):
+    r = pk.simulate_bnct(bsa, ph, angle=angle, tumour=tum)
+    t = r.prescription_time(20.0, proto, "GTV", "D90")          # minutes for GTV D90 = 20 Gy-Eq
+    rows.append({"angle": angle, "minutes": t,
+                 "skin_GyEq": r.weighted_rate("skin", proto) * t,
+                 "brain_GyEq": r.weighted_rate("brain", proto) * t})
+scan = pd.DataFrame(rows)                 # pick the angle with the lowest skin or brain dose
+```
+
+`pk.beam_direction(angle, tilt)` gives the unit vector, for `direction=` anywhere a direction is
+taken (for example `pk.aim_beam` or `dump.source`), and `pk.beam_angles(direction)` turns a
+direction back into `(angle, tilt)`. `res.angle` and `res.tilt` keep the angles of a run, and
+each angle is a separate, cached run. For coplanar beams (`tilt=0`) the dose map
+(`map_plane="auto"`) is the axial plane through the beam axis, so the maps of an angle scan can
+be compared side by side; give `map_plane=` to choose another plane.
 
 ## Dose components
 

@@ -10,6 +10,10 @@
 
 ::: phitskit.bnct_dose.aim_beam
 
+::: phitskit.bnct_dose.beam_direction
+
+::: phitskit.bnct_dose.beam_angles
+
 ::: phitskit.bnct_dose.organ_centroid
 
 ::: phitskit.bnct_dose.simulate_bnct_mrcp

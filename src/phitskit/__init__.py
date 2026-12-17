@@ -44,6 +44,7 @@ from .bnct import (BEAM_LIMITS, ArdanaSardjonoBSA, BSA_MATERIALS, BSA_MODELS, PR
                    BSAResult, KansaiBSA, Segment, Slab, kerma_constant, load_bsa,
                    read_beam_quantities, read_port_spectrum, simulate_bsa, write_bsa_input)
 from .bnct_dose import (BNCT_COMPONENTS, BNCTDoseResult, BNCTProtocol, TumourSphere, aim_beam,
+                        beam_angles, beam_direction,
                         bnct_source, organ_centroid, read_bnct_doses, simulate_bnct,
                         simulate_bnct_mrcp, spectrum_source, write_bnct_input,
                         write_bnct_mrcp_input)
@@ -64,7 +65,7 @@ __all__ = [
     "PROTONS_PER_MA",
     "BNCT_COMPONENTS", "BNCTProtocol", "BNCTDoseResult", "aim_beam", "bnct_source",
     "spectrum_source", "write_bnct_mrcp_input", "read_bnct_doses", "simulate_bnct_mrcp",
-    "TumourSphere", "organ_centroid", "write_bnct_input", "simulate_bnct",
+    "TumourSphere", "beam_direction", "beam_angles", "organ_centroid", "write_bnct_input", "simulate_bnct",
     "BeamDump", "TissueCylinder", "DumpDoseResult", "load_bsa_dump", "simulate_dump",
     "DumpSpectrum", "load_dump", "plot_dump_spectra",
     "write_dump_input", "boron_kerma_constant", "BSA_DUMPS",
