@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.13.0 — 2026-12-17
+
+**Idealized neutron beams for benchmarks**
+
+- `pk.NeutronBeam(energy=... | spectrum=(edges, weights), radius=...)`: a parallel disc of
+  monoenergetic neutrons or of a given spectrum, with no BSA behind it, for reproducing
+  published BNCT benchmarks (for example the 10 eV - 10 keV beams of Hervé et al.). It goes
+  wherever `simulate_bnct` takes a beam. `intensity=` (neutrons/s, default 1e9) sets the rates
+  of the result tables only; optional `photon_fraction`/`photon_energy` add photons.
+- `res.per_source(organ, protocol=None)`: dose components (and weighted doses) per source
+  particle, the unit benchmark papers tabulate.
+- `validation/brain_bnct/campaign.py`: the brain BNCT validation campaign (three published
+  studies), made of short cached runs that can be paused (`--pause`, or Ctrl+C) and resumed.
+
 ## 0.12.1 — 2026-12-17
 
 - Region outlines on dose maps are now white with a thin dark edge, so they are visible on

@@ -492,6 +492,10 @@ def spectrum_source(result, position, direction="+z", radius=None) -> str:
     Neutrons and photons are two weighted sub-sources; ``totfact`` is the number of particles
     per source proton crossing the aperture (fluence x area), so every tally is per proton.
     """
+    if hasattr(result, "source_lines") and callable(result.source_lines):   # NeutronBeam
+        if radius is not None and float(radius) != float(result.port_radius):
+            raise ValueError("set the radius on the NeutronBeam itself, not with radius=")
+        return "\n".join(result.source_lines(_trcl(position, direction)))
     if radius is None:
         bsa = getattr(result, "bsa", None)
         if bsa is None:
@@ -998,6 +1002,18 @@ class BNCTDoseResult:
             fac["boron"] = fac["boron"] / ppm if ppm else 0.0          # CBE only
             out["weighted"] = {c: out[c][0] * fac[c] for c in BNCT_COMPONENTS}
         return out
+
+    @renamed_kwargs(tumour="tumor")
+    def per_source(self, organ, protocol=None, tumor=False) -> dict:
+        """Like :meth:`components`, but per source particle (Gy per source proton, or per source
+        neutron for a :class:`phitskit.NeutronBeam`) instead of Gy/min: the unit in which
+        benchmark papers tabulate doses."""
+        out = self.components(organ, protocol, tumor)
+        r = self.rate
+        res = {c: (out[c][0] / r, out[c][1]) for c in BNCT_COMPONENTS}
+        if "weighted" in out:
+            res["weighted"] = {c: v / r for c, v in out["weighted"].items()}
+        return res
 
     def table(self, protocol=None, minutes: float | None = None, min_dose: float = 0.0):
         """One row per organ: absorbed dose of each component, total, and (with a protocol) the
@@ -1588,6 +1604,8 @@ def _fingerprint(beam, kind) -> str:
             a = getattr(beam, k, None)
             if a is not None:
                 h.update(np.ascontiguousarray(a).tobytes())
+    elif callable(getattr(beam, "fingerprint", None)):          # NeutronBeam
+        h.update(beam.fingerprint().encode())
     else:
         h.update(np.asarray(beam.neutron, float).tobytes())
         if getattr(beam, "photon", None) is not None:

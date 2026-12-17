@@ -6,6 +6,8 @@
 
 ::: phitskit.bnct_dose.TumorSphere
 
+::: phitskit.neutron_beam.NeutronBeam
+
 ::: phitskit.bnct_dose.BNCTProtocol
 
 ::: phitskit.bnct_dose.aim_beam

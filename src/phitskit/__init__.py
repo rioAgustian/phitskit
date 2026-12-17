@@ -55,12 +55,13 @@ from .dump import (BSA_DUMPS, BeamDump, DumpDoseResult, DumpSpectrum, TissueCyli
                    simulate_dump, write_dump_input)
 from .tolerance import (TOLERANCE_LIMITS, TOLERANCE_SETS, TOLERANCE_SOURCES, ToleranceLimit,
                         check_tolerance, eqd2, single_fraction_dose, tolerance_table)
+from .neutron_beam import NeutronBeam
 from .ornl import ORNL_PHANTOMS, ORNLPhantom, bundled_ornl_dir, load_ornl, ornl_file
 from .tetmesh import TetMesh, read_ele, read_node
 from .voxel import (ICRP110_ORGANS, VoxelPhantom, load_voxel, read_lattice, read_voxel_input,
                     voxel_files)
 
-__version__ = "0.12.1"
+__version__ = "0.13.0"
 
 __all__ = [
     "KansaiBSA", "ArdanaSardjonoBSA", "BSAModel", "Slab", "Segment", "BSAMaterial", "BSA_MATERIALS", "BSA_MODELS",
@@ -73,7 +74,7 @@ __all__ = [
     "plot_beam_setup", "plot_beam_setup_3d", "organ_centroid", "write_bnct_input", "simulate_bnct",
     "ToleranceLimit", "TOLERANCE_LIMITS", "TOLERANCE_SETS", "TOLERANCE_SOURCES", "tolerance_table",
     "check_tolerance", "eqd2", "single_fraction_dose",
-    "BeamDump", "TissueCylinder", "DumpDoseResult", "load_bsa_dump", "simulate_dump",
+    "BeamDump", "NeutronBeam", "TissueCylinder", "DumpDoseResult", "load_bsa_dump", "simulate_dump",
     "DumpSpectrum", "load_dump", "plot_dump_spectra",
     "write_dump_input", "boron_kerma_constant", "BSA_DUMPS",
     "simulate_water", "simulate_sobp", "run_bragg_library", "check_phits", "WaterResult",
