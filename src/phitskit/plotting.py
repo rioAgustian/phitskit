@@ -107,7 +107,7 @@ def _value_norm(values, log):
 
 
 def plot_slice(ph, axis="z", value=0.0, ax=None, color_by="group", values=None,
-               cmap="inferno", log=False, value_label="value", include=None, exclude=None,
+               cmap="jet", log=False, value_label="value", include=None, exclude=None,
                include_groups=None, exclude_groups=None, legend=True, edges=False,
                title=True, slice_resolution=0.1):
     """Planar cut through a phantom at ``axis = value`` (cm).
@@ -233,7 +233,7 @@ def plot_orthogonal(ph, point=(0.0, 0.0, 0.0), color_by="group", figsize=(14, 7.
     return fig
 
 
-def plot_projection(ph, view="front", ax=None, color_by="group", values=None, cmap="inferno",
+def plot_projection(ph, view="front", ax=None, color_by="group", values=None, cmap="jet",
                     log=False, value_label="value", include=None, exclude=None,
                     include_groups=None, exclude_groups=None, pixel=0.25, shading=True,
                     legend=True, title=True, background="white"):
