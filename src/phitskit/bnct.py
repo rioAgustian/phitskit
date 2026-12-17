@@ -65,6 +65,8 @@ __all__ = ["BSAMaterial", "Segment", "Slab", "BSAModel", "KansaiBSA", "BSA_MODEL
 PROTONS_PER_MA = 6.241509074e15     # protons per second in 1 mA
 THERMAL_MAX = 0.5e-6                # MeV, IAEA TECDOC-1223 groups
 EPITHERMAL_MAX = 10.0e-3            # MeV
+# dump record: kf x y z u v w e wt nocas nobch (PHITS manual, s-type = 17)
+DUMP_IDS = (1, 2, 3, 4, 5, 6, 7, 8, 9, 18, 19)
 E_MAX = 40.0                        # MeV, top of every energy mesh (30 MeV p + Be gives < 29 MeV n)
 _ATOMIC_MASS = {"H": 1.00794, "C": 12.0107, "N": 14.0067, "O": 15.9994}
 _NA = 6.02214076e23
@@ -171,6 +173,7 @@ BSA_MATERIALS = {
                           (("H", 0.101172), ("C", 0.111), ("N", 0.026), ("O", 0.761828)),
                           "TISSUEICRU", "lwtr.20t", "#F5B7B1",
                       description="ICRU four-component soft tissue (kerma only)"),
+    "b10": BSAMaterial("b10", "boron-10", 1.0, (("10B", 1.0),), description="pure 10B (kerma only)"),
     "air": BSAMaterial("air", "air", 0.00120484,
                        _fractions((("C", 1.503641e-07), ("N", 0.0009099761),
                                    ("O", 0.0002792591), ("Ar", 1.545449e-05))), "AIR", None,
@@ -881,7 +884,8 @@ _VR = ("importance", "wwg", "wwg-generate", "none")
 def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
                     variance_reduction="importance", ww_file="wwg.out", wwg_mesh=(15.0, 5.0),
                     predefined_materials=True, energy_bins=130, map_resolution=1.0,
-                    map_y_halfwidth=None, title=None) -> Path:
+                    map_y_halfwidth=None, title=None, dump=False, threads=1, navigate=0.0,
+                    seed=None, source=None, phantom=None, depth_step=0.5, tally_radius=1.0) -> Path:
     """Write a PHITS input of the BSA with a proton beam on its target.
 
     Parameters
@@ -911,6 +915,24 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
     map_y_halfwidth : float, optional
         Half thickness in y [cm] of the x-z map. Default: the assembly radius, so the tally box
         contains the whole assembly (the map is then the flux averaged over y).
+    dump : bool
+        Also write the phase space of every neutron and photon that leaves the front face of
+        the assembly (``<stem>_dump.out`` and ``<stem>_dump_dmp.out``), for a restart with
+        ``s-type = 17`` (see :class:`phitskit.BeamDump`).
+    threads : int
+        OpenMP threads (``$OMP = threads`` on the first line of the input; 1 = single thread).
+    navigate : float
+        ``chwei`` of ``[T-WWG]`` (with ``"wwg-generate"``): steer the particles towards the
+        beam aperture with a history counter (PHITS manual: 20 to 200). 0 = uniform windows.
+    seed : float, optional
+        Initial random number (``rseed``).
+    source : str, optional
+        Lines of the ``[Source]`` section replacing the proton beam (a dump source:
+        :meth:`phitskit.BeamDump.source`).
+    phantom : :class:`phitskit.TissueCylinder`, optional
+        Tissue cylinder in front of the port; the port tallies are replaced by depth tallies
+        with bins of ``depth_step`` cm and radius ``tally_radius`` cm. Used by
+        :func:`phitskit.write_dump_input`.
 
     Returns
     -------
@@ -948,7 +970,7 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
     stem = path.stem
     mats = model.materials_used()
     if mode == "spectrum":
-        mats = mats + ["tissue"]
+        mats = mats + ["tissue"] + (["b10"] if phantom is not None else [])
     matno = {k: i for i, k in enumerate(mats, 1)}
 
     # ---- surfaces: one cz per radius, one pz per plane, one kz per tapered boundary
@@ -977,7 +999,8 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
     S_ENV, S_REAR, S_FRONT, S_WORLD = snum_r[R], snum_z[model.z_rear], snum_z[model.z_front], 99
 
     icntl = 7 if mode == "gshow" else 0
-    L = [f"[ Title ]\n{title or model.name + ' (phitskit BSA)'}\n"]
+    L = [f"$OMP = {int(threads)}"] if int(threads) > 1 else []
+    L += [f"[ Title ]\n{title or model.name + ' (phitskit BSA)'}\n"]
     L += ["[ Parameters ]",
           f" icntl    = {icntl:>11d}",
           f" maxcas   = {int(maxcas):>11d}",
@@ -986,25 +1009,30 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
           " igamma   =           2       $ EBITEM photon emission from de-excitation",
           " dmax(1)  =       200.0       $ proton nuclear data (JENDL-5) up to 200 MeV where available",
           " dmax(2)  =       200.0       $ neutron nuclear data up to 200 MeV where available",
-          " file(6)  =  phits.out",
-          ""]
+          " file(6)  =  phits.out"]
+    if seed is not None:
+        L.append(f" rseed    = {float(seed):.6E}")
+    L.append("")
     # ---- source: proton disc in the void bore, 5 cm before the target, travelling +z
     if params is not None:
         e0, rb = params.proton_energy, params.beam_radius
     else:
         e0, rb = 30.0, 5.0
     zs = model.source_z
-    L += ["[ Source ]",
-          "   s-type =   1                $ disc (cylinder of zero length)",
-          "     proj =  proton",
-          f"       e0 =  {e0:.4f}           $ MeV",
-          f"       r0 =  {rb:.4f}            $ beam radius [cm], uniform",
-          "       x0 =  0.0",
-          "       y0 =  0.0",
-          f"       z0 =  {zs:.4f}          $ in the vacuum bore, off every surface",
-          f"       z1 =  {zs:.4f}",
-          "      dir =   1.0              $ along +z, towards the Be target",
-          ""]
+    if source is not None:
+        L += ["[ Source ]", source, ""]
+    else:
+        L += ["[ Source ]",
+              "   s-type =   1                $ disc (cylinder of zero length)",
+              "     proj =  proton",
+              f"       e0 =  {e0:.4f}           $ MeV",
+              f"       r0 =  {rb:.4f}            $ beam radius [cm], uniform",
+              "       x0 =  0.0",
+              "       y0 =  0.0",
+              f"       z0 =  {zs:.4f}          $ in the vacuum bore, off every surface",
+              f"       z1 =  {zs:.4f}",
+              "      dir =   1.0              $ along +z, towards the Be target",
+              ""]
     L.append("[ Material ]")
     for k in mats:
         p = getattr(params, "lif_mass_fraction", 0.5)
@@ -1025,6 +1053,11 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
         L.append(f"  {200 + i:<4d} kz   {apex:.5f}  {t2:.8f}  {sheet}"
                  f"   $ cone, apex at z = {apex:g}, tan^2 = {t2:g}")
     L.append(f"  {S_WORLD:<4d} so   300.0")
+    if phantom is not None:
+        z0 = model.port_z + phantom.gap
+        L.append(f"  95   cz   {phantom.radius:.5f}")
+        L.append(f"  96   pz   {z0:.5f}")
+        L.append(f"  97   pz   {z0 + phantom.length:.5f}")
     L.append("")
 
     def bsurf(s, lo, hi):
@@ -1060,7 +1093,11 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
     else:
         sur = f"{0:<3d} {'':<11s}"
     what = model.surroundings
-    L.append(f"  997    {sur} -{S_WORLD} {S_FRONT}"
+    if phantom is not None:
+        L.append(f"  990    {matno['tissue']:<3d} {-BSA_MATERIALS['tissue'].density:<11.6g} -95 96 -97"
+                 "                  $ tissue phantom")
+    hole = " (95 : -96 : 97)" if phantom is not None else ""
+    L.append(f"  997    {sur} -{S_WORLD} {S_FRONT}{hole}"
              f"                  $ {what} downstream of the port")
     L.append(f"  998    {sur} -{S_WORLD} -{S_FRONT} ({S_ENV} : -{S_REAR})"
              f"      $ {what} around and behind the assembly")
@@ -1094,6 +1131,10 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
               f"     file =  {stem}_gshow.out",
               "   output =    2            $ region boundaries and material colours",
               "   epsout =    1", ""]
+    elif phantom is not None:
+        from .dump import _phantom_section
+
+        L += _phantom_section(phantom, model.port_z, stem, depth_step, tally_radius, matno)
     else:
         ne = int(energy_bins)
         zp = model.port_z
@@ -1171,6 +1212,28 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
               "     part =  neutron",
               "     gshow =   1",
               "   epsout =    1", ""]
+        if dump:
+            front = [n for n, s, g, _ in model.cells() if s is model.slabs[-1]]
+            L += ["[ T-Cross ]",
+                  "    title = Phase space at the exit face of the BSA (dump source, s-type = 17)",
+                  "     mesh =  reg",
+                  f"      reg =    {len(front)}",
+                  "   r-from    r-to    area"]
+            L += [f"   {n:<8d}  997     1.0" for n in front]
+            L += ["   e-type =    1", "       ne =    1", f"            0.0   {E_MAX:.1f}",
+                  "     unit =    1",
+                  "     axis =  reg",
+                  "   output =  current",
+                  f"     file =  {stem}_dump.out",
+                  "     part =  neutron photon",
+                  "   epsout =    0",
+                  f"     dump =   {len(DUMP_IDS)}            $ binary; kf x y z u v w e wt nocas nobch",
+                  "            " + " ".join(str(i) for i in DUMP_IDS), ""]
+        if variance_reduction == "wwg-generate" and navigate > 0:
+            L += ["[ Counter ]",
+                  "     counter = 1            $ particles that reach the beam aperture",
+                  "     reg     in",
+                  f"     {aperture_cell:<6d}   1", ""]
         if variance_reduction == "wwg-generate":
             dx, dz = wwg_mesh
             xr = math.ceil(R)
@@ -1187,8 +1250,10 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
                   "     part =  all",
                   "   e-type =    1", "       ne =    1", "            0.0   1.0E5",
                   "     axis =  wwg",
-                  f"     file =  {ww_file}",
-                  ""]
+                  f"     file =  {ww_file}"]
+            if navigate > 0:
+                L.append(f" chwei(1) =  {float(navigate):g}")
+            L.append("")
     L.append("[ End ]")
     path.parent.mkdir(parents=True, exist_ok=True)
     path.write_text("\n".join(L) + "\n")
@@ -1404,6 +1469,16 @@ class BSAResult:
             df["photon_rel_err"] = self.photon_err
         return df
 
+    def read_dump(self):
+        """The phase space stored by ``simulate_bsa(..., dump=True)`` as a
+        :class:`phitskit.BeamDump`."""
+        from .dump import BeamDump
+
+        f = Path(self.folder) / "run_dump.out"
+        if not f.exists():
+            raise FileNotFoundError(f"{f} not found: run simulate_bsa(..., dump=True)")
+        return BeamDump.read_phits(f, self.bsa)
+
     def plot_spectrum(self, ax=None, lethargy=True, photon=False, per_mA=True):
         """Neutron spectrum at the port, per unit lethargy (E dphi/dE) by default."""
         import matplotlib.pyplot as plt
@@ -1432,7 +1507,8 @@ def simulate_bsa(bsa=None, histories: int = 10_000_000, batches: int = 10, folde
                  name: str | None = None, rerun: bool = False, variance_reduction: str = "wwg",
                  wwg_histories: int | None = None, wwg_batches: int = 20,
                  predefined_materials: bool = True, phits_path=None, timeout=None,
-                 verbose: bool = True) -> BSAResult:
+                 verbose: bool = True, dump: bool = False, threads: int = 1,
+                 navigate: float = 0.0, seed: float | None = None) -> BSAResult:
     """Write the BSA input, run PHITS and read the port spectra and criteria, in one call.
 
     Parameters
@@ -1446,6 +1522,16 @@ def simulate_bsa(bsa=None, histories: int = 10_000_000, batches: int = 10, folde
         ``"importance"`` uses the fixed importances of :meth:`BSAModel.table`.
     wwg_histories : int, optional
         Protons of the weight-window generation run (default ``histories / 10``).
+    dump : bool
+        Also store every neutron and photon leaving the exit face; read them with
+        :meth:`BSAResult.read_dump` and restart them with :func:`phitskit.simulate_dump`.
+    threads : int
+        OpenMP threads of PHITS.
+    navigate : float
+        Steer the weight windows towards the aperture (``chwei`` of ``[T-WWG]``, see
+        :func:`write_bsa_input`); 0 = uniform.
+    seed : float, optional
+        Initial random number; give each run its own to merge their dumps.
     folder, name, rerun : run folder (default ``phitskit_runs/<name>_<id>``); finished runs
         with the same input are reused unless ``rerun``.
 
@@ -1475,12 +1561,13 @@ def simulate_bsa(bsa=None, histories: int = 10_000_000, batches: int = 10, folde
     stem = "run"
     with tempfile.TemporaryDirectory() as td:
         text = write_bsa_input(Path(td) / f"{stem}.inp", bsa, maxcas=maxcas, maxbch=batches,
-                               variance_reduction=variance_reduction,
-                               predefined_materials=predefined_materials).read_text()
+                               variance_reduction=variance_reduction, dump=dump, threads=threads,
+                               seed=seed, predefined_materials=predefined_materials).read_text()
         gen_text = None
         if variance_reduction == "wwg":
             gen_text = write_bsa_input(Path(td) / f"{stem}.inp", bsa, maxcas=wwg_cas,
                                        maxbch=wwg_batches, variance_reduction="wwg-generate",
+                                       threads=threads, navigate=navigate, seed=seed,
                                        predefined_materials=predefined_materials).read_text()
     run_id = hashlib.sha1((text + (gen_text or "")).encode()).hexdigest()[:6]
     run_dir = Path(folder) if folder is not None else DEFAULT_RUN_DIR / f"{name or getattr(bsa, 'RUN_NAME', 'bsa')}_{run_id}"

@@ -611,7 +611,8 @@ def _bnct_tallies(stem, regions, plane, lo, hi, map_centre, map_resolution, map_
 
     L = []
     for comp, (part, mother, label) in BNCT_COMPONENTS.items():
-        head = ["[ T-Deposit ]", f"    title = {label} dose"]
+        ascii_label = label.replace("\u03b1", "a")       # text files are not UTF-8 on every Windows
+        head = ["[ T-Deposit ]", f"    title = {ascii_label} dose"]
         tail = ([f"   mother = {mother[0]}", f"            {mother[1]}"] if mother else []) + [
             f"     part = {part}", "     unit = 0                $ Gy/source", "   output = dose"]
         if regions == "all":

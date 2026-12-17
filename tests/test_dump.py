@@ -1,0 +1,95 @@
+"""Dump sources and weight windows in the phantom (no PHITS needed)."""
+import numpy as np
+import pytest
+
+import phitskit as pk
+
+
+def _dump(n=400, weight=2e-4):
+    rng = np.random.default_rng(1)
+    bsa = pk.load_bsa("kansai").model()
+    f = lambda a: np.asarray(a, np.float32)
+    return pk.BeamDump(
+        kf=np.where(np.arange(n) % 4 == 0, 22, 2112).astype(np.int32), x=f(rng.uniform(-4, 4, n)),
+        y=f(rng.uniform(-4, 4, n)), u=f(rng.uniform(-.3, .3, n)), v=f(rng.uniform(-.3, .3, n)),
+        e=f(rng.uniform(1e-3, 5, n)), wt=f(np.full(n, weight)),
+        cas=np.sort(rng.integers(1, 101, n)).astype(np.int32), batch=np.repeat([1, 2], n // 2).astype(np.int32),
+        maxcas=100, maxbch=2, port_z=bsa.port_z, port_radius=bsa.port_radius, bsa="bsa_kansai")._sorted()
+
+
+def test_npz_and_phits_round_trip(tmp_path):
+    d = _dump()
+    a = pk.BeamDump.load(d.save(tmp_path / "d.npz"))
+    d.write_phits(tmp_path / "source")
+    b = pk.BeamDump.read_phits(tmp_path / "source.out", pk.load_bsa("kansai"))
+    for k in d._ARR:
+        assert np.array_equal(getattr(d, k), getattr(a, k))
+        assert np.array_equal(getattr(d, k), getattr(b, k))
+    assert a.histories == b.histories == 200
+
+
+def test_phantom_tallies_are_track_length_kerma(tmp_path):
+    t = pk.write_dump_input(tmp_path / "run.inp", _dump(), phantom=pk.TissueCylinder()).read_text()
+    assert t.count("[ T-Track ]") == 4 and "T-Deposit" not in t
+    assert "1 -4 )" in t and "-5 -6 )" in t
+    assert "T-WWG" not in t and "infl:" not in t
+
+
+def test_weight_windows_follow_the_dump_weights(tmp_path):
+    ph = pk.TissueCylinder()
+    t = pk.write_dump_input(tmp_path / "g.inp", _dump(), phantom=ph, wwg_split=2,
+                            variance_reduction="wwg-generate").read_text()
+    assert t.count("[ T-WWG ]") == 2 and t.count("wwmax =  1.0000E-04") == 2
+    assert t.rstrip().endswith("[ End ]")
+    t = pk.write_dump_input(tmp_path / "r.inp", _dump(), phantom=ph,
+                            variance_reduction="wwg").read_text()
+    assert "infl:{wwg_neutron.out}" in t and "infl:{wwg_photon.out}" in t and "T-WWG" not in t
+
+
+def test_weight_windows_need_a_phantom(tmp_path):
+    with pytest.raises(ValueError, match="phantom"):
+        pk.write_dump_input(tmp_path / "r.inp", _dump(), variance_reduction="wwg")
+    with pytest.raises(ValueError, match="phantom"):
+        pk.simulate_dump(_dump(), variance_reduction="wwg", folder=tmp_path)
+    with pytest.raises(ValueError, match="variance_reduction"):
+        pk.simulate_dump(_dump(), pk.TissueCylinder(), variance_reduction="x", folder=tmp_path)
+
+
+def test_spectrum_adds_up_to_the_group_fluxes():
+    d = _dump()
+    s = d.spectrum()
+    for lo, hi in ((0, pk.bnct.THERMAL_MAX), (pk.bnct.THERMAL_MAX, pk.bnct.EPITHERMAL_MAX),
+                   (pk.bnct.EPITHERMAL_MAX, np.inf)):
+        m = (s.e_hi > lo) & (s.e_hi <= hi)
+        assert s.flux[m].sum() == pytest.approx(d.flux(lo, hi)[0])
+    one = d.spectrum(edges=[1e-10, 30.0])                       # one bin: same value and error
+    assert (one.flux[0], one.err[0]) == pytest.approx(d.flux())
+    assert (s.values(normalize=True) * np.log(s.e_hi / s.e_lo)).sum() == pytest.approx(1)
+    assert len(s.to_dataframe()) == len(s.flux)
+    assert d.spectrum("photon").flux.sum() == pytest.approx(d.flux(particle="photon")[0])
+
+
+def test_spectrum_rejects_bad_bins():
+    with pytest.raises(ValueError, match="edges"):
+        _dump().spectrum(edges=[1.0, 0.5])
+    with pytest.raises(ValueError, match="lethargy"):
+        _dump().spectrum(edges=[0.0, 1.0]).values()
+
+
+def test_plot_spectra_of_two_dumps():
+    import matplotlib
+    matplotlib.use("Agg")
+    a, b = _dump(), _dump()
+    b.bsa = "bsa_ardana_sardjono"
+    ax = pk.plot_dump_spectra(a, b)
+    assert [x.get_text() for x in ax.get_legend().get_texts()] == ["Kansai", "Ardana & Sardjono"]
+    assert ax.get_xscale() == ax.get_yscale() == "log"
+    assert len(a.plot_spectrum(photon=True).patches) == 2
+
+
+def test_windows_act_on_fast_neutrons_only():
+    from phitskit.dump import _fast_windows
+    t = _fast_windows("1 1 1 (2.0E-01+c100)/c101 (3.0E-01+c102)/c103\n", 1e-4)
+    assert t == "1 1 1 1.0000E-04 (3.0E-01+c102)/c103\n"
+    with pytest.raises(ValueError, match="format"):
+        _fast_windows("nothing", 1e-4)

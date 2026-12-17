@@ -30,6 +30,16 @@ res.criteria()
 Both assemblies can also be explored in 3D: rotate, zoom and hide materials in the
 [interactive 3D BSA viewer](interactive.md) (`bsa.plot_3d()`).
 
+## Ready-made beams and neutron spectra
+
+The neutrons and photons at the beam port of both BSAs are stored as dumps, downloaded on first
+use, so the proton run is not needed: [dump sources and neutron spectra](dumps.md).
+
+```python
+dump = pk.load_dump("kansai")                          # or "ardana-sardjono"
+pk.plot_dump_spectra("kansai", "ardana-sardjono")      # both neutron spectra in one figure
+```
+
 ## Organ doses in a patient phantom
 
 The beam of either BSA (a dump of its exit, or its port spectrum) can irradiate any phantom

@@ -143,8 +143,8 @@ runs all three checks on the family and lists the outliers.
 ## PHITS input
 
 [`write_ornl_input`](../../api/phits.md#phitskit.phits_io.write_ornl_input) re-uses the phantom
-input's own `[Source]`, `[Material]`, `[Transform]`, `[Surface]`, `[Cell]` and `[Volume]` with
-`infl:{file}[n1-n2]`. A correction made in the phantom file is therefore picked up automatically:
+input's own `[Source]`, `[Material]`, `[Transform]`, `[Surface]`, `[Cell]` and `[Volume]`. A
+correction made in the phantom file is picked up the next time the input is written:
 
 ```python
 inp = pk.write_ornl_input("runs/ORNL-AMALE_dose.inp", "AMALE", mode="dose",

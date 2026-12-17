@@ -104,7 +104,7 @@ mucosa) and the dose map as well.
 
 | `beam=` | What is used | When |
 |---|---|---|
-| a dump (`pk.BeamDump`, or a saved `.npz`) | every neutron and photon leaving the BSA, restarted with `s-type = 17` | the accurate option; tallies are per source proton |
+| a dump (`pk.load_dump("kansai")`, any `pk.BeamDump`, or a saved `.npz`; see [dump sources](dumps.md)) | every neutron and photon leaving the BSA, restarted with `s-type = 17` | the accurate option; tallies are per source proton |
 | a `BSAResult` (from `pk.simulate_bsa`) | the port neutron and photon spectra as a parallel disc beam of the aperture radius | set-up, relative comparisons |
 | a BSA model (`pk.load_bsa(...)`) | `pk.simulate_bsa` first (cached), then its spectra as above | same as the row above |
 
