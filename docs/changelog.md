@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.10.3 — unreleased
+## 0.10.3 — 2026-12-17
 
 - `pk.simulate_bnct` refuses a set-up where the BSA cuts into the body
   (`pk.BSACollisionError`), since it cannot be done in a real treatment;
@@ -11,6 +11,11 @@
   `setup.plot()` labels such set-ups in red.
 - `setup.plot()` draws the BSA where the plane through the target crosses it, instead of its
   projection, which covered the body for tilted beams.
+- Stopping a PHITS run: Jupyter's "Interrupt kernel" (or Ctrl+C) now stops `pk.run_phits` and
+  every `pk.simulate_*`, ending PHITS and all processes it started (wrapper script, PHITS,
+  MPI/OpenMP workers) on Windows, Linux and macOS, then ends the cell with `KeyboardInterrupt`.
+  `timeout=` stops the whole process tree the same way. Before, the kernel waited for PHITS to
+  finish and a stopped run could leave PHITS running in the background.
 
 ## 0.10.2 — 2026-12-17
 
