@@ -1265,7 +1265,8 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
                   tumour_resolution=0.25, radius=None, current_mA=None, folder=None, name=None,
                   rerun=False, bsa_kwargs=None, phits_path=None, timeout=None, verbose=True,
                   angle=None, tilt=None, allow_collision: bool = False, threads: int = 1,
-                  outfield_keep: float = 1.0, _spec_obj=None) -> BNCTDoseResult:
+                  outfield_keep: float = 1.0, outfield_radius: float | None = None,
+                  _spec_obj=None) -> BNCTDoseResult:
     """Irradiate a phantom with a BNCT beam and read the organ (and tumour) dose components.
 
     Parameters
@@ -1308,6 +1309,10 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
         from the out-of-field leakage grow; the dose in and near the beam barely changes. Most
         dump particles are out of field (about 96 % for ``"ardana-sardjono"``), so e.g. 0.1
         runs several times faster. Speed/accuracy trade-off: check the errors.
+    outfield_radius : radius [cm] on the BSA face beyond which ``outfield_keep`` applies
+        (default: the aperture radius). Much of the tumour dose comes from particles that leave
+        just outside the aperture, so a larger radius (e.g. 15-20 cm) keeps the tumour and DVH
+        errors close to a full run while the far leakage is still thinned out.
     threads : OpenMP threads of PHITS (``$OMP``): 1 = single thread (default), 0 = all cores.
         Also used for the BSA run when ``beam`` is a BSA model (unless ``bsa_kwargs`` sets it).
         Does not change the settings id, so a finished run is reused whatever ``threads``.
@@ -1382,7 +1387,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
                       "the dump.", flush=True)
         if float(outfield_keep) != 1.0:
             n_all = len(beam)
-            beam = beam.roulette(outfield_keep)
+            beam = beam.roulette(outfield_keep, radius=outfield_radius)
             if verbose:
                 print(f"Out-of-field roulette (keep {outfield_keep:g}): transporting "
                       f"{len(beam):,} of {n_all:,} dump particles.", flush=True)
