@@ -500,14 +500,21 @@ def _load_dump(beam):
     return beam
 
 
-def bnct_source(beam, position, direction="+z", folder=".", radius=None) -> str:
+def bnct_source(beam, position, direction="+z", folder=".", radius=None, dump_file=None) -> str:
     """``[Source]`` lines for :func:`write_bnct_mrcp_input` from a dump or a BSA result.
 
-    A dump is written as PHITS dump files ``<folder>/source.out`` and ``source_dmp.out``.
+    A dump is written as PHITS dump files ``<folder>/source.out`` and ``source_dmp.out``, or at
+    ``dump_file`` (``<dump_file>.out`` and ``<dump_file>_dmp.out``), where files that already
+    hold this very dump are reused.
     """
     kind = _kind(beam)
     if kind == "dump":
         beam = _load_dump(beam)
+        from .dump import BeamDump
+
+        if dump_file is not None and isinstance(beam, BeamDump):
+            return beam.source(dump_file, position=tuple(position), direction=direction,
+                               reuse=True)
         return beam.source(Path(folder) / "source", position=tuple(position), direction=direction)
     if kind == "spectrum":
         return spectrum_source(beam, position, direction, radius)
@@ -1258,7 +1265,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
                   tumour_resolution=0.25, radius=None, current_mA=None, folder=None, name=None,
                   rerun=False, bsa_kwargs=None, phits_path=None, timeout=None, verbose=True,
                   angle=None, tilt=None, allow_collision: bool = False, threads: int = 1,
-                  _spec_obj=None) -> BNCTDoseResult:
+                  outfield_keep: float = 1.0, _spec_obj=None) -> BNCTDoseResult:
     """Irradiate a phantom with a BNCT beam and read the organ (and tumour) dose components.
 
     Parameters
@@ -1294,6 +1301,13 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
         cannot be done in a real treatment; ``True`` runs it anyway. The check needs the
         loaded phantom and a beam that knows its BSA (dump, BSA model or BSAResult); see
         :func:`phitskit.beam_setup` to preview it.
+    outfield_keep : dump beams only: fraction of the dump particles that leave the BSA face
+        outside the beam aperture which are transported (Russian roulette, their weight is
+        divided by ``outfield_keep``; see :meth:`phitskit.BeamDump.roulette`). 1 (default)
+        transports all. The expected doses stay the same, but the errors of doses that come
+        from the out-of-field leakage grow; the dose in and near the beam barely changes. Most
+        dump particles are out of field (about 96 % for ``"ardana-sardjono"``), so e.g. 0.1
+        runs several times faster. Speed/accuracy trade-off: check the errors.
     threads : OpenMP threads of PHITS (``$OMP``): 1 = single thread (default), 0 = all cores.
         Also used for the BSA run when ``beam`` is a BSA model (unless ``bsa_kwargs`` sets it).
         Does not change the settings id, so a finished run is reused whatever ``threads``.
@@ -1366,6 +1380,12 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
             if verbose:
                 print(f"Using the first {beam.histories:,} of the {n_all:,} source protons in "
                       "the dump.", flush=True)
+        if float(outfield_keep) != 1.0:
+            n_all = len(beam)
+            beam = beam.roulette(outfield_keep)
+            if verbose:
+                print(f"Out-of-field roulette (keep {outfield_keep:g}): transporting "
+                      f"{len(beam):,} of {n_all:,} dump particles.", flush=True)
     position = tuple(float(p) for p in position)
     bounds = sp.bounds
     if _inside_body(sp, np.array(position)):
@@ -1387,6 +1407,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
                            "radius": radius, "box": np.round(bounds, 4).tolist(), "kind": kind,
                            "beam": _fingerprint(beam, kind)}, sort_keys=True)
     key = hashlib.sha1(settings.encode()).hexdigest()
+    beam_fp = json.loads(settings)["beam"]
     run_dir = Path(folder) if folder is not None else (
         DEFAULT_RUN_DIR / f"bnct_{name or bsa_name}_{sp.label}_{key[:6]}")
     done = run_dir / "phitskit_run.json"
@@ -1415,7 +1436,13 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
     run_dir.mkdir(parents=True, exist_ok=True)
     for old in [done, *run_dir.glob(f"{stem}_*.out")]:
         old.unlink(missing_ok=True)
-    src = bnct_source(beam, position, direction, run_dir, radius)
+    # a dump is written once, into _dumps/ next to the run folders, and shared by every run
+    # that uses it (the whole "ardana-sardjono" dump is 1.2 GB)
+    dump_file = (run_dir.parent / "_dumps" / f"{bsa_name}_{beam_fp[:12]}"
+                 if kind == "dump" else None)
+    for old in (run_dir / "source.out", run_dir / "source_dmp.out"):
+        old.unlink(missing_ok=True)            # copies left by phitskit <= 0.10.5
+    src = bnct_source(beam, position, direction, run_dir, radius, dump_file=dump_file)
     if kind == "dump":
         maxcas, maxbch = int(getattr(beam, "maxcas", 1)), int(getattr(beam, "maxbch", 1))
     else:

@@ -214,7 +214,11 @@ def test_dump_histories_limits_the_run(phantom_dir, phantom, tmp_path, monkeypat
                           folder=tmp_path / "few", **kw)
     text = (tmp_path / "few" / "run.inp").read_text()
     assert "maxcas   =         30" in text and "maxbch   =          1" in text
-    assert f"{30.0:.17E}" in (tmp_path / "few" / "source.out").read_text()
+    shared = sorted((tmp_path / "_dumps").glob("*_dmp.out"))
+    assert len(shared) == 2 and not (tmp_path / "few" / "source_dmp.out").exists()
+    few = [f for f in (tmp_path / "_dumps").glob("*.out") if not f.stem.endswith("_dmp")
+           and f"{30.0:.17E}" in f.read_text()]
+    assert len(few) == 1 and few[0].stem in text
     # threads= adds $OMP and does not change the settings id (the finished run is reused)
     r = pk.simulate_bnct_mrcp(_dump(), "AM", (-10.0, 0.0, 0.0), "+x", histories=30, threads=4,
                               folder=tmp_path / "few", **kw)
@@ -413,3 +417,19 @@ def test_simulate_bnct_angle(phantom, tmp_path, monkeypatch):
     res2 = pk.simulate_bnct(FakeSpectrum(), phantom, tilt=20, tumour=tum, radius=3.0,
                             histories=1000, folder=tmp_path / "b", verbose=False)
     assert np.asarray(res2.direction) == pytest.approx(pk.beam_direction(0, 20))
+
+
+def test_outfield_keep(phantom_dir, phantom, tmp_path, monkeypatch):
+    """outfield_keep plays Russian roulette with the out-of-field dump particles."""
+    from test_dump import _dump
+
+    monkeypatch.setenv("PHITSPATH", str(FAKE))
+    d = _dump(n=2000)
+    d.port_radius = 3.0
+    kw = dict(phantom=phantom, phantom_dir=phantom_dir, verbose=False, allow_collision=True)
+    pk.simulate_bnct_mrcp(d, "AM", (-10.0, 0.0, 0.0), "+x", folder=tmp_path / "all", **kw)
+    r = pk.simulate_bnct_mrcp(d, "AM", (-10.0, 0.0, 0.0), "+x", outfield_keep=0.2,
+                              folder=tmp_path / "rr", **kw)
+    assert not r.cached
+    sizes = sorted(f.stat().st_size for f in (tmp_path / "_dumps").glob("*_dmp.out"))
+    assert len(sizes) == 2 and sizes[0] < 0.75 * sizes[1]

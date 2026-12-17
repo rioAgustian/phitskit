@@ -107,3 +107,34 @@ def test_first_keeps_the_first_protons():
     assert len(part) == keep.sum() and part.cas.max() <= 30
     np.testing.assert_array_equal(part.e, d.e[keep])
     assert d.first(10**9).histories == d.histories      # never more than the dump
+
+
+def test_roulette_is_unbiased_and_keeps_the_field():
+    """Out-of-field Russian roulette: every in-field particle kept, weight sums unbiased."""
+    d = _dump(n=4000)
+    r = np.hypot(d.x, d.y)
+    out = r > 2.0
+    sub = d.roulette(0.25, radius=2.0, seed=3)
+    rs = np.hypot(sub.x, sub.y)
+    assert (rs <= 2.0).sum() == (~out).sum()                       # the field is untouched
+    assert 0.15 < (rs > 2.0).sum() / out.sum() < 0.35
+    assert sub.wt[rs > 2.0] == pytest.approx(4 * 2e-4)
+    assert sub.wt[rs > 2.0].sum() == pytest.approx(d.wt[out].sum(), rel=0.1)
+    assert sub.histories == d.histories and sub.meta["roulette"]["keep"] == 0.25
+    again = d.roulette(0.25, radius=2.0, seed=3)                  # repeatable
+    assert np.array_equal(again.x, sub.x) and d.roulette(1.0) is d
+    with pytest.raises(ValueError):
+        d.roulette(0.0)
+
+
+def test_write_phits_reuse(tmp_path):
+    """reuse=True keeps dump files that already hold this dump and rewrites stale ones."""
+    d = _dump()
+    f = d.write_phits(tmp_path / "s", reuse=True)
+    stamp = f.stat().st_mtime_ns
+    import time
+    time.sleep(0.01)
+    assert d.write_phits(tmp_path / "s", reuse=True).stat().st_mtime_ns == stamp
+    d.first(50).write_phits(tmp_path / "s", reuse=True)            # other dump: rewritten
+    assert pk.BeamDump.read_phits(tmp_path / "s.out").histories == 50
+    assert not list(tmp_path.glob("*.part"))

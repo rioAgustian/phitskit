@@ -469,28 +469,18 @@ def beam_setup(beam=None, phantom=None, position=None, direction="+x", tumour=No
     span = None
     if model is not None:
         span = (model.z_rear - model.port_z, max(model.z_front - model.port_z, 0.0))
-    for cen, p in _centres_and_points(phantom, None, chunk):
-        qc = cen - position                       # skin entry as in aim_beam: elements whose
-        tc = qc @ d                               # centre is within 2 cm of the axis
-        near = np.linalg.norm(qc - tc[:, None] * d, axis=1) <= 2.0
-        if near.any():
-            t_entry = min(t_entry, float(((p[near] - position) @ d).min()))
-        q = p.reshape(-1, 3) - position
-        t = q @ d
-        rho = np.linalg.norm(q - t[:, None] * d, axis=1)
-        t_far = max(t_far, float(t.max()))
-        if span is not None:
-            t0, t1 = span
-            dr = np.maximum(rho - model.radius, 0.0)
-            dz = np.maximum(np.maximum(t0 - t, t - t1), 0.0)
-            out = np.hypot(dr, dz)
-            inside = (dr == 0) & (dz == 0)
-            if inside.any():
-                depth_in = np.minimum(model.radius - rho[inside],
-                                      np.minimum(t[inside] - t0, t1 - t[inside]))
-                clear = min(clear, -float(depth_in.max()))
-            else:
-                clear = min(clear, float(out.min()))
+    # A voxel phantom is scanned by its surface voxels only (the body's extremes and its
+    # nearest approach to the BSA lie on its surface), which is many times faster; a set-up
+    # within a few voxels of touching the BSA is checked again with every voxel.
+    surface = not hasattr(phantom, "mesh")
+    for cen, p in (_surface_points(phantom, chunk) if surface
+                   else _centres_and_points(phantom, None, chunk)):
+        te, tf, cl = _scan(cen, p, position, d, model, span, entry=True)
+        t_entry, t_far, clear = min(t_entry, te), max(t_far, tf), min(clear, cl)
+    if surface and span is not None and clear < 2.0 * float(np.linalg.norm(phantom.spacing)):
+        clear = np.inf
+        for cen, p in _centres_and_points(phantom, None, chunk):
+            clear = min(clear, _scan(cen, p, position, d, model, span, entry=False)[2])
     depth = None
     if point is not None:
         tp = float((point - position) @ d)
@@ -514,6 +504,58 @@ def beam_setup(beam=None, phantom=None, position=None, direction="+x", tumour=No
         warnings.warn("the beam port is inside the body; simulate_bnct will refuse it",
                       BeamSetupWarning, stacklevel=2)
     return setup
+
+
+def _scan(cen, p, position, d, model, span, entry=True):
+    """``(t_entry, t_far, clearance)`` of one chunk of body elements (see :func:`beam_setup`)."""
+    t_entry, clear = np.inf, np.inf
+    if entry:
+        qc = cen - position                       # skin entry as in aim_beam: elements whose
+        tc = qc @ d                               # centre is within 2 cm of the axis
+        near = np.linalg.norm(qc - tc[:, None] * d, axis=1) <= 2.0
+        if near.any():
+            t_entry = float(((p[near] - position) @ d).min())
+    q = p.reshape(-1, 3) - position
+    t = q @ d
+    t_far = float(t.max()) if len(t) else 0.0
+    if span is not None and len(t):
+        rho = np.linalg.norm(q - t[:, None] * d, axis=1)
+        t0, t1 = span
+        dr = np.maximum(rho - model.radius, 0.0)
+        dz = np.maximum(np.maximum(t0 - t, t - t1), 0.0)
+        inside = (dr == 0) & (dz == 0)
+        if inside.any():
+            depth_in = np.minimum(model.radius - rho[inside],
+                                  np.minimum(t[inside] - t0, t1 - t[inside]))
+            clear = -float(depth_in.max())
+        else:
+            clear = float(np.hypot(dr, dz).min())
+    return t_entry, t_far, clear
+
+
+def _surface_points(phantom, chunk=1_000_000):
+    """``(centres, corners)`` chunks of the surface voxels of a voxel phantom: body voxels with
+    at least one of their 26 neighbours outside the body. Cached on the phantom."""
+    idx = getattr(phantom, "_pk_surface_idx", None)
+    if idx is None:
+        body = np.asarray(phantom.labels) > 0
+        core = np.pad(body, 1, constant_values=False)
+        for ax in range(3):                       # 3x3x3 erosion, one axis at a time
+            n = core.shape[ax]
+            sl = lambda a, b: tuple(slice(a, b) if i == ax else slice(None) for i in range(3))
+            core = np.concatenate([np.zeros_like(core[sl(0, 1)]),
+                                   core[sl(0, n - 2)] & core[sl(1, n - 1)] & core[sl(2, n)],
+                                   np.zeros_like(core[sl(0, 1)])], axis=ax)
+        idx = np.argwhere(body & ~core[1:-1, 1:-1, 1:-1])
+        try:
+            phantom._pk_surface_idx = idx
+        except AttributeError:
+            pass
+    sp, o = np.asarray(phantom.spacing, float), np.asarray(phantom.origin, float)
+    corners = np.array([[i, j, k] for i in (0, 1) for j in (0, 1) for k in (0, 1)], float)
+    for s in range(0, len(idx), chunk):
+        lo = o + idx[s:s + chunk] * sp
+        yield lo + 0.5 * sp, lo[:, None, :] + corners[None] * sp
 
 
 def plot_beam_setup(beam=None, phantom=None, views=("axial", "front", "side"), window=35.0,

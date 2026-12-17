@@ -238,18 +238,24 @@ class BeamDump:
         return cls(kf=kf, cas=(hist % info["maxcas"] + 1).astype(np.int32),
                    batch=(hist // info["maxcas"] + 1).astype(np.int32), **arr, **info)
 
-    def write_phits(self, path) -> Path:
+    def write_phits(self, path, reuse: bool = False) -> Path:
         """Write the PHITS dump source: ``<path>.out`` (summary) and ``<path>_dmp.out`` (binary).
 
         Returns the ``_dmp.out`` file, the one to name in ``[Source]``. PHITS needs both files in
-        the same folder."""
+        the same folder. With ``reuse``, files already there with the same header and size are
+        kept: give such a path only to one dump (e.g. named by its fingerprint)."""
         path = Path(path)
         if path.suffix != ".out":
             path = path.with_name(path.name + ".out")
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(_header(self.maxcas, self.maxbch, f"BSA dump {self.bsa} (phitskit)"))
+        head = _header(self.maxcas, self.maxbch, f"BSA dump {self.bsa} (phitskit)")
         out = _dmp_name(path)
-        with open(out, "wb") as fh:
+        size = len(self) * _REC.itemsize
+        if (reuse and out.exists() and path.exists() and out.stat().st_size == size
+                and path.read_text(errors="replace") == head):
+            return out
+        tmp = out.with_name(out.name + f".{os.getpid()}.part")
+        with open(tmp, "wb") as fh:
             for a in range(0, len(self), 1_000_000):
                 s = slice(a, a + 1_000_000)
                 rec = np.zeros(len(self.kf[s]), dtype=_REC)
@@ -262,6 +268,8 @@ class BeamDump:
                 for i, c in enumerate(cols):
                     d[:, i] = c
                 rec.tofile(fh)
+        os.replace(tmp, out)
+        path.write_text(head)
         return out
 
     # ---- subsets
@@ -278,6 +286,32 @@ class BeamDump:
         if emax is not None:
             m &= self.e <= emax
         return self._with(m, self.maxbch)
+
+    def roulette(self, keep: float, radius: float | None = None, seed: int = 0) -> "BeamDump":
+        """Russian roulette on the particles that leave the exit face outside the beam aperture.
+
+        Each particle farther than ``radius`` [cm] from the axis (default: the aperture radius,
+        ``port_radius``) is kept with probability ``keep`` and its weight divided by ``keep``;
+        particles inside the aperture are all kept. The expected dose everywhere is unchanged
+        (the game is unbiased), so only the statistical error of the doses that come from the
+        out-of-field leakage grows. In a BSA without a front shield most particles leave outside
+        the aperture (about 96 % for ``"ardana-sardjono"``), so ``keep = 0.1`` cuts a phantom
+        run several times. ``seed`` makes the choice repeatable (same particles, same run id).
+        """
+        keep = float(keep)
+        if not 0.0 < keep <= 1.0:
+            raise ValueError("keep must be in (0, 1]")
+        if keep == 1.0:
+            return self
+        r0 = float(self.port_radius if radius is None else radius)
+        if not r0 > 0:
+            raise ValueError("give radius= (this dump does not know its aperture radius)")
+        out = np.hypot(self.x.astype(float), self.y.astype(float)) > r0
+        lucky = np.random.default_rng(seed).random(len(self)) < keep
+        sub = self._with(~out | lucky, self.maxbch)
+        sub.wt = np.where(out[~out | lucky], sub.wt / np.float32(keep), sub.wt).astype(self.wt.dtype)
+        sub.meta = dict(sub.meta, roulette={"keep": keep, "radius": r0, "seed": int(seed)})
+        return sub
 
     def first(self, histories: int) -> "BeamDump":
         """The part of the dump from the first ``histories`` source protons, for quick tests.
@@ -390,7 +424,8 @@ class BeamDump:
         return f"<BeamDump '{self.bsa}', {len(self):,} particles, {self.histories:,} protons>"
 
     # ---- [Source]
-    def source(self, path, position=None, direction="+z", multiply: float = 1.0) -> str:
+    def source(self, path, position=None, direction="+z", multiply: float = 1.0,
+               reuse: bool = False) -> str:
         """Write the PHITS dump files at ``path`` and return the lines of the ``[Source]`` section.
 
         Parameters
@@ -405,6 +440,9 @@ class BeamDump:
             ``dmpmulti``: how many times each particle is used, with its weight divided
             accordingly. Larger values reduce the noise of the transport in your phantom, not the
             uncertainty of the dump itself.
+        reuse : bool
+            Keep dump files already at ``path`` when they hold exactly this dump (see
+            :meth:`write_phits`) instead of writing them again.
 
         Returns
         -------
@@ -416,7 +454,7 @@ class BeamDump:
         """
         if not multiply > 0:
             raise ValueError("multiply must be positive")
-        f = self.write_phits(path).resolve().as_posix()
+        f = self.write_phits(path, reuse=reuse).resolve().as_posix()
         if len(f) > 190:
             raise ValueError(f"the path of the dump file is too long for PHITS (200 characters): {f}")
         L = ["   s-type =  17              $ PHITS dump file as source",
