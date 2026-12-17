@@ -99,3 +99,29 @@ def test_real_phits_let_samepage_z():
     assert len(zl) == S.shape[0] and np.all(zu > zl) and S.shape[1] == len(L)
     letd = pk.dose_averaged_let(L, S)
     assert np.nanmax(letd) > np.nanmin(letd)
+
+
+def test_run_phits_progress_bar(tmp_path, monkeypatch, capsys):
+    """run_phits shows a progress bar from PHITS's 'bat[ n] ncas = ...' console lines."""
+    from pathlib import Path
+
+    import phitskit as pk
+    from phitskit.phits_io import _run_plan
+
+    fake = Path(__file__).parent / "fake_phits"
+    monkeypatch.setenv("PHITSPATH", str(fake))
+    monkeypatch.delenv("PHITSKIT_PROGRESS", raising=False)
+    inp = tmp_path / "p.inp"
+    inp.write_text("[ Title ]\nprogress test\n\n[ Parameters ]\n maxcas = 250\n maxbas = 4\n"
+                   " file(22) = mybatch.out\n\n[ End ]\n")
+    assert _run_plan(inp) == (250, 4, "mybatch.out")
+    proc = pk.run_phits(inp)
+    assert proc.returncode == 0
+    assert "bat[     4] ncas =" in proc.stdout             # console output kept
+    err = capsys.readouterr().err
+    assert "PHITS p.inp" in err and "100.0%" in err and "1,000/1,000 histories" in err
+    pk.run_phits(inp, progress=False)                       # no bar
+    assert capsys.readouterr().err == ""
+    monkeypatch.setenv("PHITSKIT_PROGRESS", "0")
+    pk.run_phits(inp)
+    assert capsys.readouterr().err == ""

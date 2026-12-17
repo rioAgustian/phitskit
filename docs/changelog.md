@@ -1,6 +1,6 @@
 # Changelog
 
-## 0.10.1 — unreleased
+## 0.10.1 — 2026-12-17
 
 - Beam angle as a variable: `pk.simulate_bnct(beam, ph, angle=60, tilt=0, tumour=tum)` (also
   `simulate_bnct_mrcp` and `aim_beam`). Angle 0 = from the front, 90 = from the phantom's left,
@@ -9,9 +9,15 @@
   direction vectors; `BNCTDoseResult.angle` and `.tilt` record them. Coplanar angled beams map
   the dose in the axial plane, and oblique `direction` vectors now get the axis plane closest
   to the beam instead of the plane of their largest component.
-
+- Progress bar while PHITS runs (`pk.run_phits` and every `pk.simulate_*`): histories done
+  out of `maxcas` x `maxbas`, batch, elapsed time and time left, from the `bat[ n] ncas = ...`
+  lines PHITS prints after each batch, with `batch.out` as a fallback. Uses `tqdm` when
+  installed. `run_phits(..., progress=False)` or `PHITSKIT_PROGRESS=0` turns it off;
+  `quiet=False` also prints the PHITS console output live.
 - Dose maps use the jet colour map by default (`BNCTDoseResult.plot_map`, organ colouring by
   value in `plot_slice`, `plot_projection` and `Phantom.plot_slice`); pass `cmap=` to change it.
+- Documentation: jet dose figures; the home page sidebar lists the User guide, every sidebar
+  section stays open, and headings 1 to 3 have distinct styles.
 
 ## Documentation update — 2026-12-17
 
