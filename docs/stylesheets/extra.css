@@ -338,3 +338,4 @@
   .pk-chev-step:last-child { clip-path: none; }
   .md-typeset .pk-chev-phases { display: none; }
 }
+.md-typeset .pk-bp-node code { white-space: nowrap; font-size: 0.56rem; }
