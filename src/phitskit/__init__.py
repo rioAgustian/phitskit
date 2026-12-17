@@ -43,6 +43,7 @@ from .tally import Map, Table, Tally, dose_averaged_let, read_depth_dose, read_l
 from .bnct import (BEAM_LIMITS, ArdanaSardjonoBSA, BSA_MATERIALS, BSA_MODELS, PROTONS_PER_MA, BSAMaterial, BSAModel,
                    BSAResult, KansaiBSA, Segment, Slab, kerma_constant, load_bsa,
                    read_beam_quantities, read_port_spectrum, simulate_bsa, write_bsa_input)
+from .beam_setup import BeamSetup, beam_setup, plot_beam_setup, plot_beam_setup_3d
 from .bnct_dose import (BNCT_COMPONENTS, BNCTDoseResult, BNCTProtocol, TumourSphere, aim_beam,
                         beam_angles, beam_direction,
                         bnct_source, organ_centroid, read_bnct_doses, simulate_bnct,
@@ -56,7 +57,7 @@ from .tetmesh import TetMesh, read_ele, read_node
 from .voxel import (ICRP110_ORGANS, VoxelPhantom, load_voxel, read_lattice, read_voxel_input,
                     voxel_files)
 
-__version__ = "0.10.1"
+__version__ = "0.10.2"
 
 __all__ = [
     "KansaiBSA", "ArdanaSardjonoBSA", "BSAModel", "Slab", "Segment", "BSAMaterial", "BSA_MATERIALS", "BSA_MODELS",
@@ -65,7 +66,8 @@ __all__ = [
     "PROTONS_PER_MA",
     "BNCT_COMPONENTS", "BNCTProtocol", "BNCTDoseResult", "aim_beam", "bnct_source",
     "spectrum_source", "write_bnct_mrcp_input", "read_bnct_doses", "simulate_bnct_mrcp",
-    "TumourSphere", "beam_direction", "beam_angles", "organ_centroid", "write_bnct_input", "simulate_bnct",
+    "TumourSphere", "beam_direction", "beam_angles", "BeamSetup", "beam_setup",
+    "plot_beam_setup", "plot_beam_setup_3d", "organ_centroid", "write_bnct_input", "simulate_bnct",
     "BeamDump", "TissueCylinder", "DumpDoseResult", "load_bsa_dump", "simulate_dump",
     "DumpSpectrum", "load_dump", "plot_dump_spectra",
     "write_dump_input", "boron_kerma_constant", "BSA_DUMPS",

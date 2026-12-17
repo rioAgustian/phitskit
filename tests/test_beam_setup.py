@@ -1,0 +1,64 @@
+"""Beam set-up preview (pk.beam_setup), on the two-tetrahedron MRCP stand-in."""
+import matplotlib
+
+matplotlib.use("Agg")
+import matplotlib.pyplot as plt  # noqa: E402
+import numpy as np  # noqa: E402
+import pytest  # noqa: E402
+
+import phitskit as pk  # noqa: E402
+from test_bnct_dose import phantom, phantom_dir  # noqa: E402,F401
+
+
+def test_setup_matches_aim_beam(phantom):
+    tum = pk.TumourSphere((0.0, 0.0, 0.0), gtv_radius=0.5, ctv_margin=0.2, ptv_margin=0.2)
+    s = pk.beam_setup(None, phantom, angle=270, tumour=tum, gap=1.0, radius=1.0)
+    assert s.position == pytest.approx(pk.aim_beam(phantom, tum, angle=270, gap=1.0))
+    assert s.direction == pytest.approx([1, 0, 0])
+    assert (s.angle, s.tilt) == (270.0, 0.0)
+    assert s.depth == pytest.approx(4.0, abs=1e-6)           # skin at x = -4, target at 0
+    assert s.bsa is None and s.clearance is None and not s.port_in_body
+    kw = s.simulate_kwargs()
+    assert kw["position"] == pytest.approx(tuple(s.position)) and len(kw["direction"]) == 3
+    assert "angle 270 deg" in repr(s)
+
+
+def test_setup_with_bsa(phantom):
+    s = pk.beam_setup("kansai", phantom, angle=90, target=(0.0, 0.0, 0.0), gap=1.0)
+    m = pk.load_bsa("kansai").model()
+    assert s.radius == pytest.approx(m.port_radius)
+    assert s.bsa is not None and s.clearance is not None
+    assert s.clearance == pytest.approx(1.0, abs=1e-6)       # flat BSA face 1 cm from the skin
+    assert not s.collides
+    close = pk.beam_setup("kansai", phantom, angle=90, target=(0.0, 0.0, 0.0),
+                          position=(1.0, 0.0, 0.0))           # face inside the body
+    assert close.collides and close.port_in_body
+
+
+def test_setup_needs_aim(phantom):
+    with pytest.raises(ValueError):
+        pk.beam_setup(None, phantom, angle=0)
+    with pytest.raises(ValueError):
+        pk.beam_setup(None, None, angle=0, target=(0, 0, 0))
+
+
+@pytest.mark.parametrize("views", [("axial", "front", "side"), ("coronal", "sagittal")])
+def test_plot(phantom, views):
+    tum = pk.TumourSphere((0.0, 0.0, 0.0), gtv_radius=0.5, ctv_margin=0.2, ptv_margin=0.2)
+    s = pk.plot_beam_setup("kansai", phantom, views=views, angle=30, tilt=10, tumour=tum,
+                           window=None)
+    assert len(s.axes) == len(views)
+    labels = s.axes[0].get_legend_handles_labels()[1]
+    assert {"beam", "beam port", "BSA envelope", "GTV", "PTV"} <= set(labels)
+    plt.close("all")
+
+
+def test_plot_3d(phantom):
+    pytest.importorskip("plotly")
+    pytest.importorskip("skimage")
+    tum = pk.TumourSphere((0.0, 0.0, 0.0), gtv_radius=0.5, ctv_margin=0.2, ptv_margin=0.2)
+    fig = pk.plot_beam_setup_3d("ardana-sardjono", phantom, angle=45, tumour=tum, cutaway=0)
+    names = [t.name for t in fig.data]
+    assert "beam" in names and "GTV" in names and any(n.startswith("BSA:") for n in names)
+    port = next(t for t in fig.data if t.name == "beam port")
+    assert np.allclose(np.mean(port.x[:-1]), fig.data[names.index("beam axis")].x[0])

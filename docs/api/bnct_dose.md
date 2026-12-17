@@ -14,6 +14,16 @@
 
 ::: phitskit.bnct_dose.beam_angles
 
+## Beam set-up preview
+
+::: phitskit.beam_setup.beam_setup
+
+::: phitskit.beam_setup.BeamSetup
+
+::: phitskit.beam_setup.plot_beam_setup
+
+::: phitskit.beam_setup.plot_beam_setup_3d
+
 ::: phitskit.bnct_dose.organ_centroid
 
 ::: phitskit.bnct_dose.simulate_bnct_mrcp
