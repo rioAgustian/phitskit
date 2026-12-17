@@ -277,6 +277,16 @@ def _file_lines(path, first: int, last: int) -> str:
     return "\n".join(Path(path).read_text(errors="replace").splitlines()[first - 1:last])
 
 
+_ORNL_SOURCE_CELL = re.compile(r"(?m)^(1\s+)1(\s+)-1\.87(\s+-1\b)")
+
+
+def _ornl_source_cell_to_air(cells: str) -> str:
+    """The ORNL samples hold their own source, a 1 cm sphere of caesium (cell 1, material 1,
+    1.87 g/cm3) 100 cm in front of the body. With another source it would only scatter and
+    absorb particles, so it is turned into air (material 2) like its surroundings."""
+    return _ORNL_SOURCE_CELL.sub(r"\g<1>2\g<2>-0.00129\g<3>", cells, count=1)
+
+
 def write_ornl_input(path, name="AMALE", ornl_dir=None, file=None, mode="gshow", source=None,
                      maxcas=100000, maxbch=10, gshow_axis="xz", nmesh=(200, 1, 400),
                      title=None, material=None, parameters=None, tallies=None) -> Path:
@@ -343,7 +353,10 @@ def write_ornl_input(path, name="AMALE", ornl_dir=None, file=None, mode="gshow",
             L += ["[ Material ]", material.rstrip(), ""]
         elif nm in sec:
             L.append(f"[ {head} ]")
-            L.append(rng(nm))
+            text = rng(nm)
+            if nm == "cell" and source is not None:
+                text = _ornl_source_cell_to_air(text)
+            L.append(text)
             L.append("")
     if mode == "gshow":
         model = info["model"]

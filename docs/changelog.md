@@ -1,5 +1,33 @@
 # Changelog
 
+## 0.10.6 — 2026-12-17
+
+**Faster BNCT runs in phantoms**
+
+- Dump beams on several OpenMP threads now use PHITS's fast dump reading (`idmpomp = 1`):
+  `threads=0` went from 95 s to 22 s (5.7x faster than one thread instead of 1.3x) on a 14-core
+  laptop. Results agree with single-thread runs within their statistical errors but are not
+  bit-reproducible; `reproducible=True` in `pk.simulate_bnct`, `pk.simulate_bnct_mrcp`,
+  `pk.simulate_dump` and `BeamDump.source` restores the old behaviour.
+- **All cores by default:** `threads=0` is now the default of `pk.simulate_bnct`,
+  `pk.simulate_bnct_mrcp`, `pk.simulate_dump`, `pk.simulate_bsa`, `pk.simulate_water`,
+  `pk.run_bragg_library` and `pk.simulate_sobp` (was 1). Pass `threads=1` for a single thread.
+- `outfield_radius=` sets where the roulette below starts (default: the aperture radius).
+- `outfield_keep=` in `pk.simulate_bnct` and `pk.simulate_bnct_mrcp` (dump beams): Russian
+  roulette on the dump particles that leave the BSA face outside the beam aperture. About 96 %
+  of the `"ardana-sardjono"` dump particles (97 % of its neutron weight) leave outside the 5 cm
+  aperture, so they take most of the run time. `outfield_keep=0.1` transports one in ten of
+  them with ten times the weight: expected doses unchanged, larger errors for doses that come
+  from the leakage. Default 1 (all particles, as before). Also `BeamDump.roulette(keep)`.
+- A dump is written once into `_dumps/` next to the run folders and reused by every run with
+  the same particles, instead of a fresh copy (1.2 GB for the whole `"ardana-sardjono"` dump) in
+  each run folder. Copies left in old run folders are removed when that run is repeated; old
+  run folders can be deleted by hand.
+- The BSA collision check scans only the body's surface voxels of ORNL and ICRP 110 phantoms
+  (same result, about 5 times faster: 10 s to 2 s per run for the ORNL adult male).
+- ORNL phantoms: with any source other than the sample's own, its 1 cm caesium source sphere
+  (cell 1, 100 cm in front of the body) is now air. Before, it stayed in the geometry.
+
 ## 0.10.5 — 2026-12-17
 
 - `histories=` now limits a dump beam in `pk.simulate_bnct`, `pk.simulate_bnct_mrcp` and

@@ -238,18 +238,24 @@ class BeamDump:
         return cls(kf=kf, cas=(hist % info["maxcas"] + 1).astype(np.int32),
                    batch=(hist // info["maxcas"] + 1).astype(np.int32), **arr, **info)
 
-    def write_phits(self, path) -> Path:
+    def write_phits(self, path, reuse: bool = False) -> Path:
         """Write the PHITS dump source: ``<path>.out`` (summary) and ``<path>_dmp.out`` (binary).
 
         Returns the ``_dmp.out`` file, the one to name in ``[Source]``. PHITS needs both files in
-        the same folder."""
+        the same folder. With ``reuse``, files already there with the same header and size are
+        kept: give such a path only to one dump (e.g. named by its fingerprint)."""
         path = Path(path)
         if path.suffix != ".out":
             path = path.with_name(path.name + ".out")
         path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(_header(self.maxcas, self.maxbch, f"BSA dump {self.bsa} (phitskit)"))
+        head = _header(self.maxcas, self.maxbch, f"BSA dump {self.bsa} (phitskit)")
         out = _dmp_name(path)
-        with open(out, "wb") as fh:
+        size = len(self) * _REC.itemsize
+        if (reuse and out.exists() and path.exists() and out.stat().st_size == size
+                and path.read_text(errors="replace") == head):
+            return out
+        tmp = out.with_name(out.name + f".{os.getpid()}.part")
+        with open(tmp, "wb") as fh:
             for a in range(0, len(self), 1_000_000):
                 s = slice(a, a + 1_000_000)
                 rec = np.zeros(len(self.kf[s]), dtype=_REC)
@@ -262,6 +268,8 @@ class BeamDump:
                 for i, c in enumerate(cols):
                     d[:, i] = c
                 rec.tofile(fh)
+        os.replace(tmp, out)
+        path.write_text(head)
         return out
 
     # ---- subsets
@@ -278,6 +286,32 @@ class BeamDump:
         if emax is not None:
             m &= self.e <= emax
         return self._with(m, self.maxbch)
+
+    def roulette(self, keep: float, radius: float | None = None, seed: int = 0) -> "BeamDump":
+        """Russian roulette on the particles that leave the exit face outside the beam aperture.
+
+        Each particle farther than ``radius`` [cm] from the axis (default: the aperture radius,
+        ``port_radius``) is kept with probability ``keep`` and its weight divided by ``keep``;
+        particles inside the aperture are all kept. The expected dose everywhere is unchanged
+        (the game is unbiased), so only the statistical error of the doses that come from the
+        out-of-field leakage grows. In a BSA without a front shield most particles leave outside
+        the aperture (about 96 % for ``"ardana-sardjono"``), so ``keep = 0.1`` cuts a phantom
+        run several times. ``seed`` makes the choice repeatable (same particles, same run id).
+        """
+        keep = float(keep)
+        if not 0.0 < keep <= 1.0:
+            raise ValueError("keep must be in (0, 1]")
+        if keep == 1.0:
+            return self
+        r0 = float(self.port_radius if radius is None else radius)
+        if not r0 > 0:
+            raise ValueError("give radius= (this dump does not know its aperture radius)")
+        out = np.hypot(self.x.astype(float), self.y.astype(float)) > r0
+        lucky = np.random.default_rng(seed).random(len(self)) < keep
+        sub = self._with(~out | lucky, self.maxbch)
+        sub.wt = np.where(out[~out | lucky], sub.wt / np.float32(keep), sub.wt).astype(self.wt.dtype)
+        sub.meta = dict(sub.meta, roulette={"keep": keep, "radius": r0, "seed": int(seed)})
+        return sub
 
     def first(self, histories: int) -> "BeamDump":
         """The part of the dump from the first ``histories`` source protons, for quick tests.
@@ -390,7 +424,8 @@ class BeamDump:
         return f"<BeamDump '{self.bsa}', {len(self):,} particles, {self.histories:,} protons>"
 
     # ---- [Source]
-    def source(self, path, position=None, direction="+z", multiply: float = 1.0) -> str:
+    def source(self, path, position=None, direction="+z", multiply: float = 1.0,
+               reuse: bool = False, reproducible: bool = True) -> str:
         """Write the PHITS dump files at ``path`` and return the lines of the ``[Source]`` section.
 
         Parameters
@@ -405,6 +440,15 @@ class BeamDump:
             ``dmpmulti``: how many times each particle is used, with its weight divided
             accordingly. Larger values reduce the noise of the transport in your phantom, not the
             uncertainty of the dump itself.
+        reuse : bool
+            Keep dump files already at ``path`` when they hold exactly this dump (see
+            :meth:`write_phits`) instead of writing them again.
+        reproducible : bool
+            True (default): with OpenMP, PHITS loads the dump into memory and hands each thread
+            its own histories, so a run gives the same numbers whatever the thread count
+            (``idmpomp = 0``). False: threads read the dump in turn (``idmpomp = 1``), which is
+            much faster on many threads; results then vary within their statistical errors
+            from run to run. Single-thread runs are not affected.
 
         Returns
         -------
@@ -416,7 +460,7 @@ class BeamDump:
         """
         if not multiply > 0:
             raise ValueError("multiply must be positive")
-        f = self.write_phits(path).resolve().as_posix()
+        f = self.write_phits(path, reuse=reuse).resolve().as_posix()
         if len(f) > 190:
             raise ValueError(f"the path of the dump file is too long for PHITS (200 characters): {f}")
         L = ["   s-type =  17              $ PHITS dump file as source",
@@ -425,6 +469,8 @@ class BeamDump:
              "             " + " ".join(str(i) for i in DUMP_IDS),
              " idmpmode =   1              $ particles of one proton stay in one history",
              f" dmpmulti =  {multiply:g}"]
+        if not reproducible:
+            L.append("  idmpomp =   1              $ OpenMP: fast dump reading (not bit-reproducible)")
         R = _rotation(direction)
         if position is not None or not np.allclose(R, np.eye(3)):
             p = np.array([0.0, 0.0, self.port_z]) if position is None else np.asarray(position, float)
@@ -665,7 +711,7 @@ def _fast_windows(text: str, lower: float) -> str:
 def write_dump_input(path, dump, bsa=None, phantom=None, dump_path="source", multiply=1.0,
                      threads=1, depth_step=0.5, tally_radius=1.0,
                      predefined_materials=True, variance_reduction="none",
-                     wwg_split=2.0) -> Path:
+                     wwg_split=2.0, reproducible: bool = False) -> Path:
     """Write a PHITS input that restarts ``dump`` at the exit face of its BSA.
 
     The whole BSA geometry is kept, so neutrons scattered back by the phantom meet the real
@@ -682,6 +728,9 @@ def write_dump_input(path, dump, bsa=None, phantom=None, dump_path="source", mul
         boron (per ppm of 10B), thermal-neutron, fast-neutron and photon kerma.
     dump_path : path of the PHITS dump files, relative to the folder of ``path``.
     multiply, threads : see :meth:`BeamDump.source` and :func:`phitskit.write_bsa_input`.
+    reproducible : with ``threads`` other than 1: False (default) lets the threads read the dump
+        in turn (fast, ``idmpomp = 1``); True gives the same numbers whatever the thread count
+        but scales badly (see :meth:`BeamDump.source`).
     depth_step, tally_radius : depth bins [cm] and radius [cm] of the on-axis tallies.
     variance_reduction : {"none", "wwg-generate", "wwg-refine", "wwg"}
         ``"wwg-generate"`` adds ``[T-WWG]`` tallies over the phantom, which write
@@ -705,7 +754,8 @@ def write_dump_input(path, dump, bsa=None, phantom=None, dump_path="source", mul
     m = bsa.model()
     if abs(m.port_z - dump.port_z) > 1e-6:
         raise ValueError("the dump was made with another BSA (different port position)")
-    src = dump.source(path.parent / dump_path, multiply=multiply)
+    src = dump.source(path.parent / dump_path, multiply=multiply,
+                      reproducible=threads is None or int(threads) == 1 or reproducible)
     write_bsa_input(path, bsa, maxcas=dump.maxcas, maxbch=dump.maxbch,
                     variance_reduction="none", threads=threads, source=src,
                     phantom=phantom, depth_step=depth_step, tally_radius=tally_radius,
@@ -814,11 +864,12 @@ class DumpDoseResult:
         return ax
 
 
-def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0, threads: int = 1,
+def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0, threads: int = 0,
                   histories=None,
                   folder=None, rerun: bool = False, depth_step=0.5, tally_radius=1.0,
                   predefined_materials=True, phits_path=None, timeout=None, verbose=True,
-                  variance_reduction="none", wwg_histories=None, wwg_split=2.0):
+                  variance_reduction="none", wwg_histories=None, wwg_split=2.0,
+                  reproducible: bool = False):
     """Restart a dump, run PHITS and read the results, in one call.
 
     ``phantom=None`` returns the free beam as a :class:`phitskit.BSAResult` (compare it with the
@@ -919,7 +970,8 @@ def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0, threads: 
                     (gen / f"in_{f}").write_text(text)
             g = write_dump_input(gen / "run.inp", short, bsa, phantom, "source", 1.0, threads,
                                  depth_step, tally_radius, predefined_materials,
-                                 "wwg-refine" if windows else "wwg-generate", wwg_split)
+                                 "wwg-refine" if windows else "wwg-generate", wwg_split,
+                                 reproducible)
             if windows:                              # PHITS reads in_* and writes the new files
                 g.write_text(g.read_text().replace("infl:{", "infl:{in_"))
             if verbose:
@@ -935,7 +987,7 @@ def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0, threads: 
             (run_dir / f).write_text(text)
     inp = write_dump_input(run_dir / "run.inp", dump, bsa, phantom, "source", multiply, threads,
                            depth_step, tally_radius, predefined_materials, variance_reduction,
-                           wwg_split)
+                           wwg_split, reproducible)
     if verbose:
         print(f"Running PHITS from a dump of {len(dump):,} particles in {run_dir} ...", flush=True)
     run_phits(inp, phits_path=phits_path, timeout=timeout)

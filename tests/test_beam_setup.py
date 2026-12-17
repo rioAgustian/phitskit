@@ -128,3 +128,28 @@ def test_refused_before_bsa_run(phantom, monkeypatch):
     with pytest.raises(pk.BSACollisionError):
         pk.simulate_bnct(pk.load_bsa("kansai"), phantom, position=(-3.5, 0.0, 3.5), angle=270,
                          tumour=tum, verbose=False)
+
+
+def test_surface_scan_matches_full_scan(tmp_path):
+    """The voxel collision check scans surface voxels; it gives the full scan's numbers."""
+    from test_voxel import INP as VINP, LAT
+    import importlib
+    bsm = importlib.import_module("phitskit.beam_setup")
+
+    d = tmp_path / "voxel"
+    d.mkdir()
+    (d / "male.inp").write_text(VINP)
+    (d / "male-lattice.inp").write_text(LAT)
+    (d / "tiny-lattice.inp").write_text(LAT)
+    vox = pk.load_voxel("AM", voxel_dir=d, cache=False, verbose=False)
+    tum = pk.TumourSphere.at(vox, "liver", 0.4, 0.2, 0.1)
+    model = pk.load_bsa("kansai").model()
+    span = (model.z_rear - model.port_z, max(model.z_front - model.port_z, 0.0))
+    for angle in (0, 90, 200, 270):
+        s = pk.beam_setup("kansai", vox, angle=angle, tilt=10, tumour=tum, gap=3.0, warn=False)
+        full = [bsm._scan(c, p, s.position, s.direction, model, span)
+                for c, p in bsm._centres_and_points(vox, None)]
+        assert s.clearance == pytest.approx(min(f[2] for f in full))
+        assert s.beam_length == pytest.approx(max(max(f[1] for f in full) + 5.0, 20.0))
+    n_surf = sum(len(c) for c, _ in bsm._surface_points(vox))
+    assert 0 < n_surf <= int((np.asarray(vox.labels) > 0).sum())
