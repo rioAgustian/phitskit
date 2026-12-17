@@ -1044,7 +1044,7 @@ class BNCTDoseResult:
                   fontsize="small")
         return ax
 
-    def plot_map(self, quantity="weighted", protocol=None, tumour=False, ax=None, cmap="inferno",
+    def plot_map(self, quantity="weighted", protocol=None, tumour=False, ax=None, cmap="jet",
                  log=False, targets=True):
         """Dose map through the beam axis (see :meth:`map`), with the GTV, CTV and PTV outlined
         where they cross its plane (``targets``). The map plane holds the beam axis; place the

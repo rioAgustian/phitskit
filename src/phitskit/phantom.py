@@ -68,7 +68,7 @@ class PhantomBase:
 
     # ------------------------------------------------------------- colours
     def colors_for(self, tags: np.ndarray, color_by: str = "group",
-                   values: dict[int, float] | None = None, cmap="inferno", norm=None):
+                   values: dict[int, float] | None = None, cmap="jet", norm=None):
         """RGBA colours for an array of organ IDs.
 
         ``color_by``: ``"group"`` (anatomical colours), ``"organ"`` (distinct colour

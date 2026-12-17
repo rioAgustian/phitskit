@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.10.1 — unreleased
+
+- Dose maps use the jet colour map by default (`BNCTDoseResult.plot_map`, organ colouring by
+  value in `plot_slice`, `plot_projection` and `Phantom.plot_slice`); pass `cmap=` to change it.
+
 ## Documentation update — 2026-12-17
 
 - Radiation therapy > BNCT > Dosimetry in phantoms: real PHITS results of both BSA dumps on a
