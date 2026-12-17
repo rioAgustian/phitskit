@@ -864,7 +864,7 @@ class DumpDoseResult:
         return ax
 
 
-def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0, threads: int = 1,
+def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0, threads: int = 0,
                   histories=None,
                   folder=None, rerun: bool = False, depth_step=0.5, tally_radius=1.0,
                   predefined_materials=True, phits_path=None, timeout=None, verbose=True,

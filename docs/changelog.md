@@ -9,6 +9,9 @@
   laptop. Results agree with single-thread runs within their statistical errors but are not
   bit-reproducible; `reproducible=True` in `pk.simulate_bnct`, `pk.simulate_bnct_mrcp`,
   `pk.simulate_dump` and `BeamDump.source` restores the old behaviour.
+- **All cores by default:** `threads=0` is now the default of `pk.simulate_bnct`,
+  `pk.simulate_bnct_mrcp`, `pk.simulate_dump`, `pk.simulate_bsa`, `pk.simulate_water`,
+  `pk.run_bragg_library` and `pk.simulate_sobp` (was 1). Pass `threads=1` for a single thread.
 - `outfield_radius=` sets where the roulette below starts (default: the aperture radius).
 - `outfield_keep=` in `pk.simulate_bnct` and `pk.simulate_bnct_mrcp` (dump beams): Russian
   roulette on the dump particles that leave the BSA face outside the beam aperture. About 96 %

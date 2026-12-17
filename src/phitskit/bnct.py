@@ -1508,7 +1508,7 @@ def simulate_bsa(bsa=None, histories: int = 10_000_000, batches: int = 10, folde
                  name: str | None = None, rerun: bool = False, variance_reduction: str = "wwg",
                  wwg_histories: int | None = None, wwg_batches: int = 20,
                  predefined_materials: bool = True, phits_path=None, timeout=None,
-                 verbose: bool = True, dump: bool = False, threads: int = 1,
+                 verbose: bool = True, dump: bool = False, threads: int = 0,
                  navigate: float = 0.0, seed: float | None = None) -> BSAResult:
     """Write the BSA input, run PHITS and read the port spectra and criteria, in one call.
 
@@ -1527,7 +1527,7 @@ def simulate_bsa(bsa=None, histories: int = 10_000_000, batches: int = 10, folde
         Also store every neutron and photon leaving the exit face; read them with
         :meth:`BSAResult.read_dump` and restart them with :func:`phitskit.simulate_dump`.
     threads : int
-        OpenMP threads of PHITS.
+        OpenMP threads of PHITS (0 = all cores, the default; 1 = single thread).
     navigate : float
         Steer the weight windows towards the aperture (``chwei`` of ``[T-WWG]``, see
         :func:`write_bsa_input`); 0 = uniform.

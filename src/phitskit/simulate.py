@@ -366,7 +366,7 @@ def simulate_water(beam, phantom: WaterPhantom | None = None, histories: int = 2
                    folder=None, name: str | None = None, rerun: bool = False,
                    backend: str = "auto", phits_path=None, timeout=None,
                    title: str | None = None, verbose: bool = True,
-                   threads: int = 1) -> WaterResult:
+                   threads: int = 0) -> WaterResult:
     """Simulate a beam in a water phantom in one call: write the input, run PHITS, read results.
 
     Parameters
@@ -397,7 +397,7 @@ def simulate_water(beam, phantom: WaterPhantom | None = None, histories: int = 2
         Bortfeld model (with a warning); ``"phits"`` requires PHITS; ``"model"`` never runs it.
     phits_path, timeout : passed to :func:`phitskit.run_phits`.
     threads : int
-        OpenMP threads of PHITS (``$OMP``): 1 = single thread (default), 0 = all cores.
+        OpenMP threads of PHITS (``$OMP``): 0 = all cores (default), 1 = single thread.
         Does not change the settings id, so a finished run is reused whatever ``threads``.
     title : str, optional
         Title written in the PHITS input.
@@ -483,7 +483,7 @@ def simulate_water(beam, phantom: WaterPhantom | None = None, histories: int = 2
 def run_bragg_library(energies, phantom: WaterPhantom | None = None, histories: int = 100_000,
                       folder=None, energy_spread: float = 0.01, spot_sigma: float = 0.3,
                       dz: float = 0.1, backend: str = "auto", rerun: bool = False,
-                      phits_path=None, verbose: bool = True, threads: int = 1) -> BraggLibrary:
+                      phits_path=None, verbose: bool = True, threads: int = 0) -> BraggLibrary:
     """Pristine Bragg peaks for many energies, simulated (or loaded) in one call.
 
     Each energy is a :func:`simulate_water` run in ``<folder>/proton_<E>MeV_<id>``
@@ -529,7 +529,7 @@ def simulate_sobp(proximal: float, distal: float, phantom: WaterPhantom | None =
                   distal_weight: float = 0.0, margin: float = 0.0, energy_spread: float = 0.01,
                   spot_sigma: float = 0.3, let: bool = False, folder=None, backend: str = "auto",
                   rerun: bool = False, phits_path=None, verbose: bool = True,
-                  threads: int = 1) -> SOBPResult:
+                  threads: int = 0) -> SOBPResult:
     """Design and verify a spread-out Bragg peak in one call.
 
     1. chooses the energies (:func:`sobp_energies`),
