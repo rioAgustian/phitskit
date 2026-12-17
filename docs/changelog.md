@@ -4,6 +4,12 @@
 
 **Faster BNCT runs in phantoms**
 
+- Dump beams on several OpenMP threads now use PHITS's fast dump reading (`idmpomp = 1`):
+  `threads=0` went from 95 s to 22 s (5.7x faster than one thread instead of 1.3x) on a 14-core
+  laptop. Results agree with single-thread runs within their statistical errors but are not
+  bit-reproducible; `reproducible=True` in `pk.simulate_bnct`, `pk.simulate_bnct_mrcp`,
+  `pk.simulate_dump` and `BeamDump.source` restores the old behaviour.
+- `outfield_radius=` sets where the roulette below starts (default: the aperture radius).
 - `outfield_keep=` in `pk.simulate_bnct` and `pk.simulate_bnct_mrcp` (dump beams): Russian
   roulette on the dump particles that leave the BSA face outside the beam aperture. About 96 %
   of the `"ardana-sardjono"` dump particles (97 % of its neutron weight) leave outside the 5 cm

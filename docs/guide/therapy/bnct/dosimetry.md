@@ -64,6 +64,33 @@ res = pk.simulate_bnct(beam, ph, direction="+x", tumour=tum, histories=500_000, 
   core. It does not change the settings, so a finished run is reused whatever `threads` is.
   `pk.simulate_dump`, `pk.simulate_bsa`, `pk.simulate_water` and `pk.simulate_sobp` take
   `threads` too.
+- `reproducible`: with a dump on several threads, PHITS by default hands every thread its
+  histories from one copy of the dump in memory (`idmpomp = 0`), and the threads mostly wait.
+  phitskit therefore sets `idmpomp = 1` (`reproducible=False`, the default) when `threads` is not
+  1. Repeated runs then differ within their statistical errors. `reproducible=True` gives the
+  same numbers whatever the thread count, but extra threads then gain little.
+
+### Speed
+
+Measured with PHITS 3.370 on a 14-core laptop (ORNL adult male, Ardana & Sardjono dump,
+angle 60, tilt 20, brain tumour, 500,000 source protons):
+
+| Settings | PHITS time | Results |
+|---|---|---|
+| `threads=1` | 126 s | reference |
+| `threads=0, reproducible=True` | 95 s | identical to `threads=1` |
+| `threads=8` | 31 s | same within statistical errors |
+| `threads=0` | 22 s | same within statistical errors |
+| `threads=1, outfield_keep=0.1` | 41 s | means within ~1 %, errors twice as large, tumour DVH noisy |
+| `threads=1, outfield_keep=0.1, outfield_radius=20` | 69 s | tumour means within ~3 %, D98 still noisier |
+
+- Use `threads=0` (or as many threads as you can spare) for real runs.
+- `outfield_keep` (with `outfield_radius`) plays Russian roulette with the dump particles that
+  leave the BSA face outside the aperture: 96 % of the `"ardana-sardjono"` particles. The
+  expected doses do not change, but their errors grow, and the tumour DVH (D98, D2) needs the
+  particles just outside the aperture. Use it for quick scans of organ means, not for final DVHs.
+- A dump is written once into `phitskit_runs/_dumps/` and shared by every run that uses it.
+- The dose map and tumour tallies cost about 10 % of the run time.
 
 ## The tumour: GTV, CTV and PTV
 
