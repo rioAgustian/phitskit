@@ -202,6 +202,28 @@ def test_dump_like_beam(phantom_dir, phantom, tmp_path, monkeypatch):
     assert "s-type =  17" in text and "maxcas   =      50000" in text
 
 
+def test_dump_histories_limits_the_run(phantom_dir, phantom, tmp_path, monkeypatch):
+    """histories= runs only the first protons of a dump; the input's maxcas x maxbch follow."""
+    from test_dump import _dump
+
+    monkeypatch.setenv("PHITSPATH", str(FAKE))
+    kw = dict(phantom=phantom, phantom_dir=phantom_dir, verbose=False, allow_collision=True)
+    pk.simulate_bnct_mrcp(_dump(), "AM", (-10.0, 0.0, 0.0), "+x", folder=tmp_path / "all", **kw)
+    assert "maxbch   =          2" in (tmp_path / "all" / "run.inp").read_text()
+    pk.simulate_bnct_mrcp(_dump(), "AM", (-10.0, 0.0, 0.0), "+x", histories=30,
+                          folder=tmp_path / "few", **kw)
+    text = (tmp_path / "few" / "run.inp").read_text()
+    assert "maxcas   =         30" in text and "maxbch   =          1" in text
+    assert f"{30.0:.17E}" in (tmp_path / "few" / "source.out").read_text()
+    # threads= adds $OMP and does not change the settings id (the finished run is reused)
+    r = pk.simulate_bnct_mrcp(_dump(), "AM", (-10.0, 0.0, 0.0), "+x", histories=30, threads=4,
+                              folder=tmp_path / "few", **kw)
+    assert r.cached
+    r = pk.simulate_bnct_mrcp(_dump(), "AM", (-10.0, 0.0, 0.0), "+x", histories=30, threads=4,
+                              rerun=True, folder=tmp_path / "few", **kw)
+    assert (tmp_path / "few" / "run.inp").read_text().startswith("$OMP = 4\n")
+
+
 def test_dump_path_without_dump_support(monkeypatch, tmp_path):
     if hasattr(pk, "BeamDump"):
         pytest.skip("this phitskit has dump support")

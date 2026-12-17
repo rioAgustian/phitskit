@@ -93,3 +93,17 @@ def test_windows_act_on_fast_neutrons_only():
     assert t == "1 1 1 1.0000E-04 (3.0E-01+c102)/c103\n"
     with pytest.raises(ValueError, match="format"):
         _fast_windows("nothing", 1e-4)
+
+
+def test_first_keeps_the_first_protons():
+    d = _dump()                                          # 2 batches of 100 protons
+    one = d.first(150)                                   # whole batches, rounded up
+    assert (one.maxcas, one.maxbch, one.histories) == (100, 2, 200)
+    b1 = d.first(100)
+    assert (b1.maxbch, b1.histories) == (1, 100) and set(b1.batch) == {1}
+    part = d.first(30)                                   # less than a batch: exactly 30 protons
+    assert (part.maxcas, part.maxbch, part.histories) == (30, 1, 30)
+    keep = (d.batch == 1) & (d.cas <= 30)
+    assert len(part) == keep.sum() and part.cas.max() <= 30
+    np.testing.assert_array_equal(part.e, d.e[keep])
+    assert d.first(10**9).histories == d.histories      # never more than the dump

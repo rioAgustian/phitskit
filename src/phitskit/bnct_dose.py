@@ -702,7 +702,7 @@ def write_bnct_input(path, source: str, phantom, maxcas=100000, maxbch=10, boron
     source : ``[Source]`` lines (:func:`bnct_source`).
     phantom : a loaded MRCP (:func:`phitskit.load_mrcp`), ICRP 110 voxel
         (:func:`phitskit.load_voxel`) or ORNL (:func:`phitskit.load_ornl`) phantom.
-    maxcas, maxbch : histories per batch and batches (ignored by PHITS for a dump source).
+    maxcas, maxbch : histories per batch and batches (for a dump source, the dump's own).
     boron_ref_ppm : 10B added to every organ material given by mass fractions [ppm]; results
         are per ppm.
     position, direction : beam port centre and direction; they place the dose map through the
@@ -1253,11 +1253,11 @@ def _inside_body(sp, p, chunk=1_000_000) -> bool:
 
 
 def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap: float = 2.0,
-                  histories: int = 1_000_000, batches: int = 10, boron_ref_ppm: float = 1.0,
+                  histories: int | None = None, batches: int = 10, boron_ref_ppm: float = 1.0,
                   map_plane="auto", map_resolution=0.5, map_thickness=2.0,
                   tumour_resolution=0.25, radius=None, current_mA=None, folder=None, name=None,
                   rerun=False, bsa_kwargs=None, phits_path=None, timeout=None, verbose=True,
-                  angle=None, tilt=None, allow_collision: bool = False,
+                  angle=None, tilt=None, allow_collision: bool = False, threads: int = 1,
                   _spec_obj=None) -> BNCTDoseResult:
     """Irradiate a phantom with a BNCT beam and read the organ (and tumour) dose components.
 
@@ -1280,7 +1280,11 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
     tumour : :class:`TumourSphere`, optional: centre, GTV radius and CTV/PTV margins. Adds a
         fine dose mesh around the PTV for target doses and DVHs.
     gap : air gap [cm] used when ``position`` is aimed automatically.
-    histories, batches : source particles for a spectrum beam (a dump is run once, whole).
+    histories : source particles. Spectrum beam: default 1,000,000. Dump: default the whole
+        dump (``beam.histories`` source protons); a smaller number runs only the particles of
+        the first ``histories`` protons (whole batches, see :meth:`phitskit.BeamDump.first`),
+        for quick tests. Doses stay correctly scaled either way; only the errors grow.
+    batches : batches of a spectrum beam (a dump keeps its own).
     boron_ref_ppm, map_plane, map_resolution, map_thickness, tumour_resolution : see
         :func:`write_bnct_input`.
     radius : beam radius [cm] of a spectrum beam (default: the BSA aperture).
@@ -1290,6 +1294,9 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
         cannot be done in a real treatment; ``True`` runs it anyway. The check needs the
         loaded phantom and a beam that knows its BSA (dump, BSA model or BSAResult); see
         :func:`phitskit.beam_setup` to preview it.
+    threads : OpenMP threads of PHITS (``$OMP``): 1 = single thread (default), 0 = all cores.
+        Also used for the BSA run when ``beam`` is a BSA model (unless ``bsa_kwargs`` sets it).
+        Does not change the settings id, so a finished run is reused whatever ``threads``.
     folder, name, rerun : run folder (default ``phitskit_runs/bnct_<bsa>_<phantom>_<id>``); a
         finished run with the same settings is loaded unless ``rerun``.
 
@@ -1304,7 +1311,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
     phitskit.PHITSRunError
         If PHITS finishes without the expected outputs.
     """
-    from .phits_io import run_phits
+    from .phits_io import run_phits, set_threads
     from .simulate import DEFAULT_RUN_DIR, PHITSRunError, _tail
 
     sp = _spec_obj or _spec(phantom)
@@ -1348,10 +1355,17 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
         _refuse_collision()                    # before the (long) BSA run
         from .bnct import simulate_bsa
 
-        beam = simulate_bsa(beam, phits_path=phits_path, verbose=verbose, **(bsa_kwargs or {}))
+        beam = simulate_bsa(beam, phits_path=phits_path, verbose=verbose,
+                            **({"threads": threads} | (bsa_kwargs or {})))
         kind = "spectrum"
     if kind == "dump":
         beam = _load_dump(beam)
+        if histories is not None and hasattr(beam, "first") and int(histories) < beam.histories:
+            n_all = beam.histories
+            beam = beam.first(histories)
+            if verbose:
+                print(f"Using the first {beam.histories:,} of the {n_all:,} source protons in "
+                      "the dump.", flush=True)
     position = tuple(float(p) for p in position)
     bounds = sp.bounds
     if _inside_body(sp, np.array(position)):
@@ -1366,7 +1380,8 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
                                        tumour.ptv_margin, tumour_resolution]
     settings = json.dumps({"phantom": sp.label, "position": position, "direction": str(direction)
                            if isinstance(direction, str) else list(map(float, direction)),
-                           "histories": int(histories), "batches": int(batches),
+                           "histories": int(1_000_000 if histories is None else histories),
+                           "batches": int(batches),
                            "ref": boron_ref_ppm, "map": [str(map_plane), map_resolution,
                                                          map_thickness], "tumour": tum,
                            "radius": radius, "box": np.round(bounds, 4).tolist(), "kind": kind,
@@ -1405,12 +1420,13 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
         maxcas, maxbch = int(getattr(beam, "maxcas", 1)), int(getattr(beam, "maxbch", 1))
     else:
         maxbch = max(1, int(batches))
-        maxcas = int(math.ceil(int(histories) / maxbch))
+        maxcas = int(math.ceil(int(1_000_000 if histories is None else histories) / maxbch))
     inp = write_bnct_input(run_dir / f"{stem}.inp", src, sp.phantom, maxcas, maxbch, boron_ref_ppm,
                            position, direction, plane, map_resolution, map_thickness, tumour,
                            tumour_resolution, f"BNCT {bsa_name} beam in {sp.label}", _spec_obj=sp)
     if verbose:
         print(f"Running PHITS: {kind} beam on {sp.label} in {run_dir} ...", flush=True)
+    set_threads(inp, threads)
     t0 = time.time()
     run_phits(inp, phits_path=phits_path, timeout=timeout)
     res = load(False)
@@ -1421,7 +1437,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
     return res
 
 
-def simulate_bnct_mrcp(beam, sex="AM", position=None, direction="+y", histories: int = 1_000_000,
+def simulate_bnct_mrcp(beam, sex="AM", position=None, direction="+y", histories: int | None = None,
                        batches: int = 10, phantom=None, phits_path=None, phantom_dir=None,
                        **kw) -> BNCTDoseResult:
     """:func:`simulate_bnct` on an MRCP phantom given by ``sex`` (``"AM"`` or ``"AF"``). The mesh

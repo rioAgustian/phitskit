@@ -920,7 +920,8 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
         the assembly (``<stem>_dump.out`` and ``<stem>_dump_dmp.out``), for a restart with
         ``s-type = 17`` (see :class:`phitskit.BeamDump`).
     threads : int
-        OpenMP threads (``$OMP = threads`` on the first line of the input; 1 = single thread).
+        OpenMP threads (``$OMP = threads`` on the first line of the input; 1 = single thread,
+        0 = all cores).
     navigate : float
         ``chwei`` of ``[T-WWG]`` (with ``"wwg-generate"``): steer the particles towards the
         beam aperture with a history counter (PHITS manual: 20 to 200). 0 = uniform windows.
@@ -999,7 +1000,7 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
     S_ENV, S_REAR, S_FRONT, S_WORLD = snum_r[R], snum_z[model.z_rear], snum_z[model.z_front], 99
 
     icntl = 7 if mode == "gshow" else 0
-    L = [f"$OMP = {int(threads)}"] if int(threads) > 1 else []
+    L = [f"$OMP = {int(threads)}"] if int(threads) != 1 else []
     L += [f"[ Title ]\n{title or model.name + ' (phitskit BSA)'}\n"]
     L += ["[ Parameters ]",
           f" icntl    = {icntl:>11d}",

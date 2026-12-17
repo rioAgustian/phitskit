@@ -48,6 +48,23 @@ Without a tumour, give the beam port `position` (for example from `pk.aim_beam(p
 "+x", gap=2.0)`). `pk.simulate_bnct_mrcp(beam, "AM", ...)` does the same for an MRCP phantom
 without loading its mesh.
 
+### Run length and CPU threads
+
+```python
+res = pk.simulate_bnct(beam, ph, direction="+x", tumour=tum, histories=500_000, threads=8)
+```
+
+- `histories`: with a dump, the whole dump is run by default (`beam.histories` source protons,
+  9 million for `"ardana-sardjono"`). A smaller number runs only the particles of the first
+  `histories` protons, in whole batches (fewer than one batch is taken exactly), for quick
+  tests. The doses stay correctly scaled, since they are per source proton; only the statistical
+  errors grow. With a spectrum beam, `histories` is the number of source neutrons and photons
+  (default 1,000,000).
+- `threads`: OpenMP threads of PHITS (`$OMP`). 1 is a single thread (default) and 0 uses every
+  core. It does not change the settings, so a finished run is reused whatever `threads` is.
+  `pk.simulate_dump`, `pk.simulate_bsa`, `pk.simulate_water` and `pk.simulate_sobp` take
+  `threads` too.
+
 ## The tumour: GTV, CTV and PTV
 
 | Volume | Radius | Meaning |

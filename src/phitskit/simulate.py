@@ -28,7 +28,7 @@ import numpy as np
 from .beam import ProtonBeam, WaterPhantom, write_water_input
 from .bragg import BraggMetrics, bortfeld_bragg, bragg_metrics
 from .paths import find_phits_path
-from .phits_io import run_phits
+from .phits_io import run_phits, with_threads
 from .sobp import BraggLibrary, SOBPPlan, design_sobp, sobp_energies, sobp_metrics
 from .tally import dose_averaged_let, read_depth_dose, read_let_spectra, read_tally
 
@@ -365,7 +365,8 @@ def simulate_water(beam, phantom: WaterPhantom | None = None, histories: int = 2
                    lateral: bool = False, let: bool = False, rz_bins=(40, 4.0),
                    folder=None, name: str | None = None, rerun: bool = False,
                    backend: str = "auto", phits_path=None, timeout=None,
-                   title: str | None = None, verbose: bool = True) -> WaterResult:
+                   title: str | None = None, verbose: bool = True,
+                   threads: int = 1) -> WaterResult:
     """Simulate a beam in a water phantom in one call: write the input, run PHITS, read results.
 
     Parameters
@@ -395,6 +396,9 @@ def simulate_water(beam, phantom: WaterPhantom | None = None, histories: int = 2
         ``"auto"`` runs PHITS when it is installed and otherwise uses the analytical
         Bortfeld model (with a warning); ``"phits"`` requires PHITS; ``"model"`` never runs it.
     phits_path, timeout : passed to :func:`phitskit.run_phits`.
+    threads : int
+        OpenMP threads of PHITS (``$OMP``): 1 = single thread (default), 0 = all cores.
+        Does not change the settings id, so a finished run is reused whatever ``threads``.
     title : str, optional
         Title written in the PHITS input.
     verbose : bool
@@ -445,7 +449,7 @@ def simulate_water(beam, phantom: WaterPhantom | None = None, histories: int = 2
     inp = run_dir / f"{stem}.inp"
     done = run_dir / "phitskit_run.json"
 
-    if not rerun and done.exists() and inp.exists() and inp.read_text() == text:
+    if not rerun and done.exists() and inp.exists() and with_threads(inp.read_text(), 1) == text:
         if verbose:
             print(f"Loading the finished run in {run_dir} (rerun=True to run PHITS again).")
         return _load_phits_result(beams, phantom, maxcas * batches, dz, rmax, inp, lateral, let, True)
@@ -453,7 +457,7 @@ def simulate_water(beam, phantom: WaterPhantom | None = None, histories: int = 2
     run_dir.mkdir(parents=True, exist_ok=True)
     if done.exists():
         done.unlink()
-    inp.write_text(text)
+    inp.write_text(with_threads(text, threads))
     for old in run_dir.glob(f"{stem}_*.out"):
         old.unlink()
     if verbose:
@@ -479,11 +483,12 @@ def simulate_water(beam, phantom: WaterPhantom | None = None, histories: int = 2
 def run_bragg_library(energies, phantom: WaterPhantom | None = None, histories: int = 100_000,
                       folder=None, energy_spread: float = 0.01, spot_sigma: float = 0.3,
                       dz: float = 0.1, backend: str = "auto", rerun: bool = False,
-                      phits_path=None, verbose: bool = True) -> BraggLibrary:
+                      phits_path=None, verbose: bool = True, threads: int = 1) -> BraggLibrary:
     """Pristine Bragg peaks for many energies, simulated (or loaded) in one call.
 
     Each energy is a :func:`simulate_water` run in ``<folder>/proton_<E>MeV_<id>``
-    (default folder ``phitskit_runs/library``); finished runs are reused.
+    (default folder ``phitskit_runs/library``); finished runs are reused. ``threads``: OpenMP
+    threads of PHITS (0 = all cores).
     """
     phantom = phantom or WaterPhantom()
     energies = np.asarray(energies, float)
@@ -502,7 +507,7 @@ def run_bragg_library(energies, phantom: WaterPhantom | None = None, histories: 
         stem = f"proton_{E:g}MeV"
         # name the folder with the same settings id as simulate_water would
         r = simulate_water(b, phantom, histories=histories, dz=dz, backend="phits", rerun=rerun,
-                           phits_path=phits_path, verbose=False,
+                           phits_path=phits_path, verbose=False, threads=threads,
                            folder=_library_folder(base, b, phantom, histories, dz))
         if verbose:
             print("loaded" if r.cached else "done", f"(R80 {r.metrics.r80:.2f} cm)")
@@ -523,7 +528,8 @@ def simulate_sobp(proximal: float, distal: float, phantom: WaterPhantom | None =
                   check: bool = True, spacing: float | None = None, n: int | None = None,
                   distal_weight: float = 0.0, margin: float = 0.0, energy_spread: float = 0.01,
                   spot_sigma: float = 0.3, let: bool = False, folder=None, backend: str = "auto",
-                  rerun: bool = False, phits_path=None, verbose: bool = True) -> SOBPResult:
+                  rerun: bool = False, phits_path=None, verbose: bool = True,
+                  threads: int = 1) -> SOBPResult:
     """Design and verify a spread-out Bragg peak in one call.
 
     1. chooses the energies (:func:`sobp_energies`),
@@ -532,7 +538,7 @@ def simulate_sobp(proximal: float, distal: float, phantom: WaterPhantom | None =
     4. if ``check``, runs PHITS once with all weighted energies together.
 
     Returns an :class:`SOBPResult` with ``.plan``, ``.check``, ``.metrics``, ``.table()``
-    and ``.plot()``.
+    and ``.plot()``. ``threads``: OpenMP threads of every PHITS run (0 = all cores).
     """
     phantom = phantom or WaterPhantom()
     base = Path(folder) if folder is not None else DEFAULT_RUN_DIR / f"sobp_{proximal:g}-{distal:g}cm"
@@ -541,7 +547,7 @@ def simulate_sobp(proximal: float, distal: float, phantom: WaterPhantom | None =
         print(f"SOBP {proximal:g}-{distal:g} cm: {len(E)} energies from {E.min():.1f} to {E.max():.1f} MeV")
     lib = run_bragg_library(E, phantom, histories=library_histories, folder=base / "library",
                             energy_spread=energy_spread, spot_sigma=spot_sigma, backend=backend,
-                            rerun=rerun, phits_path=phits_path, verbose=verbose)
+                            rerun=rerun, phits_path=phits_path, verbose=verbose, threads=threads)
     plan = design_sobp(lib, proximal, distal, distal_weight=distal_weight, margin=margin)
     if verbose:
         print(f"Weights found: flatness of the plan {100 * plan.metrics['flatness']:.2f} %")
@@ -551,7 +557,8 @@ def simulate_sobp(proximal: float, distal: float, phantom: WaterPhantom | None =
             print("Checking the plan with one PHITS run of all energies together ...")
         chk = simulate_water(plan.beams(energy_spread, spot_sigma), phantom, histories=check_histories,
                              let=let, folder=base / "check",
-                             backend="phits", rerun=rerun, phits_path=phits_path, verbose=verbose)
+                             backend="phits", rerun=rerun, phits_path=phits_path, verbose=verbose,
+                             threads=threads)
     out = SOBPResult(plan, lib, chk)
     if verbose:
         print(out.summary())

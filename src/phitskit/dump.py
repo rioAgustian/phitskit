@@ -280,9 +280,16 @@ class BeamDump:
         return self._with(m, self.maxbch)
 
     def first(self, histories: int) -> "BeamDump":
-        """The part of the dump from the first ``histories`` source protons (whole batches), for
-        quick tests."""
-        nb = min(self.maxbch, max(1, int(math.ceil(histories / self.maxcas))))
+        """The part of the dump from the first ``histories`` source protons, for quick tests.
+
+        Whole batches are kept (rounded up), except below one batch, where exactly the first
+        ``histories`` protons of batch 1 are kept. The normalisation stays per source proton."""
+        histories = max(1, int(histories))
+        if histories < self.maxcas:
+            sub = self._with((self.batch == 1) & (self.cas <= histories), 1)
+            sub.maxcas = histories
+            return sub
+        nb = min(self.maxbch, int(math.ceil(histories / self.maxcas)))
         return self._with(self.batch <= nb, nb)
 
     def _with(self, mask, maxbch):
@@ -404,8 +411,8 @@ class BeamDump:
         str
             Pass it as ``source=`` of :func:`phitskit.write_mrcp_input`,
             :func:`phitskit.write_voxel_input` or :func:`phitskit.write_ornl_input`, or paste it
-            into your own input. ``maxcas`` and ``maxbch`` of that input are ignored by PHITS:
-            the whole dump is run once.
+            into your own input. Set ``maxcas`` and ``maxbch`` of that input to the dump's
+            (``dump.maxcas``, ``dump.maxbch``); use :meth:`first` for a shorter run.
         """
         if not multiply > 0:
             raise ValueError("multiply must be positive")
@@ -808,6 +815,7 @@ class DumpDoseResult:
 
 
 def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0, threads: int = 1,
+                  histories=None,
                   folder=None, rerun: bool = False, depth_step=0.5, tally_radius=1.0,
                   predefined_materials=True, phits_path=None, timeout=None, verbose=True,
                   variance_reduction="none", wwg_histories=None, wwg_split=2.0):
@@ -816,6 +824,10 @@ def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0, threads: 
     ``phantom=None`` returns the free beam as a :class:`phitskit.BSAResult` (compare it with the
     run that made the dump); a :class:`TissueCylinder` returns a :class:`DumpDoseResult`.
     Finished runs with the same settings are loaded again unless ``rerun``.
+
+    ``histories`` (optional) runs only the particles of the first ``histories`` source protons
+    of the dump (see :meth:`BeamDump.first`), for quick tests; default the whole dump. Results
+    stay per source proton, so only the statistical errors grow.
 
     ``variance_reduction="wwg"`` makes weight windows in the phantom automatically: two short runs
     with ``[T-WWG]`` on the particles of the first ``wwg_histories`` protons (default: a tenth of
@@ -840,6 +852,11 @@ def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0, threads: 
     wwg = variance_reduction == "wwg"
     if wwg and phantom is None:
         raise ValueError("the weight windows cover the phantom: give a phantom")
+    if histories is not None and int(histories) < dump.histories:
+        n_all = dump.histories
+        dump = dump.first(histories)
+        if verbose:
+            print(f"Using the first {dump.histories:,} of the {n_all:,} source protons in the dump.")
     bsa = bsa if bsa is not None else load_bsa(dump.bsa.replace("bsa_", "", 1))
     short = None
     if wwg:
