@@ -2,6 +2,11 @@
 
 ## 0.10.1 — 2026-12-17
 
+- Progress bar while PHITS runs (`pk.run_phits` and every `pk.simulate_*`): histories done
+  out of `maxcas` x `maxbas`, batch, elapsed time and time left, from the `bat[ n] ncas = ...`
+  lines PHITS prints after each batch, with `batch.out` as a fallback. Uses `tqdm` when
+  installed. `run_phits(..., progress=False)` or `PHITSKIT_PROGRESS=0` turns it off;
+  `quiet=False` also prints the PHITS console output live.
 - Dose maps use the jet colour map by default (`BNCTDoseResult.plot_map`, organ colouring by
   value in `plot_slice`, `plot_projection` and `Phantom.plot_slice`); pass `cmap=` to change it.
 - Documentation: jet dose figures; the home page sidebar lists the User guide, every sidebar
