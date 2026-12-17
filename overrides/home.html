@@ -1,0 +1,46 @@
+{% extends "main.html" %}
+
+{#- Home page: the left sidebar shows the whole User guide menu, always
+    expanded (no click to expand). On small screens the normal drawer menu
+    is kept. -#}
+
+{% macro pk_tree(items) %}
+  <ul class="md-nav__list">
+    {% for item in items %}
+      {% if item.children %}
+        {% set first = item.children[0] %}
+        {% set has_index = first.is_page and first.is_index %}
+        <li class="md-nav__item pk-home-nav__section">
+          {% if has_index %}
+            <a href="{{ first.url | url }}" class="md-nav__link"><span class="md-ellipsis">{{ item.title }}</span></a>
+            {{ pk_tree(item.children[1:]) }}
+          {% else %}
+            <span class="md-nav__link"><span class="md-ellipsis">{{ item.title }}</span></span>
+            {{ pk_tree(item.children) }}
+          {% endif %}
+        </li>
+      {% elif item.is_page %}
+        <li class="md-nav__item"><a href="{{ item.url | url }}" class="md-nav__link"><span class="md-ellipsis">{{ item.title }}</span></a></li>
+      {% endif %}
+    {% endfor %}
+  </ul>
+{% endmacro %}
+
+{% block site_nav %}
+  {% if nav %}
+    <div class="md-sidebar md-sidebar--primary pk-home-sidebar" data-md-component="sidebar" data-md-type="navigation">
+      <div class="md-sidebar__scrollwrap">
+        <div class="md-sidebar__inner">
+          {% include "partials/nav.html" %}
+          {% for top in nav if top.title == "User guide" %}
+            <nav class="md-nav pk-home-nav" aria-label="User guide">
+              {% set first = top.children[0] %}
+              <a href="{{ first.url | url }}" class="pk-home-nav__title">{{ top.title }}</a>
+              {{ pk_tree(top.children[1:] if (first.is_page and first.is_index) else top.children) }}
+            </nav>
+          {% endfor %}
+        </div>
+      </div>
+    </div>
+  {% endif %}
+{% endblock %}
