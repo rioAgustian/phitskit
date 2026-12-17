@@ -132,7 +132,7 @@ The statistical errors of these values are below 1 %. The Kansai beam reaches th
 but its fast neutrons give the normal brain a much larger hydrogen (recoil proton) dose. The
 Ardana & Sardjono beam is cleaner, so the normal brain gets half the dose.
 
-![Weighted dose rate through the beam axis, as if tumour were at every point](../../../images/bnct_map_ornl.png)
+![Weighted dose rate through the beam axis, as if tumour were at every point](../../../images/bnct_map_ornl_jet.png)
 
 ![Dose-volume histograms of the GTV, CTV and PTV](../../../images/bnct_dvh_ornl.png)
 

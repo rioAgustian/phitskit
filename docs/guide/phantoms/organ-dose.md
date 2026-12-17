@@ -111,15 +111,17 @@ straight onto the phantom.
 ```python
 fig, axs = plt.subplots(1, 2, figsize=(12, 9))
 am.plot_slice("y", 0, ax=axs[0], color_by="value", values=dose, log=True,
-              cmap="viridis", value_label="Absorbed dose (Gy/source)")
+              value_label="Absorbed dose (Gy/source)")
 am.plot_projection("front", ax=axs[1], color_by="value", values=dose, log=True,
-                   cmap="viridis", exclude_groups=["skin", "muscle", "adipose/RST"],
+                   exclude_groups=["skin", "muscle", "adipose/RST"],
                    value_label="Absorbed dose (Gy/source)")
 ```
 
-![Organ dose map](../../images/organ_dose_map.png)
+Dose colours use the jet colour map by default; pass `cmap=` (for example `"viridis"`) to change it.
+
+![Organ dose map](../../images/organ_dose_map_jet.png)
 
 !!! note "About the example figure"
     The figure uses the tally that ships with the PHITS MRCP sample. That run has only 10 000
     histories, so most organ doses carry relative errors above 50 %. It shows the workflow,
-    not converged dosimetry.
+    not converged dosimetry. To show every organ, the figure keeps all values (`max_rel_err=None`).
