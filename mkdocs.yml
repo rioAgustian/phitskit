@@ -37,6 +37,10 @@ theme:
   icon:
     repo: fontawesome/brands/github
 
+# Figures live on the `media` branch; this hook fetches them before a build.
+hooks:
+  - tools/media.py
+
 extra_css:
   - stylesheets/extra.css
 
