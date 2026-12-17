@@ -1,5 +1,11 @@
 # Changelog
 
+## Documentation update — 2026-12-17
+
+- Radiation therapy > BNCT > Dosimetry in phantoms: real PHITS results of both BSA dumps on a
+  brain tumour in the ORNL adult male (doses, DVHs, dose map, organ doses), replacing the
+  figures with made-up numbers; the examples use `pk.load_dump`.
+
 ## 0.10.0 — 2026-12-17
 
 **BSA dump sources and neutron spectra**
