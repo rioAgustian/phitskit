@@ -90,7 +90,7 @@ You can also point at a phantom folder directly with `phantom_dir=` (MRCP) or `v
 ### Progress of a PHITS run
 
 Every function that runs PHITS (`pk.run_phits`, `pk.simulate_*`) shows a progress bar while
-PHITS works: histories done out of `maxcas` x `maxbas`, the batch, the elapsed time and the time
+PHITS works: histories done out of `maxcas` x `maxbch`, the batch, the elapsed time and the time
 left.
 
 ```text
@@ -98,7 +98,7 @@ PHITS run.inp: [#############-----------------]  43.3% 433,000/1,000,000 histori
 ```
 
 The bar moves once per batch (PHITS reports progress at the end of each batch), so split a long
-run into several batches with `maxbas`. With `tqdm` installed (`pip install tqdm`) the bar is a
+run into several batches with `maxbch`. With `tqdm` installed (`pip install tqdm`) the bar is a
 tqdm bar, which looks better in Jupyter. To print the full PHITS console output as well, use
 `pk.run_phits(inp, quiet=False)`. To turn the bar off, pass `progress=False` to `pk.run_phits`,
 or set the environment variable `PHITSKIT_PROGRESS=0` for every run (useful for logs and batch
