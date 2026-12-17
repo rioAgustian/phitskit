@@ -500,12 +500,14 @@ def _load_dump(beam):
     return beam
 
 
-def bnct_source(beam, position, direction="+z", folder=".", radius=None, dump_file=None) -> str:
+def bnct_source(beam, position, direction="+z", folder=".", radius=None, dump_file=None,
+                reproducible: bool = True) -> str:
     """``[Source]`` lines for :func:`write_bnct_mrcp_input` from a dump or a BSA result.
 
     A dump is written as PHITS dump files ``<folder>/source.out`` and ``source_dmp.out``, or at
     ``dump_file`` (``<dump_file>.out`` and ``<dump_file>_dmp.out``), where files that already
-    hold this very dump are reused.
+    hold this very dump are reused. ``reproducible=False`` lets OpenMP threads read the dump in
+    turn (``idmpomp = 1``, see :meth:`phitskit.BeamDump.source`).
     """
     kind = _kind(beam)
     if kind == "dump":
@@ -514,7 +516,7 @@ def bnct_source(beam, position, direction="+z", folder=".", radius=None, dump_fi
 
         if dump_file is not None and isinstance(beam, BeamDump):
             return beam.source(dump_file, position=tuple(position), direction=direction,
-                               reuse=True)
+                               reuse=True, reproducible=reproducible)
         return beam.source(Path(folder) / "source", position=tuple(position), direction=direction)
     if kind == "spectrum":
         return spectrum_source(beam, position, direction, radius)
@@ -1266,7 +1268,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
                   rerun=False, bsa_kwargs=None, phits_path=None, timeout=None, verbose=True,
                   angle=None, tilt=None, allow_collision: bool = False, threads: int = 1,
                   outfield_keep: float = 1.0, outfield_radius: float | None = None,
-                  _spec_obj=None) -> BNCTDoseResult:
+                  reproducible: bool = False, _spec_obj=None) -> BNCTDoseResult:
     """Irradiate a phantom with a BNCT beam and read the organ (and tumour) dose components.
 
     Parameters
@@ -1316,6 +1318,11 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
     threads : OpenMP threads of PHITS (``$OMP``): 1 = single thread (default), 0 = all cores.
         Also used for the BSA run when ``beam`` is a BSA model (unless ``bsa_kwargs`` sets it).
         Does not change the settings id, so a finished run is reused whatever ``threads``.
+    reproducible : dump beams on several threads only. False (default): the threads read the
+        dump in turn (PHITS ``idmpomp = 1``), which scales much better; repeated runs then
+        differ within their statistical errors. True: PHITS hands each thread its own
+        histories from a copy of the dump in memory (``idmpomp = 0``), so the numbers are the
+        same whatever the thread count, but extra threads gain little.
     folder, name, rerun : run folder (default ``phitskit_runs/bnct_<bsa>_<phantom>_<id>``); a
         finished run with the same settings is loaded unless ``rerun``.
 
@@ -1447,7 +1454,8 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
                  if kind == "dump" else None)
     for old in (run_dir / "source.out", run_dir / "source_dmp.out"):
         old.unlink(missing_ok=True)            # copies left by phitskit <= 0.10.5
-    src = bnct_source(beam, position, direction, run_dir, radius, dump_file=dump_file)
+    src = bnct_source(beam, position, direction, run_dir, radius, dump_file=dump_file,
+                      reproducible=reproducible or threads is None or int(threads) == 1)
     if kind == "dump":
         maxcas, maxbch = int(getattr(beam, "maxcas", 1)), int(getattr(beam, "maxbch", 1))
     else:

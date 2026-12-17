@@ -433,3 +433,17 @@ def test_outfield_keep(phantom_dir, phantom, tmp_path, monkeypatch):
     assert not r.cached
     sizes = sorted(f.stat().st_size for f in (tmp_path / "_dumps").glob("*_dmp.out"))
     assert len(sizes) == 2 and sizes[0] < 0.75 * sizes[1]
+
+
+def test_fast_dump_reading_on_threads(phantom_dir, phantom, tmp_path, monkeypatch):
+    """threads > 1 reads the dump with idmpomp = 1 unless reproducible=True."""
+    from test_dump import _dump
+
+    monkeypatch.setenv("PHITSPATH", str(FAKE))
+    kw = dict(phantom=phantom, phantom_dir=phantom_dir, verbose=False, allow_collision=True,
+              rerun=True)
+    for threads, rep, fast in ((1, False, False), (4, False, True), (4, True, False)):
+        f = tmp_path / f"t{threads}{rep}"
+        pk.simulate_bnct_mrcp(_dump(), "AM", (-10.0, 0.0, 0.0), "+x", threads=threads,
+                              reproducible=rep, folder=f, **kw)
+        assert ("idmpomp =   1" in (f / "run.inp").read_text()) == fast
