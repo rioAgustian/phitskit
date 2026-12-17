@@ -7,8 +7,12 @@ geometry boundaries, ``#`` is not used as a comment in [cell]/[surface], and
 from __future__ import annotations
 
 import os
+import re
 import shutil
 import subprocess
+import sys
+import threading
+import time
 from pathlib import Path
 
 import numpy as np
@@ -379,8 +383,126 @@ def write_ornl_input(path, name="AMALE", ornl_dir=None, file=None, mode="gshow",
     return path
 
 
-def run_phits(inp, phits_path=None, cwd=None, timeout=None, quiet=True):
+_BAT_RE = re.compile(r"bat\[\s*(\d+)\s*\]\s*ncas\s*=\s*([\d.Ee+-]+)")
+
+
+def _param_value(text, key):
+    """Numeric value of ``key = ...`` in the [Parameters] sections of an input (last wins)."""
+    val = None
+    for sec in re.split(r"(?im)^\s*\[\s*", text):
+        if not sec.lower().replace(" ", "").startswith("parameters]"):
+            continue
+        for m in re.finditer(rf"(?im)^\s*{re.escape(key)}\s*=\s*([^\s$#%!]+)", sec):
+            try:
+                val = float(m.group(1).replace("d", "e").replace("D", "e"))
+            except ValueError:
+                val = None
+    return val
+
+
+def _run_plan(inp):
+    """``(maxcas, maxbas, batch_file_name)`` read from a PHITS input, None where unknown."""
+    try:
+        text = Path(inp).read_text(errors="replace")
+    except OSError:
+        return None, None, "batch.out"
+    maxcas, maxbas = _param_value(text, "maxcas"), _param_value(text, "maxbas")
+    m = re.search(r"(?im)^\s*file\(22\)\s*=\s*(\S+)", text)
+    return (int(maxcas) if maxcas else None, int(maxbas) if maxbas else None,
+            m.group(1) if m else "batch.out")
+
+
+class _ProgressBar:
+    """Text progress bar for a PHITS run: histories done out of maxcas x maxbas.
+
+    Uses ``tqdm`` (notebook widget or terminal) when it is installed, else draws its
+    own one-line bar on stderr with carriage returns.
+    """
+
+    def __init__(self, total, label):
+        self.total, self.label, self.n, self.batch = total, label, 0, 0
+        self.t0 = time.time()
+        self._tqdm = None
+        try:
+            from tqdm.auto import tqdm
+            self._tqdm = tqdm(total=total, desc=label, unit="hist", unit_scale=True,
+                              dynamic_ncols=True, leave=True)
+        except Exception:
+            self._draw()
+
+    def update(self, ncas, batch):
+        if ncas <= self.n:
+            return
+        self.batch = max(self.batch, batch)
+        if self._tqdm is not None:
+            self._tqdm.update(ncas - self.n)
+            self._tqdm.set_postfix_str(f"batch {self.batch}", refresh=False)
+            self.n = ncas
+            return
+        self.n = ncas
+        self._draw()
+
+    def _draw(self, end=""):
+        dt = time.time() - self.t0
+        if self.total:
+            f = min(self.n / self.total, 1.0)
+            w = 30
+            bar = "#" * int(round(w * f)) + "-" * (w - int(round(w * f)))
+            eta = f", ETA {_fmt_time(dt / f - dt)}" if 0 < f < 1 else ""
+            s = (f"\r{self.label}: [{bar}] {100 * f:5.1f}% {self.n:,}/{self.total:,} histories"
+                 f" (batch {self.batch}, {_fmt_time(dt)}{eta})")
+        else:
+            s = f"\r{self.label}: {self.n:,} histories (batch {self.batch}, {_fmt_time(dt)})"
+        sys.stderr.write(s + " " * 4 + end)
+        sys.stderr.flush()
+
+    def close(self, ok=True):
+        if self._tqdm is not None:
+            if ok and self.total and self.n < self.total:
+                self._tqdm.update(self.total - self.n)
+            self._tqdm.close()
+            return
+        if ok and self.total:
+            self.n = max(self.n, self.total)
+        self._draw(end="\n")
+
+
+def _fmt_time(s):
+    s = int(round(s))
+    return f"{s // 3600:d}h{s % 3600 // 60:02d}m{s % 60:02d}s" if s >= 3600 else f"{s // 60:d}m{s % 60:02d}s"
+
+
+def _progress_default():
+    v = os.environ.get("PHITSKIT_PROGRESS", "1").strip().lower()
+    return v not in ("0", "false", "no", "off")
+
+
+def run_phits(inp, phits_path=None, cwd=None, timeout=None, quiet=True, progress=None):
     """Run PHITS on ``inp`` and wait for it to finish. Returns the CompletedProcess.
+
+    While PHITS runs, a progress bar shows the histories done out of
+    ``maxcas x maxbas`` (from the input's [Parameters]), the batch number, the elapsed
+    time and an estimate of the time left. It follows the ``bat[ n] ncas = ...`` lines
+    PHITS prints after each batch, and ``batch.out`` (or ``file(22)``) as a fallback when
+    the console output is buffered. The bar moves once per batch, so give a run several
+    batches (``maxbas``) for a smooth bar. Uses ``tqdm`` when installed.
+
+    Parameters
+    ----------
+    inp : path
+        PHITS input file.
+    phits_path : path, optional
+        PHITS install folder (see :func:`phitskit.find_phits_path`).
+    cwd : path, optional
+        Working folder; default the input's folder.
+    timeout : float, optional
+        Seconds before the run is killed (``subprocess.TimeoutExpired``).
+    quiet : bool
+        True (default): keep PHITS's console output in the result's ``stdout`` only.
+        False: also print it live.
+    progress : bool, optional
+        Show the progress bar. Default True, or the ``PHITSKIT_PROGRESS`` environment
+        variable (``0`` turns it off everywhere, e.g. for batch jobs and logs).
 
     Windows uses ``<PHITS>/workbench/task/win/run_phits_no_pause.ps1`` when present
     (so the run does not stop at a 'press any key' prompt), else ``bin/phits.bat``;
@@ -400,8 +522,76 @@ def run_phits(inp, phits_path=None, cwd=None, timeout=None, quiet=True):
         exe = shutil.which("phits.sh") or str(root / "bin" / "phits.sh")
         cmd = [exe, str(inp)]
     env = dict(os.environ, PHITSPATH=str(root))
-    return subprocess.run(cmd, cwd=cwd, env=env, timeout=timeout, text=True,
-                          capture_output=quiet)
+    if progress is None:
+        progress = _progress_default()
+    if not progress and quiet:
+        return subprocess.run(cmd, cwd=cwd, env=env, timeout=timeout, text=True,
+                              capture_output=True)
+    if not progress:
+        return subprocess.run(cmd, cwd=cwd, env=env, timeout=timeout, text=True)
+    return _run_with_progress(cmd, cwd, env, timeout, quiet, inp)
+
+
+def _run_with_progress(cmd, cwd, env, timeout, quiet, inp):
+    """Popen PHITS, read its console line by line and drive a :class:`_ProgressBar`."""
+    maxcas, maxbas, bfile = _run_plan(inp)
+    total = maxcas * maxbas if maxcas and maxbas else None
+    batch_path = Path(cwd) / bfile
+    try:
+        t_start = batch_path.stat().st_mtime
+    except OSError:
+        t_start = None
+    bar = _ProgressBar(total, f"PHITS {inp.name}")
+    lines, lock = [], threading.Lock()
+
+    def seen(line):
+        m = _BAT_RE.search(line)
+        if m:
+            with lock:
+                bar.update(int(float(m.group(2))), int(m.group(1)))
+
+    proc = subprocess.Popen(cmd, cwd=cwd, env=env, text=True, stdout=subprocess.PIPE,
+                            stderr=subprocess.STDOUT, bufsize=1, errors="replace")
+
+    def reader():
+        for line in proc.stdout:
+            lines.append(line)
+            if not quiet:
+                with lock:
+                    if bar._tqdm is not None:
+                        bar._tqdm.write(line.rstrip("\n"))
+                    else:                         # clear the bar, print the line, redraw
+                        sys.stderr.write("\r" + " " * 100 + "\r")
+                        sys.stderr.flush()
+                        sys.stdout.write(line)
+                        sys.stdout.flush()
+                        bar._draw()
+            seen(line)
+
+    t = threading.Thread(target=reader, daemon=True)
+    t.start()
+    deadline = None if timeout is None else time.time() + timeout
+    ok = False
+    try:
+        while t.is_alive():
+            t.join(0.5)
+            try:                                  # fallback: PHITS rewrites batch.out each batch
+                st = batch_path.stat()
+                if t_start is None or st.st_mtime > t_start:
+                    seen(batch_path.read_text(errors="replace"))
+            except OSError:
+                pass
+            if deadline is not None and time.time() > deadline:
+                proc.kill()
+                proc.wait()
+                raise subprocess.TimeoutExpired(cmd, timeout, output="".join(lines))
+        proc.wait()
+        ok = proc.returncode == 0
+    finally:
+        if proc.poll() is None:
+            proc.kill()
+        bar.close(ok)
+    return subprocess.CompletedProcess(cmd, proc.returncode, stdout="".join(lines), stderr="")
 
 
 def read_tdeposit_reg(path) -> dict[int, tuple[float, float]]:

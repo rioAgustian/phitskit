@@ -18,6 +18,18 @@ text = inp.read_text()
 here = inp.parent
 rng = np.random.default_rng(1)
 
+# console progress like PHITS: one 'bat[ n] ncas = ...' line per batch (maxcas x maxbas)
+_mc = re.search(r"(?im)^\s*maxcas\s*=\s*(\d+)", text)
+_mb = re.search(r"(?im)^\s*maxbas\s*=\s*(\d+)", text)
+if _mc and _mb:
+    for _b in range(1, int(_mb.group(1)) + 1):
+        print(f"bat[{_b:6d}] ncas = {_b * int(_mc.group(1)):12d}. : "
+              "date = 2026-12-17 : time = 14h 29m 45s", flush=True)
+
+if "[ Source ]" not in text:                  # a bare input: console progress only
+    (here / "phits.out").write_text("   end of execution\n")
+    sys.exit(0)
+
 if "FAIL" in text.split("[ Parameters ]")[0]:
     (here / "phits.out").write_text(" Error: unknown parameter in [ Source ] at line 17\n"
                                     "  >>> s-type = 99\n Program terminated.\n")

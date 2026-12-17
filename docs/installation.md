@@ -87,6 +87,23 @@ pk.voxel_files("AM")      # paths of male.inp and male-lattice.inp
 You can also point at a phantom folder directly with `phantom_dir=` (MRCP) or `voxel_dir=`
 (voxel). This is useful if you keep a copy of the phantoms elsewhere.
 
+### Progress of a PHITS run
+
+Every function that runs PHITS (`pk.run_phits`, `pk.simulate_*`) shows a progress bar while
+PHITS works: histories done out of `maxcas` x `maxbas`, the batch, the elapsed time and the time
+left.
+
+```text
+PHITS run.inp: [#############-----------------]  43.3% 433,000/1,000,000 histories (batch 13, 2m10s, ETA 2m50s)
+```
+
+The bar moves once per batch (PHITS reports progress at the end of each batch), so split a long
+run into several batches with `maxbas`. With `tqdm` installed (`pip install tqdm`) the bar is a
+tqdm bar, which looks better in Jupyter. To print the full PHITS console output as well, use
+`pk.run_phits(inp, quiet=False)`. To turn the bar off, pass `progress=False` to `pk.run_phits`,
+or set the environment variable `PHITSKIT_PROGRESS=0` for every run (useful for logs and batch
+jobs).
+
 ## ORNL phantom folder
 
 The ORNL stylised phantoms are bundled with phitskit, so nothing is needed. To use your own or
