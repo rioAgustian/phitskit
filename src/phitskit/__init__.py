@@ -27,7 +27,7 @@ from .naming import label_key, to_label
 from .organs import GROUP_COLORS, TISSUE_GROUPS, Organ, tissue_group
 from .paths import find_phits_path, mrcp_dir, mrcp_files
 from .phantom import MRCPPhantom, PhantomBase, load_mrcp, load_phantom
-from .phits_io import (read_tdeposit_reg, run_phits, values_from_tally, write_mrcp_input,
+from .phits_io import (default_threads, read_tdeposit_reg, run_phits, values_from_tally, write_mrcp_input,
                        write_ornl_input, write_voxel_input)
 from .plotting import (group_legend, plot_orthogonal, plot_organ_3d, plot_projection,
                        plot_slice, use_style)
@@ -57,7 +57,7 @@ from .tetmesh import TetMesh, read_ele, read_node
 from .voxel import (ICRP110_ORGANS, VoxelPhantom, load_voxel, read_lattice, read_voxel_input,
                     voxel_files)
 
-__version__ = "0.10.6"
+__version__ = "0.10.7"
 
 __all__ = [
     "KansaiBSA", "ArdanaSardjonoBSA", "BSAModel", "Slab", "Segment", "BSAMaterial", "BSA_MATERIALS", "BSA_MODELS",
@@ -85,5 +85,6 @@ __all__ = [
     "tissue_group", "TISSUE_GROUPS", "GROUP_COLORS", "find_phits_path", "mrcp_dir",
     "mrcp_files", "plot_slice", "plot_orthogonal", "plot_projection", "plot_organ_3d",
     "group_legend", "use_style", "write_mrcp_input", "run_phits", "read_tdeposit_reg",
+    "default_threads",
     "values_from_tally", "to_label", "label_key",
 ]

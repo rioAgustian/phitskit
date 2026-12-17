@@ -864,7 +864,8 @@ class DumpDoseResult:
         return ax
 
 
-def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0, threads: int = 0,
+def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0,
+                  threads: int | None = None,
                   histories=None,
                   folder=None, rerun: bool = False, depth_step=0.5, tally_radius=1.0,
                   predefined_materials=True, phits_path=None, timeout=None, verbose=True,
@@ -898,6 +899,9 @@ def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0, threads: 
     from .simulate import DEFAULT_RUN_DIR, PHITSRunError, _tail
     from .tally import read_tally
 
+    from .phits_io import resolve_threads
+
+    threads = resolve_threads(threads)
     if variance_reduction not in ("none", "wwg"):
         raise ValueError("variance_reduction must be 'none' or 'wwg'")
     wwg = variance_reduction == "wwg"

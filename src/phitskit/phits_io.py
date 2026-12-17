@@ -399,6 +399,28 @@ def write_ornl_input(path, name="AMALE", ornl_dir=None, file=None, mode="gshow",
 _OMP_RE = re.compile(r"(?im)^\s*\$OMP\s*=.*\n?")
 
 
+def default_threads() -> int:
+    """Default OpenMP threads of every phitskit run: all logical cores but two (at least 1), so
+    the computer stays usable. The ``PHITSKIT_THREADS`` environment variable overrides it
+    (``0`` = all cores)."""
+    env = os.environ.get("PHITSKIT_THREADS", "").strip()
+    if env:
+        n = int(env)
+        if n < 0:
+            raise ValueError("PHITSKIT_THREADS must be 0 (all cores) or a positive number")
+        return n
+    return max(1, (os.cpu_count() or 1) - 2)
+
+
+def resolve_threads(threads: int | None) -> int:
+    """``threads`` of a ``simulate_*`` call: None means :func:`default_threads`."""
+    if threads is None:
+        return default_threads()
+    if int(threads) < 0:
+        raise ValueError("threads must be 0 (all cores) or a positive number")
+    return int(threads)
+
+
 def with_threads(text: str, threads: int | None) -> str:
     """Input ``text`` set to run on ``threads`` OpenMP threads: ``$OMP = threads`` as the first
     line (any old ``$OMP`` line removed). ``threads=1`` or None: single thread (no line);
