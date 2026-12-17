@@ -6,11 +6,15 @@ components. A spherical tumour with adjustable centre, GTV size and CTV and PTV 
 target doses and dose-volume histograms. RBE and CBE weighting is applied afterwards, so one
 PHITS run serves any boron concentration, tumour-to-blood ratio and weighting factor.
 
-!!! warning "Not yet checked against a real PHITS run"
-    The inputs follow the PHITS BNCT recommendation (2025) and the test suite checks them with
-    a stand-in for PHITS, but this workflow has not been run with PHITS yet. Check the first
-    results (for example the skin and brain dose of a lateral head beam) against published
-    values before using the numbers.
+The beam is best given as a ready-made dump of the BSA, `pk.load_dump("kansai")` or
+`pk.load_dump("ardana-sardjono")`: see [dump sources and neutron spectra](dumps.md) for the
+files, their neutron spectra and their statistical errors. The [example below](#example-brain-tumour-in-the-ornl-adult-male)
+was run with PHITS 3.370.
+
+!!! warning "Check before clinical-style use"
+    The inputs follow the PHITS BNCT recommendation (2025) and have been run with PHITS in the
+    ORNL phantom. The BSA models carry their own assumptions, and the numbers here have not been
+    compared with published patient doses.
 
 ## Choices
 
@@ -27,10 +31,10 @@ PHITS run serves any boron concentration, tumour-to-blood ratio and weighting fa
 import phitskit as pk
 
 ph = pk.load_mrcp("AF")                  # or pk.load_voxel("AM"), pk.load_ornl("AFEMALE") ...
-bsa = pk.load_bsa("ardana-sardjono")     # or "kansai", or a dump: "bsa_kansai.npz"
+beam = pk.load_dump("ardana-sardjono")   # or "kansai"; downloaded once, then cached
 
 tum = pk.TumourSphere(centre=(4.0, -2.0, 160.0), gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
-res = pk.simulate_bnct(bsa, ph, direction="+x", tumour=tum)   # port aimed at the tumour, 2 cm gap
+res = pk.simulate_bnct(beam, ph, direction="+x", tumour=tum)  # port aimed at the tumour, 2 cm gap
 
 proto = pk.BNCTProtocol()                 # 25 ppm blood, tumour/blood 3.5, CBE/RBE defaults
 res.target_table(proto)                   # GTV, CTV, PTV: mean, min, max, D98 ... D2
@@ -67,17 +71,13 @@ Each bin counts by the part of it inside each volume. The tumour boron concentra
 outside the body are left out, and `target_table` reports the part of each volume that lies in
 the body (`in_body`), so keep the PTV inside the body.
 
-![DVH, illustration](../../../images/bnct_dvh_illustration.png)
-
-*The figure shows the layout with made-up numbers. It is not a PHITS result.*
-
 ## Head, neck and brain examples
 
 ```python
 import phitskit as pk
 
 ph = pk.load_mrcp("AM")                           # any phantom
-bsa = pk.load_bsa("kansai")                       # either BSA, or a dump
+bsa = pk.load_dump("kansai")                      # either BSA
 proto = pk.BNCTProtocol()
 
 # Brain tumour, lateral field
@@ -99,6 +99,65 @@ hn.plot_dvh(proto, minutes=t)
 Organ names are those of each phantom in the phitskit naming convention; `ph.find("parotid")`
 lists matching organs. Mean organ doses understate peak doses, so check small organs (lens,
 mucosa) and the dose map as well.
+
+## Example: brain tumour in the ORNL adult male
+
+Both BSAs, the whole dump of each, a lateral beam on a brain tumour with the default protocol.
+The irradiation time is set so that 90 % of the GTV gets 20 Gy-Eq (GTV D90), at 1 mA.
+
+```python
+import phitskit as pk
+
+ph = pk.load_ornl("AMALE")
+tum = pk.TumourSphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
+proto = pk.BNCTProtocol()
+for name in ("kansai", "ardana-sardjono"):
+    res = pk.simulate_bnct(pk.load_dump(name), ph, direction="+x", tumour=tum)
+    t = res.prescription_time(20.0, proto, "GTV", "D90")
+    print(name, t, res.target_table(proto, minutes=t))
+```
+
+| | Kansai | Ardana & Sardjono |
+|---|---|---|
+| Time for GTV D90 = 20 Gy-Eq at 1 mA | 26.5 min | 35.5 min |
+| GTV mean / D98 | 28.8 / 16.9 Gy-Eq | 27.8 / 17.3 Gy-Eq |
+| PTV mean / D98 | 28.9 / 12.2 Gy-Eq | 28.4 / 12.4 Gy-Eq |
+| GTV boron / hydrogen / photon dose | 5.8 / 1.04 / 2.4 Gy | 6.7 / 0.07 / 1.6 Gy |
+| Normal brain, mean | 9.0 Gy-Eq | 4.8 Gy-Eq |
+| Skin, mean | 1.4 Gy-Eq | 1.0 Gy-Eq |
+| Right lung, mean | 4.0 Gy-Eq | 5.2 Gy-Eq |
+| PHITS time (18 threads) | 10 min | 36 min |
+
+The statistical errors of these values are below 1 %. The Kansai beam reaches the tumour sooner,
+but its fast neutrons give the normal brain a much larger hydrogen (recoil proton) dose. The
+Ardana & Sardjono beam is cleaner, so the normal brain gets half the dose.
+
+![Weighted dose rate through the beam axis, as if tumour were at every point](../../../images/bnct_map_ornl.png)
+
+![Dose-volume histograms of the GTV, CTV and PTV](../../../images/bnct_dvh_ornl.png)
+
+![Weighted dose of the organs with the highest dose](../../../images/bnct_organ_doses_ornl.png)
+
+Things to know when reading these results:
+
+- The lungs and heart get several Gy-Eq although the beam is on the head. The dump holds
+  everything that leaves the exit face of the BSA, including what leaks around the port, and
+  the ORNL torso sits right next to the face of the assembly. See
+  [leakage around the port](dumps.md#dose-in-a-patient-phantom).
+- The facial skeleton and skull doses are less reliable: in this phantom the volumes PHITS uses
+  for them differ from the geometry by up to 60 % (`ph.volume_check()`), and the organ dose is
+  energy divided by that volume.
+- Mean organ doses hide peaks. Use the dose map, and the DVH for the tumour.
+
+The MRCP phantoms work the same way, but PHITS 3.370 needs about half an hour to load their
+mesh on each run. The ICRP 110 voxel phantoms do not run on PHITS 3.370 yet.
+
+## Weight windows
+
+`pk.simulate_bnct` runs without variance reduction. The automatic `[T-WWG]` weight windows of
+`pk.simulate_dump` (tissue cylinder only) halve the error of the fast-neutron dose at depth but
+make the boron and photon doses noisier: see the
+[measured errors](dumps.md#weight-windows-in-the-phantom-optional).
 
 ## The beam
 
@@ -173,9 +232,8 @@ res.plot_map("boron", log=True)               # one component, per ppm
 res.plot_slice(am, "z", 80.0, proto)          # organs coloured by their weighted dose
 ```
 
-![Weighted organ doses, illustration](../../../images/bnct_organ_doses_illustration.png)
-
-*The figure shows the layout with made-up numbers. It is not a PHITS result.*
+The figures of the [example](#example-brain-tumour-in-the-ornl-adult-male) were drawn with
+these methods.
 
 The dose map is a `[T-Deposit] mesh = xyz` slab (2 cm thick, 0.5 cm bins) through the beam
 axis, in the plane that holds the beam and the body axis (`map_plane="auto"`); set
