@@ -48,10 +48,33 @@ def _box(mesh_bounds, margin):
     return lo - margin, hi + margin
 
 
+def _link_tetra_files(stem, run_dir) -> str:
+    """Put ``<stem>.ele`` and ``<stem>.node`` in ``run_dir`` and return the short ``tfile``.
+
+    A hard link costs no disk space (same drive); otherwise the files are copied (about
+    460 MB for an MRCP phantom). Files already there are kept.
+    """
+    run_dir = Path(run_dir)
+    run_dir.mkdir(parents=True, exist_ok=True)
+    name = Path(stem).name
+    for ext in (".ele", ".node"):
+        src = Path(str(stem) + ext)
+        dst = run_dir / (name + ext)
+        if dst.exists() and dst.stat().st_size == src.stat().st_size:
+            continue
+        if dst.exists():
+            dst.unlink()
+        try:
+            os.link(src, dst)
+        except OSError:
+            shutil.copyfile(src, dst)
+    return name
+
+
 def write_mrcp_input(path, sex="AM", phantom=None, phits_path=None, phantom_dir=None,
                      mode="gshow", source=None, maxcas=10000, maxbch=10, itetra=0,
                      gshow_axis="xz", nmesh=(150, 1, 400), title=None, material=None,
-                     parameters=None, tallies=None) -> Path:
+                     parameters=None, tallies=None, beam_cut=None) -> Path:
     """Write a PHITS input that loads the MRCP phantom from your PHITS install.
 
     Parameters
@@ -69,6 +92,12 @@ def write_mrcp_input(path, sex="AM", phantom=None, phits_path=None, phantom_dir=
         Extra ``[Parameters]``; a ``negs`` here replaces the default of dose mode.
     tallies : list of str, optional
         Lines replacing the default ``[T-Deposit]`` of ``mode="dose"``.
+    beam_cut : (position, direction, radius), optional
+        Cut a cylinder of this radius out of the mesh container, from just in front of the
+        beam port upstream. A source inside the container's box but outside every
+        tetrahedron makes PHITS lose particles ("error in region check"); with the cut the
+        beam starts in empty space and enters the mesh as from outside. The radius must
+        leave the body out (see ``write_bnct_input``).
     """
     f = mrcp_files(sex, phantom_dir=phantom_dir, phits_path=phits_path)
     pdir = f["cell"].parent.as_posix()
@@ -83,12 +112,15 @@ def write_mrcp_input(path, sex="AM", phantom=None, phits_path=None, phantom_dir=
     icntl = {"gshow": 7, "3dshow": 11, "dose": 0}[mode]
 
     cell_txt = f["cell"].read_text(errors="replace").splitlines()
-    # make the tetra file path absolute (PHITS resolves it relative to the run folder)
+    # PHITS 3.370 on Windows hangs for hours after reading the mesh when the tfile path is
+    # long (an absolute C:/... path or a long ../../ path), while a short name loads in about a
+    # minute. So the mesh files are linked into the run folder and tfile is just their name.
+    tfile = _link_tetra_files(stem, Path(path).parent)
     out_cells = []
     for line in cell_txt:
         if "tfile" in line.lower():
             import re
-            line = re.sub(r"tfile\s*=\s*\S+", f"tfile={stem}", line, flags=re.I)
+            line = re.sub(r"tfile\s*=\s*\S+", f"tfile={tfile}", line, flags=re.I)
         out_cells.append(line)
 
     L = []
@@ -117,9 +149,28 @@ def write_mrcp_input(path, sex="AM", phantom=None, phits_path=None, phantom_dir=
     L.append(f"  10  rpp {lo[0]:.5f} {hi[0]:.5f} {lo[1]:.5f} {hi[1]:.5f} {lo[2]:.5f} {hi[2]:.5f}")
     L.append(f"  20  rpp {lo2[0]:.5f} {hi2[0]:.5f} {lo2[1]:.5f} {hi2[1]:.5f} {lo2[2]:.5f} {hi2[2]:.5f}")
     L.append("  90  so  1000.0")
+    if beam_cut is not None:
+        bpos, bdir, brad = beam_cut
+        bdir = np.asarray(bdir, float) / np.linalg.norm(bdir)
+        base = np.asarray(bpos, float) + 0.01 * bdir          # just in front of the port
+        h = -2000.0 * bdir                                    # far upstream, past the box
+        L.append(f"  11  rcc {base[0]:.6f} {base[1]:.6f} {base[2]:.6f} "
+                 f"{h[0]:.6f} {h[1]:.6f} {h[2]:.6f} {float(brad):.4f}"
+                 "  $ beam path cut out of the mesh container")
     L.append("")
     L.append("[ Cell ]")
-    L.extend(l for l in out_cells if not l.lstrip().startswith("$ CELLS"))
+    cells = [l for l in out_cells if not l.lstrip().startswith("$ CELLS")]
+    if beam_cut is not None:
+        import re
+        n = 0
+        for i, l in enumerate(cells):
+            m = re.match(r"^(\s*0*2\s+0\s+)-10(\s)", l)
+            if m:
+                cells[i] = m.group(1) + "-10 11" + l[m.end(1) + 3:]
+                n += 1
+        if n != 1:
+            raise RuntimeError("could not find the MRCP container cell (2) to cut the beam path")
+    L.extend(cells)
     L.append("")
     nx, ny, nz = nmesh
     if mode == "gshow":
@@ -399,6 +450,28 @@ def write_ornl_input(path, name="AMALE", ornl_dir=None, file=None, mode="gshow",
 _OMP_RE = re.compile(r"(?im)^\s*\$OMP\s*=.*\n?")
 
 
+def default_threads() -> int:
+    """Default OpenMP threads of every phitskit run: all logical cores but two (at least 1), so
+    the computer stays usable. The ``PHITSKIT_THREADS`` environment variable overrides it
+    (``0`` = all cores)."""
+    env = os.environ.get("PHITSKIT_THREADS", "").strip()
+    if env:
+        n = int(env)
+        if n < 0:
+            raise ValueError("PHITSKIT_THREADS must be 0 (all cores) or a positive number")
+        return n
+    return max(1, (os.cpu_count() or 1) - 2)
+
+
+def resolve_threads(threads: int | None) -> int:
+    """``threads`` of a ``simulate_*`` call: None means :func:`default_threads`."""
+    if threads is None:
+        return default_threads()
+    if int(threads) < 0:
+        raise ValueError("threads must be 0 (all cores) or a positive number")
+    return int(threads)
+
+
 def with_threads(text: str, threads: int | None) -> str:
     """Input ``text`` set to run on ``threads`` OpenMP threads: ``$OMP = threads`` as the first
     line (any old ``$OMP`` line removed). ``threads=1`` or None: single thread (no line);
@@ -540,6 +613,8 @@ def run_phits(inp, phits_path=None, cwd=None, timeout=None, quiet=True, progress
         Show the progress bar. Default True, or the ``PHITSKIT_PROGRESS`` environment
         variable (``0`` turns it off everywhere, e.g. for batch jobs and logs).
 
+    Notes
+    -----
     Stopping a run: Jupyter's "Interrupt kernel" (or Ctrl+C in a terminal) stops PHITS
     and every process it started (wrapper script, PHITS executable, MPI/OpenMP
     workers), then raises ``KeyboardInterrupt`` so the cell ends. A ``timeout`` stops the

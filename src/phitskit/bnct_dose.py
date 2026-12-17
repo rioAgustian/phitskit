@@ -62,6 +62,7 @@ import time
 from dataclasses import dataclass, field
 from pathlib import Path
 
+import warnings
 import numpy as np
 
 from .naming import label_key
@@ -698,6 +699,30 @@ def _bnct_tallies(stem, regions, plane, lo, hi, map_centre, map_resolution, map_
     return L
 
 
+def _mrcp_beam_cut(phantom, position, direction, max_radius=100.0):
+    """(position, direction, radius) of the beam-path cut of an MRCP run (write_mrcp_input).
+
+    The radius reaches the nearest mesh node upstream of the port plane, less 0.2 cm, so no
+    tetrahedron of the body is removed. A set-up that passed the BSA collision check has no
+    body within the BSA envelope there, so the cut covers every particle at the BSA face.
+    """
+    d = _direction(direction)
+    p = np.asarray(position, float)
+    q = np.asarray(phantom.mesh.nodes, float)[:, -3:] - p
+    t = q @ d
+    up = t < 0.02
+    if up.any():
+        rho = np.linalg.norm(q[up] - t[up, None] * d, axis=1)
+        radius = float(min(rho.min() - 0.2, max_radius))
+    else:
+        radius = max_radius
+    if radius < 1.0:
+        warnings.warn(f"the body reaches {radius + 0.2:.1f} cm from the beam axis behind the "
+                      "port; particles starting there may be lost in PHITS", stacklevel=3)
+        radius = 1.0
+    return p, d, radius
+
+
 def write_bnct_input(path, source: str, phantom, maxcas=100000, maxbch=10, boron_ref_ppm=1.0,
                      position=(0.0, 0.0, 0.0), direction="+z", map_plane="auto",
                      map_resolution=0.5, map_thickness=2.0, tumour=None, tumour_resolution=0.25,
@@ -752,7 +777,8 @@ def write_bnct_input(path, source: str, phantom, maxcas=100000, maxbch=10, boron
     kw = dict(mode="dose", source=source, maxcas=int(maxcas), maxbch=int(maxbch), title=title,
               material=f"infl:{{{mat_name}}}", parameters=params, tallies=tallies)
     if sp.kind == "mrcp":
-        return write_mrcp_input(path, sp.name, sp.phantom, phantom_dir=sp.files["cell"].parent, **kw)
+        return write_mrcp_input(path, sp.name, sp.phantom, phantom_dir=sp.files["cell"].parent,
+                                beam_cut=_mrcp_beam_cut(sp.phantom, position, direction), **kw)
     if sp.kind == "voxel":
         return write_voxel_input(path, sp.name, voxel_dir=sp.files["inp"].parent, **kw)
     return write_ornl_input(path, file=sp.files["inp"], **kw)
@@ -1286,7 +1312,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
                   map_plane="auto", map_resolution=0.5, map_thickness=2.0,
                   tumour_resolution=0.25, radius=None, current_mA=None, folder=None, name=None,
                   rerun=False, bsa_kwargs=None, phits_path=None, timeout=None, verbose=True,
-                  angle=None, tilt=None, allow_collision: bool = False, threads: int = 0,
+                  angle=None, tilt=None, allow_collision: bool = False, threads: int | None = None,
                   outfield_keep: float = 1.0, outfield_radius: float | None = None,
                   reproducible: bool = False, _spec_obj=None) -> BNCTDoseResult:
     """Irradiate a phantom with a BNCT beam and read the organ (and tumour) dose components.
@@ -1335,7 +1361,9 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
         (default: the aperture radius). Much of the tumour dose comes from particles that leave
         just outside the aperture, so a larger radius (e.g. 15-20 cm) keeps the tumour and DVH
         errors close to a full run while the far leakage is still thinned out.
-    threads : OpenMP threads of PHITS (``$OMP``): 0 = all cores (default), 1 = single thread.
+    threads : OpenMP threads of PHITS (``$OMP``). None (default): all logical cores but two
+        (:func:`phitskit.default_threads`; ``PHITSKIT_THREADS`` overrides it); 0 = all cores;
+        1 = single thread.
         Also used for the BSA run when ``beam`` is a BSA model (unless ``bsa_kwargs`` sets it).
         Does not change the settings id, so a finished run is reused whatever ``threads``.
     reproducible : dump beams on several threads only. False (default): the threads read the
@@ -1357,9 +1385,10 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
     phitskit.PHITSRunError
         If PHITS finishes without the expected outputs.
     """
-    from .phits_io import run_phits, set_threads
+    from .phits_io import resolve_threads, run_phits, set_threads
     from .simulate import DEFAULT_RUN_DIR, PHITSRunError, _tail
 
+    threads = resolve_threads(threads)
     sp = _spec_obj or _spec(phantom)
     angled = angle is not None or tilt is not None
     if angled:

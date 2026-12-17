@@ -105,6 +105,25 @@ def test_read_tdeposit_reg(tmp_path):
 def test_write_input(phantom_dir, tmp_path):
     p = pk.write_mrcp_input(tmp_path / "a.inp", "AM", phantom_dir=phantom_dir, mode="dose")
     txt = p.read_text()
-    assert "tfile=" + (phantom_dir / "MRCP-AM").as_posix() in txt
+    # PHITS hangs on a long tfile path: the mesh is linked into the run folder instead
+    assert "tfile=MRCP-AM\n" in txt or "tfile=MRCP-AM " in txt
+    for ext in (".ele", ".node"):
+        assert (tmp_path / ("MRCP-AM" + ext)).read_bytes() == (phantom_dir / ("MRCP-AM" + ext)).read_bytes()
     assert "[ T-Deposit ]" in txt and "[ T-3Dshow ]" not in txt
     assert "y0 = -100.0" in txt
+
+
+def test_default_threads(monkeypatch):
+    """Default threads: all logical cores but two (at least 1); PHITSKIT_THREADS overrides."""
+    import os
+    from phitskit.phits_io import resolve_threads
+
+    monkeypatch.delenv("PHITSKIT_THREADS", raising=False)
+    monkeypatch.setattr(os, "cpu_count", lambda: 20)
+    assert pk.default_threads() == 18 and resolve_threads(None) == 18
+    monkeypatch.setattr(os, "cpu_count", lambda: 2)
+    assert pk.default_threads() == 1
+    monkeypatch.setenv("PHITSKIT_THREADS", "0")
+    assert resolve_threads(None) == 0 and resolve_threads(4) == 4
+    with pytest.raises(ValueError):
+        resolve_threads(-1)
