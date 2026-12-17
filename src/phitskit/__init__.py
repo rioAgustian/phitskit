@@ -49,6 +49,7 @@ from .bnct_dose import (BNCT_COMPONENTS, BNCTDoseResult, BNCTProtocol, TumorSphe
                         bnct_source, organ_centroid, read_bnct_doses, simulate_bnct,
                         simulate_bnct_mrcp, spectrum_source, write_bnct_input,
                         write_bnct_mrcp_input)
+from .organ_mesh import OrganMesh, organ_mesh_grid
 from .dump import (BSA_DUMPS, BeamDump, DumpDoseResult, DumpSpectrum, TissueCylinder,
                    boron_kerma_constant, load_bsa_dump, load_dump, plot_dump_spectra,
                    simulate_dump, write_dump_input)
@@ -80,7 +81,7 @@ __all__ = [
     "PhantomBase", "MRCPPhantom", "load_mrcp", "VoxelPhantom", "load_voxel", "load_phantom",
     "read_voxel_input", "read_lattice", "voxel_files", "ICRP110_ORGANS",
     "ORNLPhantom", "load_ornl", "ornl_file", "ORNL_PHANTOMS", "write_ornl_input",
-    "CSGModel", "parse_csg_input", "plot_3d", "organ_meshes", "plot_bsa_3d", "bsa_meshes", "bundled_ornl_dir",
+    "OrganMesh", "organ_mesh_grid", "CSGModel", "parse_csg_input", "plot_3d", "organ_meshes", "plot_bsa_3d", "bsa_meshes", "bundled_ornl_dir",
     "ProtonBeam", "WaterPhantom", "write_water_input", "write_bragg_library",
     "csda_range_water", "energy_for_range", "BraggMetrics", "bragg_metrics", "bortfeld_bragg",
     "BraggLibrary", "SOBPPlan", "design_sobp", "sobp_energies", "sobp_metrics",

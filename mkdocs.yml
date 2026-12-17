@@ -126,6 +126,7 @@ nav:
               - Dump sources and neutron spectra: guide/therapy/bnct/dumps.md
               - Dosimetry in phantoms (organs, tumor): guide/therapy/bnct/dosimetry.md
               - Normal-tissue tolerance: guide/therapy/bnct/tolerance.md
+              - Organ peaks, DVHs and dose report: guide/therapy/bnct/organ-dvh.md
       - Conventions: guide/conventions.md
   - API reference:
       - api/index.md
@@ -141,6 +142,7 @@ nav:
           - BNCT dump sources: api/dump.md
           - BNCT dosimetry: api/bnct_dose.md
           - Normal-tissue tolerance: api/tolerance.md
+          - Organ dose mesh and report: api/organ_mesh.md
       - PHITS and utilities:
           - PHITS coupling: api/phits.md
           - Paths: api/paths.md

@@ -172,6 +172,33 @@ class BNCTProtocol:
         return {"boron": boron, "nitrogen": self.rbe_nitrogen, "hydrogen": self.rbe_hydrogen,
                 "other": self.rbe_hydrogen, "photon": self.rbe_photon}
 
+    def isoe_label(self, tumor: bool = False, organ=None) -> str:
+        """The unit of the weighted dose with its weighting factors, as the IAEA (2023, section
+        12.6.1) asks them to be reported, e.g. ``"Gy (IsoE; RBE_H = 3.2, RBE_N = 3.2,
+        RBE_gamma = 1, CBE = 3.8)"``. ``tumor=True`` gives the tumor CBE, ``organ`` that
+        organ's CBE, otherwise the default normal-tissue CBE."""
+        cbe = (self.cbe_tumor if tumor else
+               self.cbe_for(organ) if organ is not None else self.default_cbe)
+        return (f"Gy (IsoE; RBE_H = {self.rbe_hydrogen:g}, RBE_N = {self.rbe_nitrogen:g}, "
+                f"RBE_gamma = {self.rbe_photon:g}, CBE = {cbe:g})")
+
+    def describe(self) -> str:
+        """The boron uptake model and the weighting factors in a few lines (for reports)."""
+        def items(d):
+            return ", ".join(f"{k} {v:g}" for k, v in d.items()) or "none"
+        return "\n".join([
+            f"Boron carrier {self.name}: {self.blood_ppm:g} ppm 10B in blood; tumor-to-blood "
+            f"{self.tumor_to_blood:g} ({self.tumor_to_blood * self.blood_ppm:g} ppm); "
+            f"tissue-to-blood {self.default_ratio:g} (exceptions: "
+            f"{items(self.tissue_to_blood)}).",
+            f"CBE: tumor {self.cbe_tumor:g}, normal tissue {self.default_cbe:g} (exceptions: "
+            f"{items(self.cbe)}).",
+            f"RBE: hydrogen (fast neutrons, and other nuclei) {self.rbe_hydrogen:g}, nitrogen "
+            f"{self.rbe_nitrogen:g}, photons {self.rbe_photon:g}.",
+            "Weighted dose = sum of the absorbed dose components times these factors (fixed "
+            "RBE/CBE model), in Gy (IsoE) (also written Gy-Eq).",
+        ])
+
 
 deprecate_fields(BNCTProtocol, tumour_to_blood="tumor_to_blood", cbe_tumour="cbe_tumor")
 
@@ -347,6 +374,13 @@ def aim_beam(phantom, target, direction="+x", gap: float = 2.0, radius: float = 
         point = np.asarray(target, float)
     else:
         point = organ_centroid(phantom, target)
+    return point + (_skin_t(phantom, point, d, radius, chunk) - gap) * d
+
+
+def _skin_t(phantom, point, d, radius=2.0, chunk=1_000_000) -> float:
+    """Distance along ``d`` from ``point`` to the body surface on the axis (the most upstream
+    vertex of the elements within ``radius`` cm of the axis; negative = upstream)."""
+    point = np.asarray(point, float)
     t_min = np.inf
     for cen, p in _centers_and_points(phantom, None, chunk):
         cen = cen - point
@@ -356,7 +390,7 @@ def aim_beam(phantom, target, direction="+x", gap: float = 2.0, radius: float = 
             t_min = min(t_min, float(((p[m] - point) @ d).min()))
     if not np.isfinite(t_min):
         raise ValueError("the beam axis misses the phantom")
-    return point + (t_min - gap) * d
+    return t_min
 
 
 # --------------------------------------------------------------------------- tumor
@@ -683,7 +717,7 @@ def _edges_mesh(edges):
 
 
 def _bnct_tallies(stem, regions, plane, lo, hi, map_center, map_resolution, map_thickness,
-                  tumor_edges):
+                  tumor_edges, organ_edges=None):
     import textwrap
 
     L = []
@@ -705,6 +739,9 @@ def _bnct_tallies(stem, regions, plane, lo, hi, map_center, map_resolution, map_
         if tumor_edges is not None:
             L += head + _edges_mesh(tumor_edges) + [
                 f"     file = {stem}_{comp}_tumor.out"] + tail + ["   epsout = 0", ""]
+        if organ_edges is not None:
+            L += head + _edges_mesh(organ_edges) + [
+                f"     file = {stem}_{comp}_organs.out"] + tail + ["   epsout = 0", ""]
     return L
 
 
@@ -736,7 +773,7 @@ def _mrcp_beam_cut(phantom, position, direction, max_radius=100.0):
 def write_bnct_input(path, source: str, phantom, maxcas=100000, maxbch=10, boron_ref_ppm=1.0,
                      position=(0.0, 0.0, 0.0), direction="+z", map_plane="auto",
                      map_resolution=0.5, map_thickness=2.0, tumor=None, tumor_resolution=0.25,
-                     title=None, _spec_obj=None) -> Path:
+                     title=None, organ_mesh_edges=None, _spec_obj=None) -> Path:
     """Write a PHITS input for BNCT doses in any phitskit phantom.
 
     Parameters
@@ -756,6 +793,8 @@ def write_bnct_input(path, source: str, phantom, maxcas=100000, maxbch=10, boron
     map_resolution, map_thickness : map bin size and slab thickness [cm].
     tumor : :class:`TumorSphere`, optional. Adds a fine dose mesh around its PTV.
     tumor_resolution : bin size [cm] of that mesh (at most 80 bins per axis).
+    organ_mesh_edges : ``(ex, ey, ez)`` bin edges of the organ dose mesh
+        (:func:`phitskit.organ_mesh_grid`), for organ peak doses and DVHs; None = no mesh.
 
     Notes
     -----
@@ -763,7 +802,8 @@ def write_bnct_input(path, source: str, phantom, maxcas=100000, maxbch=10, boron
 
     * ``<stem>_<component>_reg.out``: mean absorbed dose of every organ (``mesh = reg``),
     * ``<stem>_<component>_map.out``: the dose map (``map_plane``),
-    * ``<stem>_<component>_tumor.out``: the dose mesh around the tumor (``tumor``).
+    * ``<stem>_<component>_tumor.out``: the dose mesh around the tumor (``tumor``),
+    * ``<stem>_<component>_organs.out``: the organ dose mesh (``organ_mesh_edges``).
 
     Physics: ``negs = -1`` (kerma approximation, no electron transport), ``e-mode = 0``.
     """
@@ -781,7 +821,7 @@ def write_bnct_input(path, source: str, phantom, maxcas=100000, maxbch=10, boron
     edges = tumor.grid(tumor_resolution) if tumor is not None else None
     regions = "all" if sp.kind == "mrcp" else sorted(sp.organs)
     tallies = _bnct_tallies(stem, regions, plane, lo, hi, position, map_resolution, map_thickness,
-                            edges)
+                            edges, organ_mesh_edges)
     params = {"negs": -1, "e-mode": 0}
     title = f"{title or f'BNCT organ doses in {sp.label}'} {_TITLE_TAG}"
     kw = dict(mode="dose", source=source, maxcas=int(maxcas), maxbch=int(maxbch), title=title,
@@ -863,6 +903,20 @@ def read_bnct_doses(folder, stem="run", ref_ppm=1.0):
     return organ, maps, tum
 
 
+def _read_organ_mesh(folder, stem="run", ref_ppm=1.0) -> dict:
+    """``{component: (values[ix, iy, iz], rel_err)}`` of the organ dose mesh ({} if absent)."""
+    from .tally import read_tally
+
+    out = {}
+    for comp in BNCT_COMPONENTS:
+        f = Path(folder) / f"{stem}_{comp}_organs.out"
+        if not f.exists():
+            return {}
+        v, e = _stack_pages(read_tally(f))
+        out[comp] = (v * (1.0 / ref_ppm if comp == "boron" else 1.0), e)
+    return out
+
+
 @dataclass
 class BNCTDoseResult:
     """Organ and tumor doses of a BNCT irradiation of a phantom.
@@ -895,6 +949,8 @@ class BNCTDoseResult:
     tilt: float | None = None
     phantom: object = field(default=None, repr=False, compare=False)
     phantom_dir: Path | None = field(default=None, repr=False, compare=False)
+    organ_mesh: object = None
+    meta: dict = field(default_factory=dict)
 
     @property
     def rate(self) -> float:
@@ -1011,23 +1067,24 @@ class BNCTDoseResult:
 
     # ---- normal-tissue tolerance
     def tolerance_check(self, protocol, minutes=None, sets=None, limits=None, margin=0.8,
-                        phantom_only=True):
+                        phantom_only=True, peak="max"):
         """Organ doses against normal-tissue limits (BNCT trials, AAPM TG-101, QUANTEC, ICRP):
         which limits are exceeded after ``minutes`` of irradiation and what effect to expect.
         See :func:`phitskit.check_tolerance` and :func:`phitskit.tolerance_table`."""
         from .tolerance import check_tolerance
-        return check_tolerance(self, protocol, minutes, sets, limits, margin, phantom_only)
+        return check_tolerance(self, protocol, minutes, sets, limits, margin, phantom_only, peak)
 
-    def tolerance_report(self, protocol, minutes, sets=None, limits=None, margin=0.8) -> str:
+    def tolerance_report(self, protocol, minutes, sets=None, limits=None, margin=0.8,
+                         peak="max") -> str:
         """Text summary of :meth:`tolerance_check`: exceeded and near limits with their effects."""
         from .tolerance import tolerance_report
-        return tolerance_report(self, protocol, minutes, sets, limits, margin)
+        return tolerance_report(self, protocol, minutes, sets, limits, margin, peak)
 
-    def max_irradiation_time(self, protocol, sets=("bnct", "tg101"), limits=None):
+    def max_irradiation_time(self, protocol, sets=("bnct", "tg101"), limits=None, peak="max"):
         """Minutes until the first normal-tissue limit of ``sets`` is reached, and that limit
         (the dose-limiting organ) as a row of :meth:`tolerance_check`."""
         from .tolerance import max_irradiation_time
-        return max_irradiation_time(self, protocol, sets, limits)
+        return max_irradiation_time(self, protocol, sets, limits, peak)
 
     # ---- tumor target volumes
     def _target_arrays(self, protocol, minutes=None):
@@ -1127,6 +1184,169 @@ class BNCTDoseResult:
         ax.spines[["top", "right"]].set_visible(False)
         ax.grid(color="0.9", lw=0.6)
         ax.legend(frameon=False)
+        return ax
+
+    # ---- organ dose mesh: peak doses and organ DVHs
+    def _require_mesh(self):
+        om = self.organ_mesh
+        if om is None or not om.dose:
+            raise ValueError("this run has no organ dose mesh: run simulate_bnct with "
+                             "organ_mesh='auto' (the default) and the loaded phantom")
+        return om
+
+    def _mesh_organ(self, oid, protocol, minutes=None):
+        """Weighted dose (Gy-Eq/min, or Gy-Eq for ``minutes``), volume [cm3] and relative error
+        of the organ dose mesh bins of one organ, with that organ's boron and CBE."""
+        om = self._require_mesh()
+        sel = om.organ_id == oid
+        b, vol = om.bin[sel], om.volume[sel]
+        org = self.organs.get(int(oid))
+        fac = protocol.factors(org) if org is not None else protocol.factors()
+        k = self.rate * (1.0 if minutes is None else float(minutes))
+        wd = np.zeros(len(b))
+        var = np.zeros(len(b))
+        phys = np.zeros(len(b))
+        for c in BNCT_COMPONENTS:
+            v, e = om.flat(c)
+            x = v[b] * fac[c]
+            wd += x
+            var += (x * e[b]) ** 2
+            if c != "boron":
+                phys += v[b]
+        inside = phys > 0                              # bins with transport (not outside)
+        wd = wd * k
+        rel = np.where(wd > 0, np.sqrt(var) * k / np.where(wd > 0, wd, 1.0), 0.0)
+        return wd[inside], vol[inside], rel[inside]
+
+    def _mesh_ids(self, organs=None) -> list[int]:
+        om = self._require_mesh()
+        have = set(om.organ_ids())
+        if organs is None:
+            return sorted(have)
+        keys = [organs] if isinstance(organs, (str, int, np.integer)) else list(organs)
+        ids = []
+        for k in keys:
+            ids += [o.id for o in self._organ(k)]
+        return [i for i in dict.fromkeys(ids) if i in have]
+
+    def organ_dvh(self, organ, protocol, minutes=None, absolute: bool = False):
+        """Cumulative DVH of an organ (name, part of a name, tissue group or ID; several organs
+        are combined, each with its own boron and CBE) from the organ dose mesh:
+        ``(dose, volume)`` with ``volume[i]`` the part of the organ (or, ``absolute=True``, the
+        cm3) receiving at least ``dose[i]`` Gy-Eq/min (Gy-Eq after ``minutes``). Only the part
+        of the organ inside the mesh counts."""
+        from .organ_mesh import dvh_curve
+
+        ids = self._mesh_ids(organ)
+        if not ids:
+            raise KeyError(f"{organ!r} is not in the organ dose mesh")
+        parts = [self._mesh_organ(i, protocol, minutes)[:2] for i in ids]
+        d = np.concatenate([p[0] for p in parts])
+        v = np.concatenate([p[1] for p in parts])
+        d, cum = dvh_curve(d, v)
+        return d, (cum if absolute else cum / cum[-1])
+
+    def organ_dvh_table(self, protocol, minutes=None, organs=None, min_volume: float = 0.0):
+        """Dose-volume statistics of every organ in the organ dose mesh (or of ``organs``):
+        mean, max (highest bin), D0.1cc and D1cc (lowest dose in the hottest 0.1 and 1 cm3),
+        D2, D50 and D98 (ICRU 83 near-maximum, median, near-minimum) of the weighted dose, in
+        Gy-Eq/min or Gy-Eq after ``minutes``; ``max_rel_err`` is the statistical error of the
+        highest bin, ``mesh_cm3`` the organ volume in the mesh and ``coverage`` its part of the
+        whole organ. Sorted by max, highest first."""
+        import pandas as pd
+        from .organ_mesh import dose_at_fraction, dose_at_volume
+
+        om = self._require_mesh()
+        u = "GyEq_per_min" if minutes is None else "GyEq"
+        rows = []
+        for oid in self._mesh_ids(organs):
+            d, v, e = self._mesh_organ(oid, protocol, minutes)
+            if not len(d) or v.sum() < min_volume:
+                continue
+            org = self.organs.get(oid)
+            i = int(np.argmax(d))
+            row = {"organ_id": oid, "organ": org.name if org else str(oid),
+                   "group": org.group if org else "", "mesh_cm3": float(v.sum()),
+                   "coverage": om.coverage(oid), f"mean_{u}": float((d * v).sum() / v.sum()),
+                   f"max_{u}": float(d[i]), "max_rel_err": float(e[i]),
+                   f"D0.1cc_{u}": dose_at_volume(d, v, 0.1), f"D1cc_{u}": dose_at_volume(d, v, 1.0)}
+            for q in (2, 50, 98):
+                row[f"D{q}_{u}"] = dose_at_fraction(d, v, q / 100.0)
+            rows.append(row)
+        df = pd.DataFrame(rows)
+        if len(df):
+            df = df.sort_values(f"max_{u}", ascending=False).reset_index(drop=True)
+        return df
+
+    def organ_peak(self, organ, protocol, minutes=None, metric: str = "max") -> float:
+        """Peak weighted dose of an organ (several organs: the highest) from the organ dose
+        mesh: ``metric`` = ``"max"`` (highest bin), ``"D0.1cc"``, ``"D1cc"`` or ``"D2"``. A
+        volume metric of an organ smaller than that volume falls back to ``"max"``. ``nan`` if
+        the organ is not in the mesh."""
+        from .organ_mesh import dose_at_fraction, dose_at_volume
+
+        if metric not in ("max", "D0.1cc", "D1cc", "D2"):
+            raise ValueError("metric must be 'max', 'D0.1cc', 'D1cc' or 'D2'")
+        out = float("nan")
+        for oid in self._mesh_ids(organ):
+            d, v, _ = self._mesh_organ(oid, protocol, minutes)
+            if not len(d):
+                continue
+            if metric == "D2":
+                x = dose_at_fraction(d, v, 0.02)
+            elif metric != "max":
+                x = dose_at_volume(d, v, 0.1 if metric == "D0.1cc" else 1.0)
+            else:
+                x = float("nan")
+            if math.isnan(x):
+                x = float(d.max())
+            out = x if math.isnan(out) else max(out, x)
+        return out
+
+    def plot_organ_dvh(self, protocol, organs=None, n: int = 8, minutes=None, ax=None,
+                       cumulative: bool = True, bins: int = 60, min_volume: float = 0.5):
+        """DVHs of organs from the organ dose mesh. ``organs=None`` shows the ``n`` organs with
+        the highest D1cc (at least ``min_volume`` cm3 in the mesh); otherwise one curve per
+        name (a group or part of a name combines its organs). ``cumulative=False`` draws the
+        differential DVH, i.e. the dose histogram of each organ (percent of its volume per
+        bin)."""
+        import matplotlib.pyplot as plt
+
+        u = "GyEq_per_min" if minutes is None else "GyEq"
+        if organs is None:
+            tab = self.organ_dvh_table(protocol, minutes, min_volume=min_volume)
+            if not len(tab):
+                raise ValueError("no organ in the organ dose mesh")
+            key = f"D1cc_{u}"
+            tab = tab.assign(_k=tab[key].fillna(tab[f"max_{u}"])).sort_values("_k", ascending=False)
+            curves = [(int(i), name) for i, name in zip(tab["organ_id"].head(n), tab["organ"].head(n))]
+        else:
+            names = [organs] if isinstance(organs, (str, int)) else list(organs)
+            curves = [(k, str(k)) for k in names]
+        if ax is None:
+            _, ax = plt.subplots(figsize=(7.0, 4.4))
+        colors = plt.get_cmap("tab10").colors
+        data = [(self.organ_dvh(key, protocol, minutes), label) for key, label in curves]
+        dmax = max(float(d[0].max()) for d, _ in data) if data else 1.0
+        edges = np.linspace(0.0, dmax * 1.02, bins + 1)
+        for k, ((d, v), label) in enumerate(data):
+            c = colors[k % len(colors)]
+            if cumulative:
+                ax.plot(np.r_[0.0, d[::-1]], 100 * np.r_[1.0, v[::-1]], color=c, lw=1.8,
+                        label=label)
+            else:
+                w = np.diff(np.r_[0.0, v])                    # volume fraction of each bin
+                h, _ = np.histogram(d, edges, weights=w)
+                ax.stairs(100 * h, edges, color=c, lw=1.6, label=label)
+        ax.set_xlabel("Weighted dose " + ("rate (Gy-Eq/min)" if minutes is None
+                                          else f"after {minutes:.1f} min (Gy-Eq)"))
+        ax.set_ylabel("Volume (%)" if cumulative else "Volume per dose bin (%)")
+        if cumulative:
+            ax.set_ylim(0, 102)
+        ax.set_xlim(left=0)
+        ax.spines[["top", "right"]].set_visible(False)
+        ax.grid(color="0.9", lw=0.6)
+        ax.legend(frameon=False, fontsize=8, ncol=2 if len(data) > 5 else 1)
         return ax
 
     # ---- maps
@@ -1312,9 +1532,30 @@ class BNCTDoseResult:
                     if "mean_GyEq_per_min" in tt.columns and tt.loc[k, "in_body"] > 0:
                         lines.append(f"  {k}: mean {tt.loc[k, 'mean_GyEq_per_min']:.3e}, "
                                      f"D90 {tt.loc[k, 'D90_GyEq_per_min']:.3e} Gy-Eq/min")
+        if self.organ_mesh is not None and self.organ_mesh.dose:
+            om = self.organ_mesh
+            lines.append(f"organ dose mesh: {len(om.organ_ids())} organs, {om.resolution:g} cm "
+                         "bins (organ_dvh_table, plot_organ_dvh)")
         if self.folder is not None:
             lines.append(f"run folder: {self.folder}")
         return "\n".join(lines)
+
+    def report(self, protocol, minutes=None, path=None, n_organs: int = 10,
+               sets=("bnct", "tg101"), peak: str = "max", limits=None) -> str:
+        """Markdown dose report with what BNCT dosimetry papers report (IAEA 2023, section
+        12.6; ICRU 83): set-up and proton charge, boron and RBE/CBE factors with the
+        ``Gy (IsoE; ...)`` unit, tumor D98/D90/D50/D2, organ peaks and DVH statistics,
+        normal-tissue limits, absorbed dose components, Monte Carlo details and the
+        uncertainty. ``minutes=None`` uses the time at which the first limit of ``sets`` is
+        reached; ``limits`` replaces the bundled limits. With ``path`` the report is also
+        written to that file. See
+        :func:`phitskit.bnct_report.bnct_report`."""
+        from .bnct_report import bnct_report
+
+        text = bnct_report(self, protocol, minutes, n_organs, sets, peak, limits)
+        if path is not None:
+            Path(path).write_text(text, encoding="utf-8")
+        return text
 
     def __repr__(self):
         return f"<BNCTDoseResult\n{self.summary()}>"
@@ -1380,6 +1621,98 @@ def _inside_body(sp, p, chunk=1_000_000) -> bool:
     return bool(ph.labels[tuple(np.clip(i, 0, np.array(ph.labels.shape) - 1))] > 0)
 
 
+def _organ_mesh_edges(sp, organ_mesh, position, direction, tumor, size, resolution):
+    """Edges of the organ dose mesh of a run, or None."""
+    from .organ_mesh import organ_mesh_grid
+
+    if organ_mesh is None or organ_mesh is False:
+        return None
+    if sp.phantom is None:
+        if isinstance(organ_mesh, str) and organ_mesh == "auto":
+            return None                                  # MRCP not loaded: organ means only
+        raise ValueError("the organ dose mesh needs the loaded phantom")
+    if isinstance(organ_mesh, str):
+        if organ_mesh != "auto":
+            raise ValueError("organ_mesh must be 'auto', a point (x, y, z) or None")
+        if tumor is not None:
+            center = np.asarray(tumor.center, float)
+        else:
+            d = _direction(direction)
+            try:
+                center = np.asarray(position) + (_skin_t(sp.phantom, position, d) + 5.0) * d
+            except ValueError:
+                warnings.warn("the beam axis misses the body: no organ dose mesh", stacklevel=3)
+                return None
+    else:
+        center = np.asarray(organ_mesh, float)
+        if center.shape != (3,):
+            raise ValueError("organ_mesh must be 'auto', a point (x, y, z) or None")
+    return organ_mesh_grid(sp.bounds, center, size, resolution)
+
+
+_PHANTOM_DATA = {
+    "mrcp": "ICRP Publication 145 mesh-type reference computational phantom (tissue "
+            "compositions of ICRP 145/89)",
+    "voxel": "ICRP Publication 110 voxel reference phantom (tissue compositions of ICRP 110)",
+    "ornl": "ORNL stylized (MIRD-type) phantom (tissue compositions of its PHITS input)",
+}
+
+
+def _bsa_object(beam):
+    """The BSA description (KansaiBSA, ArdanaSardjonoBSA ...) behind a beam, or None."""
+    for obj in (beam, getattr(beam, "bsa", None)):
+        if obj is None:
+            continue
+        if hasattr(obj, "proton_energy"):
+            return obj
+        if isinstance(obj, str) and obj:
+            from .bnct import load_bsa
+
+            name = obj[4:] if obj.lower().startswith("bsa_") else obj
+            try:
+                return load_bsa(name.replace("_", "-"))
+            except (ValueError, KeyError):
+                continue
+    return None
+
+
+def _run_meta(run_dir, beam_in, beam, kind, sp, current_mA, cas_bch, extra) -> dict:
+    """What a BNCT dose report needs about the set-up and the calculation."""
+    from .beam_setup import _bsa_model
+
+    bsa = _bsa_object(beam_in) or _bsa_object(beam)
+    try:
+        model = _bsa_model(beam_in) or _bsa_model(beam)
+    except Exception:                                       # pragma: no cover - defensive
+        model = None
+    out = {"bsa": type(bsa).__name__ if bsa is not None else None,
+           "proton_energy_MeV": getattr(bsa, "proton_energy", None),
+           "current_mA": current_mA,
+           "aperture_diameter_cm": (2 * float(model.port_radius) if model is not None else None),
+           "source_kind": kind, "phantom_kind": sp.kind,
+           "phantom_data": _PHANTOM_DATA.get(sp.kind, sp.kind),
+           "maxcas": cas_bch[0], "maxbch": cas_bch[1],
+           "source_protons": int(getattr(beam, "histories", 0) or 0) if kind == "dump" else None,
+           "physics": "PHITS [T-Deposit] with mother (component split), kerma approximation "
+                      "(negs = -1), no electron transport (e-mode = 0)",
+           "code": "PHITS", "phits_version": None, "nuclear_data": None, "seconds": None}
+    out.update(extra)
+    po = Path(run_dir) / "phits.out"
+    if po.exists():
+        txt = po.read_text(errors="replace")[:200_000]
+        m = re.search(r"Version\s*=\s*([\d.]+)", txt)
+        out["phits_version"] = m.group(1) if m else None
+        m = re.search(r"(JENDL[-\w.]*|ENDF/?B?[-\w.]*)", txt)
+        out["nuclear_data"] = m.group(1) if m else None
+    rec = Path(run_dir) / "phitskit_run.json"
+    if rec.exists():
+        try:
+            out["seconds"] = json.loads(rec.read_text()).get("seconds")
+        except ValueError:
+            pass
+    return out
+
+
 @renamed_kwargs(tumour="tumor", tumour_resolution="tumor_resolution")
 def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap: float = 2.0,
                   histories: int | None = None, batches: int = 10, boron_ref_ppm: float = 1.0,
@@ -1388,7 +1721,9 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
                   rerun=False, bsa_kwargs=None, phits_path=None, timeout=None, verbose=True,
                   angle=None, tilt=None, allow_collision: bool = False, threads: int | None = None,
                   outfield_keep: float = 1.0, outfield_radius: float | None = None,
-                  reproducible: bool = False, _spec_obj=None) -> BNCTDoseResult:
+                  reproducible: bool = False, organ_mesh="auto",
+                  organ_mesh_size: float = 24.0, organ_mesh_resolution: float = 0.5,
+                  _spec_obj=None) -> BNCTDoseResult:
     """Irradiate a phantom with a BNCT beam and read the organ (and tumor) dose components.
 
     Parameters
@@ -1445,8 +1780,17 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
         differ within their statistical errors. True: PHITS hands each thread its own
         histories from a copy of the dump in memory (``idmpomp = 0``), so the numbers are the
         same whatever the thread count, but extra threads gain little.
+    organ_mesh : the organ dose mesh for organ peak doses and DVHs
+        (:meth:`BNCTDoseResult.organ_dvh_table`, :meth:`~BNCTDoseResult.plot_organ_dvh`):
+        ``"auto"`` (default) centers it on the tumor, or without one on the beam axis 5 cm
+        under the skin; a point ``(x, y, z)`` [cm] centers it there; None leaves it out. Needs
+        the loaded phantom (each mesh bin is split among the organs by element volume).
+    organ_mesh_size, organ_mesh_resolution : side of the mesh cube and bin size [cm] (at most
+        80 bins per axis; the box is clipped to the phantom). The default 24 cm covers the
+        head or the irradiated part of the trunk.
     folder, name, rerun : run folder (default ``phitskit_runs/bnct_<bsa>_<phantom>_<id>``); a
-        finished run with the same settings is loaded unless ``rerun``.
+        finished run with the same settings is loaded unless ``rerun``. A run finished by
+        phitskit < 0.12 (no organ dose mesh) is loaded as it is; ``rerun=True`` adds the mesh.
 
     Returns
     -------
@@ -1523,6 +1867,8 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
                       f"{len(beam):,} of {n_all:,} dump particles.", flush=True)
     position = tuple(float(p) for p in position)
     bounds = sp.bounds
+    organ_edges = _organ_mesh_edges(sp, organ_mesh, position, direction, tumor,
+                                    organ_mesh_size, organ_mesh_resolution)
     if _inside_body(sp, np.array(position)):
         raise ValueError(f"the beam port {position} is inside the body; move it out "
                          "(phitskit.aim_beam)")
@@ -1542,10 +1888,15 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
                                                          map_thickness], "tumour": tum,
                            "radius": radius, "box": np.round(bounds, 4).tolist(), "kind": kind,
                            "beam": _fingerprint(beam, kind)}, sort_keys=True)
+    legacy_key = hashlib.sha1(settings.encode()).hexdigest()     # phitskit < 0.12: no organ mesh
+    if organ_edges is not None:
+        settings = json.dumps(json.loads(settings) | {"organ_mesh": [
+            [round(float(e[0]), 4), round(float(e[-1]), 4), len(e) - 1] for e in organ_edges]},
+            sort_keys=True)
     key = hashlib.sha1(settings.encode()).hexdigest()
     beam_fp = json.loads(settings)["beam"]
     run_dir = Path(folder) if folder is not None else (
-        DEFAULT_RUN_DIR / f"bnct_{name or bsa_name}_{sp.label}_{key[:6]}")
+        DEFAULT_RUN_DIR / f"bnct_{name or bsa_name}_{sp.label}_{legacy_key[:6]}")
     done = run_dir / "phitskit_run.json"
     stem = "run"
     plane = _map_plane(direction, map_plane)
@@ -1558,16 +1909,43 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
                 raise FileNotFoundError(f"{run_dir}: tumor tallies missing")
         except (FileNotFoundError, ValueError, IndexError) as e:
             raise PHITSRunError(f"{e}\n\nLast lines of phits.out:\n{_tail(run_dir / 'phits.out')}") from None
+        om = None
+        if organ_edges is not None:
+            md = _read_organ_mesh(run_dir, stem, boron_ref_ppm)
+            if md:
+                from .organ_mesh import OrganMesh, organ_mesh_fractions
+
+                oid, b, v, tot = organ_mesh_fractions(sp.phantom, organ_edges,
+                                                      cache=run_dir / "organ_mesh_fractions.npz")
+                om = OrganMesh(organ_edges, md, oid, b, v, tot)
+        meta = _run_meta(run_dir, beam_in, beam, kind, sp, current_mA, maxcas_maxbch(),
+                         dict(map_plane=plane, map_resolution=map_resolution,
+                              tumor_resolution=tumor_resolution if tumor is not None else None,
+                              organ_mesh_resolution=om.resolution if om is not None else None,
+                              boron_ref_ppm=boron_ref_ppm, radius=radius))
         return BNCTDoseResult(od, sp.organs, maps, current_mA, sp.name, td, tumor, edges,
                               sp.label, position=position, direction=direction, source_kind=kind,
                               label=bsa_name, folder=run_dir, cached=cached,
                               angle=angle if angled else None, tilt=tilt if angled else None,
-                              phantom=sp.phantom, phantom_dir=(Path(sp.files["node"]).parent
-                                                               if sp.kind == "mrcp" else None))
+                              organ_mesh=om, meta=meta, phantom=sp.phantom,
+                              phantom_dir=(Path(sp.files["node"]).parent
+                                           if sp.kind == "mrcp" else None))
 
-    if not rerun and done.exists() and json.loads(done.read_text()).get("key") == key:
+    def maxcas_maxbch():
+        if kind == "dump":
+            return int(getattr(beam, "maxcas", 1)), int(getattr(beam, "maxbch", 1))
+        mb = max(1, int(batches))
+        return int(math.ceil(int(1_000_000 if histories is None else histories) / mb)), mb
+
+    old_key = json.loads(done.read_text()).get("key") if done.exists() else None
+    if not rerun and old_key in (key, legacy_key):
         if verbose:
             print(f"Loading the finished run in {run_dir} (rerun=True to run PHITS again).")
+            if old_key != key:
+                print("This run has no organ dose mesh (made by phitskit < 0.12); rerun=True "
+                      "adds organ peak doses and DVHs.")
+        if old_key != key:
+            organ_edges = None
         return load(True)
     if not checked:
         _refuse_collision()
@@ -1582,14 +1960,11 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
         old.unlink(missing_ok=True)            # copies left by phitskit <= 0.10.5
     src = bnct_source(beam, position, direction, run_dir, radius, dump_file=dump_file,
                       reproducible=reproducible or threads is None or int(threads) == 1)
-    if kind == "dump":
-        maxcas, maxbch = int(getattr(beam, "maxcas", 1)), int(getattr(beam, "maxbch", 1))
-    else:
-        maxbch = max(1, int(batches))
-        maxcas = int(math.ceil(int(1_000_000 if histories is None else histories) / maxbch))
+    maxcas, maxbch = maxcas_maxbch()
     inp = write_bnct_input(run_dir / f"{stem}.inp", src, sp.phantom, maxcas, maxbch, boron_ref_ppm,
                            position, direction, plane, map_resolution, map_thickness, tumor,
-                           tumor_resolution, f"BNCT {bsa_name} beam in {sp.label}", _spec_obj=sp)
+                           tumor_resolution, f"BNCT {bsa_name} beam in {sp.label}",
+                           organ_mesh_edges=organ_edges, _spec_obj=sp)
     if verbose:
         print(f"Running PHITS: {kind} beam on {sp.label} in {run_dir} ...", flush=True)
     set_threads(inp, threads)
@@ -1598,6 +1973,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
     res = load(False)
     done.write_text(json.dumps({"key": key, "seconds": round(time.time() - t0, 1),
                                 "settings": json.loads(settings) | {"beam": "..."}}, indent=1))
+    res.meta["seconds"] = round(time.time() - t0, 1)
     if verbose:
         print(f"Done in {time.time() - t0:.0f} s.")
     return res

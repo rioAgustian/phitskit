@@ -270,7 +270,12 @@ def test_mrcp_with_tumor(phantom_dir, phantom, tmp_path, monkeypatch):
                            tumor_resolution=0.2)
     assert res.position[0] < -4 and res.phantom_label == "MRCP-AM"
     text = (tmp_path / "t" / "run.inp").read_text()
-    assert text.count("[ T-Deposit ]") == 15 and "run_boron_tumor.out" in text
+    assert text.count("[ T-Deposit ]") == 20 and "run_boron_tumor.out" in text
+    assert "run_boron_organs.out" in text
+    om = res.organ_mesh                                     # tetrahedra split among the bins
+    assert set(om.organ_ids()) == {1000, 1001}
+    assert om.coverage(1000) == pytest.approx(1.0) and om.coverage(1001) == pytest.approx(1.0)
+    assert om.total_volume[1000] == pytest.approx(phantom.mesh.volumes()[0])
     nb = len(res.tumor_edges[0]) - 1
     assert res.tumor_dose["photon"][0].shape == (nb, nb, nb)
     proto = pk.BNCTProtocol()
