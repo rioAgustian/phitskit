@@ -1,5 +1,13 @@
 # Changelog
 
+## Unreleased
+
+- Stopping a PHITS run: Jupyter's "Interrupt kernel" (or Ctrl+C) now stops `pk.run_phits` and
+  every `pk.simulate_*`, ending PHITS and all processes it started (wrapper script, PHITS,
+  MPI/OpenMP workers) on Windows, Linux and macOS, then ends the cell with `KeyboardInterrupt`.
+  `timeout=` stops the whole process tree the same way. Before, the kernel waited for PHITS to
+  finish and a stopped run could leave PHITS running in the background.
+
 ## 0.10.2 — 2026-12-17
 
 - Beam angle as a variable: `pk.simulate_bnct(beam, ph, angle=60, tilt=0, tumour=tum)` (also

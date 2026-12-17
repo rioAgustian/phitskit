@@ -1,5 +1,6 @@
 """End-to-end tests of the one-call API with a fake PHITS that writes real-format outputs,
 plus parser tests on PHITS's own sample outputs when a PHITS installation is present."""
+import os
 from pathlib import Path
 
 import numpy as np
@@ -125,3 +126,72 @@ def test_run_phits_progress_bar(tmp_path, monkeypatch, capsys):
     monkeypatch.setenv("PHITSKIT_PROGRESS", "0")
     pk.run_phits(inp)
     assert capsys.readouterr().err == ""
+
+
+def _alive(pid):
+    import os
+    try:
+        os.kill(pid, 0)
+    except OSError:
+        return False
+    try:                                         # a zombie counts as gone
+        with open(f"/proc/{pid}/stat") as f:
+            return f.read().split(")")[-1].split()[0] != "Z"
+    except OSError:
+        return True
+
+
+def _hang_input(tmp_path):
+    inp = tmp_path / "h.inp"
+    inp.write_text("[ Title ]\nHANG test\n\n[ Parameters ]\n maxcas = 10\n maxbas = 100\n\n[ End ]\n")
+    return inp
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX process groups")
+@pytest.mark.parametrize("progress", [True, False])
+def test_run_phits_interrupt_kills_process_tree(tmp_path, monkeypatch, progress):
+    """Interrupt kernel / Ctrl+C stops PHITS and its worker processes, then re-raises."""
+    import _thread
+    import threading
+    import time
+    from pathlib import Path
+
+    import phitskit as pk
+
+    monkeypatch.setenv("PHITSPATH", str(Path(__file__).parent / "fake_phits"))
+    inp = _hang_input(tmp_path)
+    pids_file = tmp_path / "hang_pids.txt"
+
+    def interrupt():
+        t_end = time.time() + 20
+        while not pids_file.exists() and time.time() < t_end:
+            time.sleep(0.05)
+        time.sleep(0.3)
+        _thread.interrupt_main()                 # what Jupyter's "Interrupt kernel" does
+
+    threading.Thread(target=interrupt, daemon=True).start()
+    t0 = time.time()
+    with pytest.raises(KeyboardInterrupt):
+        pk.run_phits(inp, progress=progress)
+    assert time.time() - t0 < 20
+    pids = [int(p) for p in pids_file.read_text().split()]
+    assert len(pids) == 3
+    time.sleep(0.2)
+    assert not any(_alive(p) for p in pids), "PHITS or a worker process survived"
+
+
+@pytest.mark.skipif(os.name == "nt", reason="POSIX process groups")
+def test_run_phits_timeout_kills_process_tree(tmp_path, monkeypatch):
+    import subprocess
+    import time
+    from pathlib import Path
+
+    import phitskit as pk
+
+    monkeypatch.setenv("PHITSPATH", str(Path(__file__).parent / "fake_phits"))
+    inp = _hang_input(tmp_path)
+    with pytest.raises(subprocess.TimeoutExpired):
+        pk.run_phits(inp, timeout=3, progress=False)
+    pids = [int(p) for p in (tmp_path / "hang_pids.txt").read_text().split()]
+    time.sleep(0.2)
+    assert not any(_alive(p) for p in pids)
