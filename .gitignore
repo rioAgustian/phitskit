@@ -20,3 +20,7 @@ site/
 
 # simulation runs made by phitskit
 phitskit_runs/
+
+# media live on the `media` branch (python tools/media.py fetch)
+docs/images/
+docs/assets/interactive/

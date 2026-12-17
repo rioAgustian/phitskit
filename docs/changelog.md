@@ -12,6 +12,17 @@
   `pk.simulate_water`, `pk.run_bragg_library` and `pk.simulate_sobp`, as in `pk.simulate_bsa`
   and `pk.simulate_dump`. `threads=0` uses all cores. Changing `threads` reuses a finished run.
 
+**`pip install git+https://...` downloads no images**
+
+- The library needs no figures, so they are no longer on `main`. Docs images, the interactive
+  3D pages and the executed notebooks (with outputs) moved to the new `media` branch. `main`
+  keeps the notebooks with outputs cleared. The tree that `pip install git+https://github.com/rioAgustian/phitskit`
+  downloads went from about 30 MB (17 MB packed) to about 1 MB.
+- README images and notebook links point to the `media` branch; the docs build fetches the
+  media itself (MkDocs hook `tools/media.py`).
+- `python tools/media.py fetch | publish | strip` manages the media; a test keeps images and
+  notebook outputs off `main`.
+
 ## 0.10.4 — 2026-12-17
 
 - Progress bar fix: the bar now shows the total, percentage and time left

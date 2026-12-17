@@ -131,7 +131,7 @@ am.left_right_check(min_volume=0.05).loc[[44, 45, 50]]       # thyroid, kidneys,
 Read a volume ratio in context. A ratio that is the same in all seven phantoms (for example
 legs ≈ 0.75, trunk ≈ 0.70) means the `[Volume]` entry describes a larger region than the cell. A
 ratio far off in one phantom only usually points to a typo in a surface card. Notebook
-[`03_ORNL_stylised_phantoms`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/03_ORNL_stylised_phantoms.ipynb)
+[`03_ORNL_stylised_phantoms`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/03_ORNL_stylised_phantoms.ipynb)
 runs all three checks on the family and lists the outliers.
 
 ![ORNL transverse cuts](../../images/ornl_transverse.png)

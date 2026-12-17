@@ -80,7 +80,7 @@ target depth: the **spread-out Bragg peak** ([Tutorial 2](sobp.md)).
     (`C:/phits`, `~/phits`, ...). Without PHITS, the tutorials still work with the analytical model.
 
 The notebook
-[`04_proton_bragg_peaks_and_SOBP`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/04_proton_bragg_peaks_and_SOBP.ipynb)
+[`04_proton_bragg_peaks_and_SOBP`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/04_proton_bragg_peaks_and_SOBP.ipynb)
 contains all the code from these pages.
 
 *References: T. Bortfeld, Med. Phys. 24, 2024 (1997); ICRU Report 49 and NIST PSTAR (stopping
