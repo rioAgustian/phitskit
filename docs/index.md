@@ -1,6 +1,6 @@
 ---
+template: home.html
 hide:
-  - navigation
   - toc
 ---
 
@@ -24,44 +24,6 @@ PHITS input, run PHITS, and map the results back onto the anatomy, all from Pyth
 </div>
 
 ![MRCP-AM and MRCP-AF front views](images/front_views_AM_AF.png){ .pk-banner }
-
-## User guide contents
-
-<div class="grid cards pk-toc" markdown>
-
--   **[Phantoms](guide/phantoms/index.md)**
-
-    ---
-
-    - [Overview](guide/phantoms/index.md)
-    - [MRCP phantoms (ICRP 145)](guide/phantoms/mrcp.md)
-    - [Voxel phantoms (ICRP 110)](guide/phantoms/voxel.md)
-    - [ORNL stylised phantoms](guide/phantoms/ornl.md)
-    - [Plotting](guide/phantoms/plotting.md)
-    - [Interactive 3D](guide/phantoms/interactive.md)
-    - [Organ dose with PHITS](guide/phantoms/organ-dose.md)
-
--   **[Radiation therapy](guide/therapy/index.md)**
-
-    ---
-
-    - [Overview](guide/therapy/index.md)
-    - [Proton therapy](guide/therapy/proton/index.md)
-        - [Tutorial 1: a Bragg peak](guide/therapy/proton/first-bragg-peak.md)
-        - [Beam, phantom and simulation options](guide/therapy/proton/options.md)
-        - [Working with results](guide/therapy/proton/results.md)
-        - [Tutorial 2: a spread-out Bragg peak](guide/therapy/proton/sobp.md)
-        - [Troubleshooting](guide/therapy/proton/troubleshooting.md)
-    - [BNCT](guide/therapy/bnct/index.md)
-        - [Kansai BNCT Medical Center BSA](guide/therapy/bnct/kansai.md)
-        - [Optimised Ardana & Sardjono BSA](guide/therapy/bnct/ardana-sardjono.md)
-        - [Interactive 3D BSA](guide/therapy/bnct/interactive.md)
-        - [Dump sources and neutron spectra](guide/therapy/bnct/dumps.md)
-        - [Dosimetry in phantoms (organs, tumour)](guide/therapy/bnct/dosimetry.md)
-
-</div>
-
-[Conventions](guide/conventions.md) (coordinates, units and organ IDs) apply to both parts.
 
 ## What phitskit can do
 

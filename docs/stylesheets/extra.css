@@ -121,7 +121,12 @@
     color: var(--md-default-fg-color--light);
   }
 }
-/* Home: user guide contents, always expanded */
-.md-typeset .pk-toc.grid { grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); }
-.md-typeset .pk-toc.grid.cards ul ul { margin-top: 0.1rem; margin-bottom: 0.2rem; }
-.md-typeset .pk-toc.grid.cards li { margin-bottom: 0.15rem; }
+/* Home: User guide menu in the left sidebar, always expanded */
+.pk-home-nav { display: none; }
+@media screen and (min-width: 76.25em) {
+  .pk-home-sidebar .md-nav--primary { display: none; }
+  .pk-home-nav { display: block; font-size: 0.7rem; }
+  .pk-home-nav__title { display: block; font-weight: 700; color: var(--md-default-fg-color); margin: 0 0.6rem 0.4rem; }
+  .pk-home-nav .md-nav__list .md-nav__list { margin-left: 0.6rem; }
+  .pk-home-nav > .md-nav__list > .pk-home-nav__section > .md-nav__link { font-weight: 700; color: var(--md-default-fg-color--light); margin-top: 0.9em; }
+}

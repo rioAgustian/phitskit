@@ -9,6 +9,7 @@ copyright: Copyright &copy; 2026 Rio Agustian Gilang Fernando — MIT License. I
 
 theme:
   name: material
+  custom_dir: overrides
   logo: assets/logo.svg
   favicon: assets/favicon.png
   features:
