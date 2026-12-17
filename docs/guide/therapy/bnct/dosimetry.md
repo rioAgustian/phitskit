@@ -195,8 +195,50 @@ Things to know when reading these results:
   energy divided by that volume.
 - Mean organ doses hide peaks. Use the dose map, and the DVH for the tumor.
 
-The MRCP phantoms work the same way, but PHITS 3.370 needs about half an hour to load their
-mesh on each run. The ICRP 110 voxel phantoms do not run on PHITS 3.370 yet.
+## Example: brain tumor in the MRCP adult male
+
+The same tumor, protocol and prescription in the ICRP 145 mesh phantom MRCP-AM, with the whole
+dump of each BSA. A lateral beam is refused here: the BSA would cut into the shoulders (see
+[the collision check](#preview-the-beam-set-up)). The beam comes from above the side of the
+head instead (`angle=60, tilt=20`), with 0.4 cm between the BSA and the skin.
+
+```python
+ph = pk.load_mrcp("AM")
+tum = pk.TumorSphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
+for name in ("kansai", "ardana-sardjono"):
+    res = pk.simulate_bnct(pk.load_dump(name), ph, angle=60, tilt=20, tumor=tum)
+    t = res.prescription_time(20.0, proto, "GTV", "D90")
+    print(name, t, res.target_table(proto, minutes=t))
+```
+
+| | Kansai | Ardana & Sardjono |
+|---|---|---|
+| Time for GTV D90 = 20 Gy-Eq at 1 mA | 24.8 min | 35.1 min |
+| GTV mean / D98 | 29.5 / 16.8 Gy-Eq | 29.6 / 17.3 Gy-Eq |
+| PTV mean / D98 | 30.0 / 11.5 Gy-Eq | 31.3 / 11.9 Gy-Eq |
+| GTV boron / hydrogen / photon dose | 6.0 / 0.97 / 2.4 Gy | 7.1 / 0.07 / 1.8 Gy |
+| Normal brain, mean | 9.0 Gy-Eq | 5.6 Gy-Eq |
+| Scalp (skin of the head), mean | 7.3 Gy-Eq | 4.8 Gy-Eq |
+| Left eye lens (sensitive part), mean | 13.1 Gy-Eq | 6.2 Gy-Eq |
+| Oral mucosa (mouth floor), mean | 9.5 Gy-Eq | 13.3 Gy-Eq |
+| PHITS time (18 threads) | 34 min | 79 min |
+
+The statistical errors are below 1 % for the targets and the brain, and up to 12 % for the
+small eye structures. The picture is the same as in the ORNL phantom: the Kansai beam is faster,
+the Ardana & Sardjono beam gives the normal brain far less dose. Two differences come from the
+more detailed phantom: the eye and the oral mucosa are separate organs, and they are among the
+highest normal-tissue doses (the left eye with Kansai, through its fast-neutron hydrogen dose;
+the oral mucosa with Ardana & Sardjono, through its boron dose); and with the beam on the head
+only, the trunk gets little dose. Check these organs with `res.tolerance_check(proto)`.
+
+![Weighted dose rate in the MRCP-AM head, through the beam axis](../../../images/bnct_map_mrcp.png)
+
+![Dose-volume histograms of the GTV, CTV and PTV in MRCP-AM](../../../images/bnct_dvh_mrcp.png)
+
+![Weighted dose of the organs with the highest dose in MRCP-AM](../../../images/bnct_organ_doses_mrcp.png)
+
+PHITS loads the MRCP mesh in about a minute (phitskit 0.10.7 and later). The ICRP 110 voxel
+phantoms do not run on PHITS 3.370 yet.
 
 ## Weight windows
 
