@@ -14,6 +14,13 @@
 - `validation/brain_bnct/campaign.py`: the brain BNCT validation campaign (three published
   studies), made of short cached runs that can be paused (`--pause`, or Ctrl+C) and resumed.
 
+## 0.12.2 — 2026-12-17
+
+- `res.plot_organ_dvh(..., targets=)` draws the tumor target volumes in the same DVH or dose
+  histogram as the organs (thick dashed lines, tumor boron and CBE): `"auto"` (default) adds
+  the GTV when the run has a tumor, `("GTV", "CTV", "PTV")` adds all three, `None` shows the
+  organs only.
+
 ## 0.12.1 — 2026-12-17
 
 - Region outlines on dose maps are now white with a thin dark edge, so they are visible on
