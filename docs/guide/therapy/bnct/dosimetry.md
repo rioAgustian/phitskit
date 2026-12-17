@@ -173,9 +173,137 @@ directly. Both BSAs work the same way. The parallel beam ignores the beam diverg
 and neutrons scattered back by the collimator, so it overestimates the dose at depth.
 
 `position` is the centre of the beam port in phantom coordinates and `direction` the beam
-direction (`"+x"` ... `"-z"`, or a vector). `pk.aim_beam` finds a position so that the beam axis
+direction (`"+x"` ... `"-z"`, or a vector), or use `angle` and `tilt` ([beam angle](#beam-angle)). `pk.aim_beam` finds a position so that the beam axis
 passes through an organ (its volume-weighted centroid) or a point, with an air gap to the skin.
 The phantom is in vacuum, as in the PHITS phantom samples.
+
+## Beam angle
+
+Instead of `direction`, give the beam `angle` (and, for a non-coplanar beam, `tilt`) in degrees.
+Every phitskit phantom uses the ICRP axes: +x towards the phantom's left, +y towards its back
+and +z towards the head.
+
+| `angle=` | The beam comes from | It travels along |
+|---|---|---|
+| 0 | the front (anterior) | +y |
+| 90 | the phantom's left | -x |
+| 180 | the back (posterior) | -y |
+| 270 | the phantom's right | +x |
+
+Any value in between works (30, 135, -45 ...), like a gantry angle. `tilt` raises the beam
+source towards the head, out of the axial plane: 0 keeps it in the axial plane, 90 is a vertex
+beam from above the head (travelling along -z), negative values come from below.
+
+```python
+import phitskit as pk
+
+ph = pk.load_mrcp("AM")
+bsa = pk.load_dump("ardana-sardjono")
+tum = pk.TumourSphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
+proto = pk.BNCTProtocol()
+
+res = pk.simulate_bnct(bsa, ph, angle=60, tumour=tum)            # oblique, from front-left
+res = pk.simulate_bnct(bsa, ph, angle=90, tilt=30, tumour=tum)   # left, raised 30 degrees
+
+# Scan the beam angle as a variable: the port is aimed at the tumour every time
+import pandas as pd
+
+rows = []
+for angle in range(0, 360, 30):
+    r = pk.simulate_bnct(bsa, ph, angle=angle, tumour=tum)
+    t = r.prescription_time(20.0, proto, "GTV", "D90")          # minutes for GTV D90 = 20 Gy-Eq
+    rows.append({"angle": angle, "minutes": t,
+                 "skin_GyEq": r.weighted_rate("skin", proto) * t,
+                 "brain_GyEq": r.weighted_rate("brain", proto) * t})
+scan = pd.DataFrame(rows)                 # pick the angle with the lowest skin or brain dose
+```
+
+`pk.beam_direction(angle, tilt)` gives the unit vector, for `direction=` anywhere a direction is
+taken (for example `pk.aim_beam` or `dump.source`), and `pk.beam_angles(direction)` turns a
+direction back into `(angle, tilt)`. `res.angle` and `res.tilt` keep the angles of a run, and
+each angle is a separate, cached run. For coplanar beams (`tilt=0`) the dose map
+(`map_plane="auto"`) is the axial plane through the beam axis, so the maps of an angle scan can
+be compared side by side; give `map_plane=` to choose another plane.
+
+To see where a beam goes before running it, use the [set-up preview](#preview-the-beam-set-up).
+
+## Preview the beam set-up
+
+Before an irradiation, check where the beam will go. `pk.beam_setup` takes the same beam,
+phantom and aiming arguments as `simulate_bnct`, places the port the same way, and runs no
+PHITS:
+
+```python
+import phitskit as pk
+
+ph = pk.load_ornl("AMALE")                     # any phantom
+tum = pk.TumourSphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
+
+setup = pk.beam_setup("ardana-sardjono", ph, angle=60, tilt=20, tumour=tum)
+print(setup)
+setup.plot()                                   # axial cut through the tumour, front and side views
+setup.plot_3d().show()                         # interactive 3D
+
+# Happy with it? Run the same set-up
+res = pk.simulate_bnct(pk.load_dump("ardana-sardjono"), ph, angle=60, tilt=20, tumour=tum)
+```
+
+```text
+BeamSetup: angle 60 deg, tilt 20 deg (direction -0.814, 0.470, -0.342)
+  beam port centre (8.6, -4.9, 95.0) cm, beam radius 5 cm
+  target (0.0, 0.0, 91.4) cm, 10.5 cm from the port, 8.5 cm below the skin
+  BSA Optimised Ardana & Sardjono BSA (R-0223), phitskit model (envelope r = 66.638 cm): clear of the body by 0.9 cm
+```
+
+![Beam set-up preview: axial cut, front and side views](../../../images/beam_setup_preview.png)
+
+The beam (red band, dashed axis, arrow), the beam port (red ring), the GTV, CTV and PTV and
+the outline of the BSA behind the port are drawn over the phantom. `beam` can be the BSA name,
+a dump, a BSA model or a `BSAResult`; it sets the beam radius and the BSA drawn.
+
+| Option | Meaning |
+|---|---|
+| `views=` | any of `"axial"`, `"coronal"`, `"sagittal"` (cuts through the target), `"front"`, `"back"`, `"left"`, `"right"` and `"side"` (the side the beam comes from); default `("axial", "front", "side")` |
+| `window=` | half-width in cm of the region around the target (default 35); `None` shows the whole phantom and BSA |
+| `show_bsa=` | draw the BSA envelope (default `True`) |
+| `exclude_groups=` ... | tissue selection, as in `plot_slice` and `plot_projection` |
+
+![Whole phantom and BSA](../../../images/beam_setup_whole.png)
+
+Scanning angles is quick, because nothing is simulated:
+
+```python
+import matplotlib.pyplot as plt
+
+fig, axes = plt.subplots(1, 4, figsize=(17, 4.8))
+for ax, angle in zip(axes, (0, 90, 135, 270)):
+    pk.beam_setup("ardana-sardjono", ph, angle=angle, tumour=tum).plot(
+        views="axial", axes=[ax], legend=False)
+```
+
+![Axial previews of four beam angles](../../../images/beam_setup_angles.png)
+
+`setup.plot_3d()` shows the body see-through (`opacity=0.3`), the tumour volumes, the beam and
+the real BSA layers mounted at the port, with a cut-away (`cutaway=90` degrees) to show them.
+Drag to rotate, scroll to zoom, click a legend entry to hide it. It needs
+`pip install "phitskit[interactive]"`.
+
+![Interactive 3D beam set-up](../../../images/beam_setup_3d.png)
+
+What the preview reports:
+
+| Attribute | Meaning |
+|---|---|
+| `setup.position`, `setup.direction` | beam port centre and beam direction, as `simulate_bnct` will use them (`setup.simulate_kwargs()`) |
+| `setup.angle`, `setup.tilt` | the direction in degrees |
+| `setup.depth` | depth of the target below the skin along the beam axis [cm] |
+| `setup.clearance` | smallest gap [cm] between the BSA envelope cylinder and the body; negative (`setup.collides`) when the BSA would cut into the body |
+| `setup.port_in_body` | the port centre is inside the body (`simulate_bnct` refuses this) |
+
+The clearance uses the outer cylinder of the phitskit BSA model, with its flat front face at
+the beam port. A real treatment cannot put the assembly into the patient. When the clearance
+is negative (lateral head beams often hit the shoulder), change the angle or tilt, or increase
+`gap`. A larger gap also changes the beam that reaches the tumour.
 
 ## Dose components
 

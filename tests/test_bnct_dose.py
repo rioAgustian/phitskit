@@ -333,3 +333,61 @@ def test_both_bsas(name, phantom_dir, phantom, tmp_path, monkeypatch):
     r = float(re.search(r"r0 =  (\S+)", text).group(1))
     assert r == pytest.approx(bsa.model().port_radius)
     assert res.label == bsa.RUN_NAME and res.current_mA == bsa.proton_current_mA
+
+
+@pytest.mark.parametrize("angle,tilt,vec", [
+    (0, 0, (0, 1, 0)), (90, 0, (-1, 0, 0)), (180, 0, (0, -1, 0)), (270, 0, (1, 0, 0)),
+    (-90, 0, (1, 0, 0)), (0, 90, (0, 0, -1)), (0, -90, (0, 0, 1)),
+    (45, 0, (-0.5 ** 0.5, 0.5 ** 0.5, 0)), (30, 30, (-0.75 ** 0.5 / 2, 0.75, -0.5)),
+])
+def test_beam_direction(angle, tilt, vec):
+    v = pk.beam_direction(angle, tilt)
+    assert v == pytest.approx(vec, abs=1e-12) and np.linalg.norm(v) == pytest.approx(1.0)
+    a, t = pk.beam_angles(v)
+    assert t == pytest.approx(tilt)
+    if abs(tilt) != 90:
+        assert a == pytest.approx(angle % 360)
+
+
+def test_beam_angles_of_axis_names():
+    assert pk.beam_angles("+y") == (0.0, 0.0)
+    assert pk.beam_angles("-x") == (90.0, 0.0)
+    assert pk.beam_angles("+x") == (270.0, 0.0)
+    assert pk.beam_angles("-z") == (0.0, 90.0)
+
+
+def test_oblique_map_plane():
+    from phitskit.bnct_dose import _map_plane
+    assert _map_plane("+x", "auto") == "xz" and _map_plane("+y", "auto") == "yz"
+    assert _map_plane(pk.beam_direction(30), "auto") == "xy"       # in the axial plane
+    assert _map_plane((1.0, 0.0, 0.3), "auto") == "xz"
+    assert _map_plane(pk.beam_direction(30), "yz") == "yz"
+
+
+def test_aim_beam_with_angle(phantom):
+    a = pk.aim_beam(phantom, "liver", angle=270, gap=2.0, radius=5.0)   # from the right = +x
+    b = pk.aim_beam(phantom, "liver", "+x", gap=2.0, radius=5.0)
+    assert a == pytest.approx(b)
+    c = pk.aim_beam(phantom, (0.0, 0.0, 0.0), angle=300, gap=1.0, radius=5.0)
+    d = pk.beam_direction(300)
+    assert np.cross(c, d) == pytest.approx(np.zeros(3), abs=1e-9)    # axis through the point
+    assert c @ d < 0                                                 # port upstream
+
+
+def test_simulate_bnct_angle(phantom, tmp_path, monkeypatch):
+    monkeypatch.setenv("PHITSPATH", str(FAKE))
+    tum = pk.TumourSphere((0.0, 0.0, 0.0), gtv_radius=1.0, ctv_margin=0.5, ptv_margin=0.5)
+    res = pk.simulate_bnct(FakeSpectrum(), phantom, angle=240, tumour=tum, radius=3.0,
+                           histories=1000, folder=tmp_path / "a", verbose=False)
+    d = pk.beam_direction(240)
+    assert res.angle == 240 and res.tilt == 0 and np.asarray(res.direction) == pytest.approx(d)
+    assert np.cross(res.position, d) == pytest.approx(np.zeros(3), abs=1e-6)
+    text = (tmp_path / "a" / "run.inp").read_text()
+    assert "axis = xy" in text
+    tr = re.search(r"trcl =  (.+)", text).group(1).split()
+    assert [float(x) for x in tr[9:12]] == pytest.approx(d)
+    assert "angle 240 deg, tilt 0 deg" in res.summary()
+    # tilt only: angle 0, a non-coplanar beam
+    res2 = pk.simulate_bnct(FakeSpectrum(), phantom, tilt=20, tumour=tum, radius=3.0,
+                            histories=1000, folder=tmp_path / "b", verbose=False)
+    assert np.asarray(res2.direction) == pytest.approx(pk.beam_direction(0, 20))

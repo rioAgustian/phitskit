@@ -1,12 +1,28 @@
 # Changelog
 
-## 0.10.1 — 2026-12-17
+## 0.10.2 — 2026-12-17
 
+- Beam angle as a variable: `pk.simulate_bnct(beam, ph, angle=60, tilt=0, tumour=tum)` (also
+  `simulate_bnct_mrcp` and `aim_beam`). Angle 0 = from the front, 90 = from the phantom's left,
+  180 = from the back, 270 = from its right; `tilt` raises the source towards the head.
+  `pk.beam_direction(angle, tilt)` and `pk.beam_angles(direction)` convert between angles and
+  direction vectors; `BNCTDoseResult.angle` and `.tilt` record them. Coplanar angled beams map
+  the dose in the axial plane, and oblique `direction` vectors now get the axis plane closest
+  to the beam instead of the plane of their largest component.
+- Beam set-up preview before running PHITS: `pk.beam_setup(beam, ph, angle=, tilt=, tumour=)`
+  places the beam exactly as `simulate_bnct` will and reports the port position, the depth of
+  the target below the skin and whether the BSA would cut into the body (`setup.clearance`).
+  `setup.plot()` (also `pk.plot_beam_setup`) draws the beam, port, BSA envelope and GTV/CTV/PTV
+  on an axial cut and front and side views; `setup.plot_3d()` (`pk.plot_beam_setup_3d`) is an
+  interactive 3D view with the real BSA layers at the beam port.
 - Progress bar while PHITS runs (`pk.run_phits` and every `pk.simulate_*`): histories done
   out of `maxcas` x `maxbas`, batch, elapsed time and time left, from the `bat[ n] ncas = ...`
   lines PHITS prints after each batch, with `batch.out` as a fallback. Uses `tqdm` when
   installed. `run_phits(..., progress=False)` or `PHITSKIT_PROGRESS=0` turns it off;
   `quiet=False` also prints the PHITS console output live.
+
+## 0.10.1 — 2026-12-17
+
 - Dose maps use the jet colour map by default (`BNCTDoseResult.plot_map`, organ colouring by
   value in `plot_slice`, `plot_projection` and `Phantom.plot_slice`); pass `cmap=` to change it.
 - Documentation: jet dose figures; the home page sidebar lists the User guide, every sidebar
