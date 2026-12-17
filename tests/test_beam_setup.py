@@ -115,3 +115,16 @@ def test_simulate_bnct_refuses_collision(phantom, tmp_path, monkeypatch):
     res = pk.simulate_bnct(KansaiSpectrum(), phantom, position=(-3.5, 0.0, 3.5), angle=270,
                            folder=tmp_path / "forced", allow_collision=True, **kw)
     assert res.folder == tmp_path / "forced"
+
+
+def test_refused_before_bsa_run(phantom, monkeypatch):
+    import phitskit.bnct as bnct
+
+    def boom(*a, **k):
+        raise AssertionError("simulate_bsa must not run for a refused set-up")
+
+    monkeypatch.setattr(bnct, "simulate_bsa", boom)
+    tum = pk.TumourSphere((0.0, 0.0, 0.0), gtv_radius=0.5, ctv_margin=0.2, ptv_margin=0.2)
+    with pytest.raises(pk.BSACollisionError):
+        pk.simulate_bnct(pk.load_bsa("kansai"), phantom, position=(-3.5, 0.0, 3.5), angle=270,
+                         tumour=tum, verbose=False)

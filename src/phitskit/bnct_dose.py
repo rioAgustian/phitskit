@@ -1322,9 +1322,30 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
         if sp.phantom is None:
             raise ValueError("aiming needs the loaded phantom (or give position=)")
         position = aim_beam(sp.phantom, tumour, direction, gap=gap)
+
+    def _refuse_collision():
+        if allow_collision or sp.phantom is None:
+            return
+        from .beam_setup import BSACollisionError, _bsa_model, beam_setup
+
+        model = _bsa_model(beam_in) or _bsa_model(beam)
+        if model is None:
+            return
+        chk = beam_setup(model, sp.phantom, position=position, direction=direction,
+                         radius=1.0, warn=False)
+        if chk.collides:
+            raise BSACollisionError(
+                f"the BSA cuts {-chk.clearance:.1f} cm into the body at angle "
+                f"{chk.angle:g} deg, tilt {chk.tilt:g} deg (port "
+                f"{tuple(round(float(p), 1) for p in position)} cm): this set-up is not "
+                "possible. Change the angle or tilt, increase gap, check it with "
+                "pk.beam_setup(...).plot(), or pass allow_collision=True.")
+
     beam_in = beam
     kind = _kind(beam)
-    if kind == "bsa":
+    checked = kind == "bsa"
+    if checked:
+        _refuse_collision()                    # before the (long) BSA run
         from .bnct import simulate_bsa
 
         beam = simulate_bsa(beam, phits_path=phits_path, verbose=verbose, **(bsa_kwargs or {}))
@@ -1374,19 +1395,8 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
         if verbose:
             print(f"Loading the finished run in {run_dir} (rerun=True to run PHITS again).")
         return load(True)
-    if not allow_collision and sp.phantom is not None:
-        from .beam_setup import BSACollisionError, _bsa_model, beam_setup
-
-        model = _bsa_model(beam_in) or _bsa_model(beam)
-        if model is not None:
-            chk = beam_setup(model, sp.phantom, position=position, direction=direction,
-                             radius=1.0, warn=False)
-            if chk.collides:
-                raise BSACollisionError(
-                    f"the BSA cuts {-chk.clearance:.1f} cm into the body at angle "
-                    f"{chk.angle:g} deg, tilt {chk.tilt:g} deg (port {tuple(round(p, 1) for p in position)}"
-                    " cm): this set-up is not possible. Change the angle or tilt, increase gap, "
-                    "check it with pk.beam_setup(...).plot(), or pass allow_collision=True.")
+    if not checked:
+        _refuse_collision()
     run_dir.mkdir(parents=True, exist_ok=True)
     for old in [done, *run_dir.glob(f"{stem}_*.out")]:
         old.unlink(missing_ok=True)
