@@ -1,6 +1,6 @@
 """Evaluate PHITS/MCNP combinatorial (CSG) geometry in numpy.
 
-Supports the surface cards used by stylised phantoms (``p px py pz s so sx sy sz sq gq
+Supports the surface cards used by stylized phantoms (``p px py pz s so sx sy sz sq gq
 cx cy cz c/x c/y c/z kx ky kz tx ty tz``), ``[Transform]`` cards (``TRn``, *M* = 1 or -1),
 and cell expressions with intersection (blank), union (``:``), parentheses and
 complements (``#n``, ``#(...)``).

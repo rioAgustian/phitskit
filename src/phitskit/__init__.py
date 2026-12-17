@@ -1,11 +1,11 @@
 """phitskit - a Python toolkit coupled with PHITS.
 
-First module: load and visualise the two ICRP adult reference phantoms that ship
+First module: load and visualize the two ICRP adult reference phantoms that ship
 with PHITS, using matplotlib:
 
 * ICRP Publication 145 mesh-type phantoms (MRCP-AM / MRCP-AF, tetrahedral)
 * ICRP Publication 110 voxel phantoms (AM / AF)
-* ORNL stylised (mathematical) phantoms, newborn to adult (PHITS inputs bundled)
+* ORNL stylized (mathematical) phantoms, newborn to adult (PHITS inputs bundled)
 
 Proton therapy (phase 1-2): pencil beams in a water cube or cylinder, PHITS tally
 readers, Bragg-peak metrics, an analytical Bragg curve, and spread-out Bragg peaks.
@@ -29,8 +29,8 @@ from .paths import find_phits_path, mrcp_dir, mrcp_files
 from .phantom import MRCPPhantom, PhantomBase, load_mrcp, load_phantom
 from .phits_io import (default_threads, read_tdeposit_reg, run_phits, values_from_tally, write_mrcp_input,
                        write_ornl_input, write_voxel_input)
-from .plotting import (group_legend, plot_orthogonal, plot_organ_3d, plot_projection,
-                       plot_slice, use_style)
+from .plotting import (group_legend, plot_orthogonal, plot_organ_3d, plot_outlines, plot_projection,
+                       plot_slice, slice_outlines, use_style)
 from .csg import CSGModel, parse_csg_input
 from .interactive import bsa_meshes, organ_meshes, plot_3d, plot_bsa_3d
 from .beam import (ProtonBeam, WaterPhantom, csda_range_water, energy_for_range,
@@ -44,7 +44,7 @@ from .bnct import (BEAM_LIMITS, ArdanaSardjonoBSA, BSA_MATERIALS, BSA_MODELS, PR
                    BSAResult, KansaiBSA, Segment, Slab, kerma_constant, load_bsa,
                    read_beam_quantities, read_port_spectrum, simulate_bsa, write_bsa_input)
 from .beam_setup import BeamSetup, BeamSetupWarning, BSACollisionError, beam_setup, plot_beam_setup, plot_beam_setup_3d
-from .bnct_dose import (BNCT_COMPONENTS, BNCTDoseResult, BNCTProtocol, TumourSphere, aim_beam,
+from .bnct_dose import (BNCT_COMPONENTS, BNCTDoseResult, BNCTProtocol, TumorSphere, TumourSphere, aim_beam,
                         beam_angles, beam_direction,
                         bnct_source, organ_centroid, read_bnct_doses, simulate_bnct,
                         simulate_bnct_mrcp, spectrum_source, write_bnct_input,
@@ -59,7 +59,7 @@ from .tetmesh import TetMesh, read_ele, read_node
 from .voxel import (ICRP110_ORGANS, VoxelPhantom, load_voxel, read_lattice, read_voxel_input,
                     voxel_files)
 
-__version__ = "0.11.0"
+__version__ = "0.12.0"
 
 __all__ = [
     "KansaiBSA", "ArdanaSardjonoBSA", "BSAModel", "Slab", "Segment", "BSAMaterial", "BSA_MATERIALS", "BSA_MODELS",
@@ -68,7 +68,7 @@ __all__ = [
     "PROTONS_PER_MA",
     "BNCT_COMPONENTS", "BNCTProtocol", "BNCTDoseResult", "aim_beam", "bnct_source",
     "spectrum_source", "write_bnct_mrcp_input", "read_bnct_doses", "simulate_bnct_mrcp",
-    "TumourSphere", "beam_direction", "beam_angles", "BeamSetup", "BeamSetupWarning", "BSACollisionError", "beam_setup",
+    "TumorSphere", "TumourSphere", "beam_direction", "beam_angles", "BeamSetup", "BeamSetupWarning", "BSACollisionError", "beam_setup",
     "plot_beam_setup", "plot_beam_setup_3d", "organ_centroid", "write_bnct_input", "simulate_bnct",
     "ToleranceLimit", "TOLERANCE_LIMITS", "TOLERANCE_SETS", "TOLERANCE_SOURCES", "tolerance_table",
     "check_tolerance", "eqd2", "single_fraction_dose",
@@ -87,7 +87,7 @@ __all__ = [
     "Tally", "Table", "Map", "read_tally", "read_depth_dose", "read_let_spectra",
     "dose_averaged_let", "write_voxel_input", "TetMesh", "read_node", "read_ele", "Organ",
     "tissue_group", "TISSUE_GROUPS", "GROUP_COLORS", "find_phits_path", "mrcp_dir",
-    "mrcp_files", "plot_slice", "plot_orthogonal", "plot_projection", "plot_organ_3d",
+    "mrcp_files", "plot_slice", "plot_outlines", "slice_outlines", "plot_orthogonal", "plot_projection", "plot_organ_3d",
     "group_legend", "use_style", "write_mrcp_input", "run_phits", "read_tdeposit_reg",
     "default_threads",
     "values_from_tally", "to_label", "label_key",

@@ -39,7 +39,7 @@ phitskit has two parts: **phantoms**, and **radiation therapy** beams (proton an
 
     ![Three generations of adult male phantoms](images/three_generations_AM.png)
 
-    ICRP 145 mesh (MRCP), ICRP 110 voxel and the ORNL stylised family, behind one API.
+    ICRP 145 mesh (MRCP), ICRP 110 voxel and the ORNL stylized family, behind one API.
 
     [:octicons-arrow-right-24: MRCP](guide/phantoms/mrcp.md) · [Voxel](guide/phantoms/voxel.md) · [ORNL](guide/phantoms/ornl.md)
 
@@ -49,7 +49,7 @@ phitskit has two parts: **phantoms**, and **radiation therapy** beams (proton an
 
     ![Orthogonal cuts through MRCP-AM](images/orthogonal_cuts_AM.png)
 
-    Exact plane–tetrahedron cuts, coloured by tissue group, organ or any per-organ value.
+    Exact plane–tetrahedron cuts, colored by tissue group, organ or any per-organ value.
 
     [:octicons-arrow-right-24: Plotting](guide/phantoms/plotting.md)
 
@@ -109,13 +109,13 @@ phitskit has two parts: **phantoms**, and **radiation therapy** beams (proton an
 
     [:octicons-arrow-right-24: Kansai BSA](guide/therapy/bnct/kansai.md)
 
--   **BNCT: optimised BSA**
+-   **BNCT: optimized BSA**
 
     ---
 
-    ![Optimised Ardana & Sardjono BSA](images/ardana_sardjono_bsa_section.png)
+    ![Optimized Ardana & Sardjono BSA](images/ardana_sardjono_bsa_section.png)
 
-    The Bayesian-optimised Ardana & Sardjono design (R-0223), checked against the five IAEA criteria.
+    The Bayesian-optimized Ardana & Sardjono design (R-0223), checked against the five IAEA criteria.
 
     [:octicons-arrow-right-24: Ardana & Sardjono BSA](guide/therapy/bnct/ardana-sardjono.md)
 
@@ -127,7 +127,7 @@ phitskit has two parts: **phantoms**, and **radiation therapy** beams (proton an
 <div class="pk-bp-phases"><span style="grid-column:1/4">PREPARE</span><span style="grid-column:4/6">SIMULATE</span><span style="grid-column:6/8">ANALYSE</span></div>
 <div class="pk-bp-nodes">
 <div class="pk-bp-node"><span class="pk-bp-n">S01</span><strong>Load</strong><code>load_<wbr>mrcp()</code><small>MRCP, voxel, ORNL or a BSA</small></div>
-<div class="pk-bp-node"><span class="pk-bp-n">S02</span><strong>Visualise</strong><code>plot_<wbr>3d()</code><small>cuts, 3D, interactive</small></div>
+<div class="pk-bp-node"><span class="pk-bp-n">S02</span><strong>Visualize</strong><code>plot_<wbr>3d()</code><small>cuts, 3D, interactive</small></div>
 <div class="pk-bp-node"><span class="pk-bp-n">S03</span><strong>Check</strong><code>organ_<wbr>table()</code><small>overlaps, gaps, volumes</small></div>
 <div class="pk-bp-node"><span class="pk-bp-n">S04</span><strong>Write input</strong><code>write_<wbr>mrcp_<wbr>input()</code><small>sources, tallies, weight windows</small></div>
 <div class="pk-bp-node"><span class="pk-bp-n">S05</span><strong>Run PHITS</strong><code>run_<wbr>phits()</code><small>cached runs</small></div>
@@ -204,7 +204,7 @@ legend to hide tissues.
 
 ## Three phantom types, one API
 
-| | ICRP 145 **mesh-type (MRCP)** | ICRP 110 **voxel** | **ORNL stylised** |
+| | ICRP 145 **mesh-type (MRCP)** | ICRP 110 **voxel** | **ORNL stylized** |
 |---|---|---|---|
 | Source | PHITS `sample/icrp/mrcp` | PHITS `sample/icrp/voxel` | bundled with phitskit (from Krstić & Nikezić, cite them) |
 | PHITS geometry | tetrahedral mesh (`LAT=3`) | repeated lattice (`lat=1`) | quadric surfaces + cells (CSG) |
@@ -220,7 +220,7 @@ chooses the type.
 
 <div class="grid" markdown>
 
-![The ORNL stylised family, newborn to adult](images/ornl_family.png)
+![The ORNL stylized family, newborn to adult](images/ornl_family.png)
 
 ![ICRP 110 voxel and ICRP 145 mesh, side by side](images/voxel_vs_mrcp_AM.png)
 
@@ -276,7 +276,7 @@ chooses the type.
 - **Organ table.** Names, densities, volumes, masses and an anatomical tissue group for every
   organ. Volumes are checked against the values PHITS uses.
 - **Planar cuts.** Exact plane–tetrahedron intersection for MRCP and voxel planes for ICRP 110,
-  coloured by tissue group, by organ or by any per-organ value.
+  colored by tissue group, by organ or by any per-organ value.
 - **Shaded 3D-like views.** Pure-numpy renderers: a full-body MRCP view in about 4 s, a voxel view
   in under 1 s.
 - **Organ surfaces.** 3D surfaces of single organs or groups.
@@ -292,7 +292,7 @@ chooses the type.
   Also: CSDA ranges (checked against NIST PSTAR), Bragg-peak metrics, the Bortfeld analytical
   curve, SOBP design and a reader for any PHITS tally. See [Proton beams](guide/therapy/proton/index.md).
 - **BNCT beam shaping assemblies.** The Kansai BNCT Medical Center BSA (NeuCure, 30 MeV protons
-  on Be) and the Bayesian-optimised Ardana & Sardjono BSA (R-0223) as ready PHITS models, with
+  on Be) and the Bayesian-optimized Ardana & Sardjono BSA (R-0223) as ready PHITS models, with
   two-step T-WWG weight windows and the five IAEA free-beam criteria. See [Kansai](guide/therapy/bnct/kansai.md)
   and [Ardana & Sardjono](guide/therapy/bnct/ardana-sardjono.md).
 
@@ -301,7 +301,7 @@ chooses the type.
 - [Installation](installation.md) and [Getting started](getting-started.md)
 - [User guide](guide/index.md)
     - **Phantoms:** [MRCP (ICRP 145)](guide/phantoms/mrcp.md), [Voxel (ICRP 110)](guide/phantoms/voxel.md),
-      [ORNL stylised](guide/phantoms/ornl.md), [Plotting](guide/phantoms/plotting.md),
+      [ORNL stylized](guide/phantoms/ornl.md), [Plotting](guide/phantoms/plotting.md),
       [Interactive 3D](guide/phantoms/interactive.md), [Organ dose with PHITS](guide/phantoms/organ-dose.md)
     - **Radiation therapy:** [Proton therapy](guide/therapy/proton/index.md),
       [BNCT](guide/therapy/bnct/index.md) ([Kansai BSA](guide/therapy/bnct/kansai.md),

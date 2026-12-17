@@ -145,7 +145,7 @@ def shade(rgba: np.ndarray, normal: np.ndarray, mask: np.ndarray,
 # --------------------------------------------------------------------------- voxels
 def voxel_project(labels: np.ndarray, spacing, origin, view: str = "front",
                   smooth_cm: float = 0.45):
-    """First-hit projection of a labelled voxel grid along a grid axis.
+    """First-hit projection of a labeled voxel grid along a grid axis.
 
     ``labels`` is (nx, ny, nz) with 0 for empty/unselected voxels. Returns the same
     ``(label, depth, normal, extent)`` tuple as :func:`project`, so both phantom types

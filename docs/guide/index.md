@@ -15,7 +15,7 @@ proton therapy and boron neutron capture therapy (BNCT).
     - [Overview](phantoms/index.md)
     - [MRCP phantoms (ICRP 145)](phantoms/mrcp.md)
     - [Voxel phantoms (ICRP 110)](phantoms/voxel.md)
-    - [ORNL stylised phantoms](phantoms/ornl.md)
+    - [ORNL stylized phantoms](phantoms/ornl.md)
     - [Plotting](phantoms/plotting.md)
     - [Interactive 3D](phantoms/interactive.md)
     - [Organ dose with PHITS](phantoms/organ-dose.md)
@@ -35,10 +35,10 @@ proton therapy and boron neutron capture therapy (BNCT).
         - [Troubleshooting](therapy/proton/troubleshooting.md)
     - [BNCT](therapy/bnct/index.md)
         - [Kansai BNCT Medical Center BSA](therapy/bnct/kansai.md)
-        - [Optimised Ardana & Sardjono BSA](therapy/bnct/ardana-sardjono.md)
+        - [Optimized Ardana & Sardjono BSA](therapy/bnct/ardana-sardjono.md)
         - [Interactive 3D BSA](therapy/bnct/interactive.md)
         - [Dump sources and neutron spectra](therapy/bnct/dumps.md)
-        - [Dosimetry in phantoms (organs, tumour)](therapy/bnct/dosimetry.md)
+        - [Dosimetry in phantoms (organs, tumor)](therapy/bnct/dosimetry.md)
 
 </div>
 

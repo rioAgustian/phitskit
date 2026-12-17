@@ -1,5 +1,30 @@
 # Changelog
 
+## 0.12.0 — 2026-12-17
+
+**American spelling, and region outlines on dose maps**
+
+- phitskit now uses American spelling throughout: API, messages and documentation
+  (`tumor`, `center`, `color`, `optimized`, `stylized` ...). The British names of 0.11.0 keep
+  working for now and raise a `DeprecationWarning`:
+  `pk.TumourSphere` → `pk.TumorSphere`, `centre=` → `center=`, `tumour=` → `tumor=`,
+  `tumour_resolution=` → `tumor_resolution=`, `tumour_to_blood` / `cbe_tumour` →
+  `tumor_to_blood` / `cbe_tumor`, `res.tumour_dose` / `res.tumour_edges` / `res.tumour()` →
+  `res.tumor_dose` / `res.tumor_edges` / `res.tumor()`, `let_centre=` → `let_center=`,
+  `beam_setup(tumour=)` → `beam_setup(tumor=)`.
+- Finished BNCT runs of 0.11.0 are still found and loaded without running PHITS again: the
+  cache key is unchanged and the old `run_<component>_tumour.out` files are read. New runs
+  write `run_<component>_tumor.out`. ICRP organ names (for example `oesophagus`) keep the
+  spelling of the ICRP data files.
+- `res.plot_map` outlines the phantom's regions over the dose map: `outlines="organ"`
+  (default), `"group"`, `"body"` or `None`, and `outline_style=` for the lines. `res.plot_slice`
+  outlines them too; its `phantom` is now optional (the irradiated phantom).
+- `BNCTDoseResult.phantom` keeps the irradiated phantom; an MRCP run made without loading the
+  mesh loads it the first time a map is drawn.
+- New `pk.plot_outlines(ph, axis, value, ax)` and `pk.slice_outlines` (exact for MRCP, voxel
+  edges for ICRP 110 and ORNL); `plot_slice(..., outlines=True)` on any phantom cut (on by
+  default for `color_by="value"`).
+
 ## 0.11.0 — 2026-12-17
 
 **Normal-tissue tolerance check for BNCT**
@@ -45,7 +70,7 @@
   `threads=0` went from 95 s to 22 s (5.7x faster than one thread instead of 1.3x) on a 14-core
   laptop. Results agree with single-thread runs within their statistical errors but are not
   bit-reproducible; `reproducible=True` in `pk.simulate_bnct`, `pk.simulate_bnct_mrcp`,
-  `pk.simulate_dump` and `BeamDump.source` restores the old behaviour.
+  `pk.simulate_dump` and `BeamDump.source` restores the old behavior.
 - **All cores by default:** `threads=0` is now the default of `pk.simulate_bnct`,
   `pk.simulate_bnct_mrcp`, `pk.simulate_dump`, `pk.simulate_bsa`, `pk.simulate_water`,
   `pk.run_bragg_library` and `pk.simulate_sobp` (was 1). Pass `threads=1` for a single thread.
@@ -62,7 +87,7 @@
   run folders can be deleted by hand.
 - The BSA collision check scans only the body's surface voxels of ORNL and ICRP 110 phantoms
   (same result, about 5 times faster: 10 s to 2 s per run for the ORNL adult male).
-- ORNL phantoms: with any source other than the sample's own, its 1 cm caesium source sphere
+- ORNL phantoms: with any source other than the sample's own, its 1 cm cesium source sphere
   (cell 1, 100 cm in front of the body) is now air. Before, it stayed in the geometry.
 
 ## 0.10.5 — 2026-12-17
@@ -114,14 +139,14 @@
 
 ## 0.10.2 — 2026-12-17
 
-- Beam angle as a variable: `pk.simulate_bnct(beam, ph, angle=60, tilt=0, tumour=tum)` (also
+- Beam angle as a variable: `pk.simulate_bnct(beam, ph, angle=60, tilt=0, tumor=tum)` (also
   `simulate_bnct_mrcp` and `aim_beam`). Angle 0 = from the front, 90 = from the phantom's left,
   180 = from the back, 270 = from its right; `tilt` raises the source towards the head.
   `pk.beam_direction(angle, tilt)` and `pk.beam_angles(direction)` convert between angles and
   direction vectors; `BNCTDoseResult.angle` and `.tilt` record them. Coplanar angled beams map
   the dose in the axial plane, and oblique `direction` vectors now get the axis plane closest
   to the beam instead of the plane of their largest component.
-- Beam set-up preview before running PHITS: `pk.beam_setup(beam, ph, angle=, tilt=, tumour=)`
+- Beam set-up preview before running PHITS: `pk.beam_setup(beam, ph, angle=, tilt=, tumor=)`
   places the beam exactly as `simulate_bnct` will and reports the port position, the depth of
   the target below the skin and whether the BSA would cut into the body (`setup.clearance`).
   `setup.plot()` (also `pk.plot_beam_setup`) draws the beam, port, BSA envelope and GTV/CTV/PTV
@@ -135,7 +160,7 @@
 
 ## 0.10.1 — 2026-12-17
 
-- Dose maps use the jet colour map by default (`BNCTDoseResult.plot_map`, organ colouring by
+- Dose maps use the jet color map by default (`BNCTDoseResult.plot_map`, organ coloring by
   value in `plot_slice`, `plot_projection` and `Phantom.plot_slice`); pass `cmap=` to change it.
 - Documentation: jet dose figures; the home page sidebar lists the User guide, every sidebar
   section stays open, and headings 1 to 3 have distinct styles.
@@ -143,7 +168,7 @@
 ## Documentation update — 2026-12-17
 
 - Radiation therapy > BNCT > Dosimetry in phantoms: real PHITS results of both BSA dumps on a
-  brain tumour in the ORNL adult male (doses, DVHs, dose map, organ doses), replacing the
+  brain tumor in the ORNL adult male (doses, DVHs, dose map, organ doses), replacing the
   figures with made-up numbers; the examples use `pk.load_dump`.
 
 ## 0.10.0 — 2026-12-17
@@ -155,7 +180,7 @@
   GitHub release `dump-data-v1`, downloaded and checked on first use only.
 - `dump.plot_spectrum()`, `pk.plot_dump_spectra("kansai", "ardana-sardjono")` and
   `dump.spectrum()` (`DumpSpectrum.to_dataframe()`): neutron spectrum at the port, per lethargy
-  or per MeV, absolute or normalised, with statistical errors.
+  or per MeV, absolute or normalized, with statistical errors.
 - `pk.simulate_dump(dump, pk.TissueCylinder())`: dose components against depth in tissue from
   track-length kerma. `variance_reduction="wwg"` (off by default) makes weight windows in the
   phantom automatically with two short `[T-WWG]` runs: about half the error of the fast-neutron
@@ -168,25 +193,25 @@
   `infl:{file}[n1-n2]`, which PHITS 3.370 rejects after the first one.
 - Docs: Radiation therapy > BNCT > Dump sources and neutron spectra.
 
-**BNCT dosimetry: every phantom, both BSAs, a spherical tumour**
+**BNCT dosimetry: every phantom, both BSAs, a spherical tumor**
 
-- `pk.simulate_bnct(beam, phantom, position, direction, tumour=...)`: BNCT doses in any
-  phitskit phantom: MRCP (ICRP 145), ICRP 110 voxel and ORNL stylised, with the beam of either
+- `pk.simulate_bnct(beam, phantom, position, direction, tumor=...)`: BNCT doses in any
+  phitskit phantom: MRCP (ICRP 145), ICRP 110 voxel and ORNL stylized, with the beam of either
   BSA (Kansai, Ardana & Sardjono) as a dump, a `BSAResult` or the BSA model.
   `pk.simulate_bnct_mrcp` now calls it.
-- `pk.TumourSphere(centre, gtv_radius, ctv_margin, ptv_margin)` (or `TumourSphere.at(phantom,
-  organ, ...)`): a spherical tumour with adjustable centre, GTV radius and CTV and PTV margins,
+- `pk.TumorSphere(center, gtv_radius, ctv_margin, ptv_margin)` (or `TumorSphere.at(phantom,
+  organ, ...)`): a spherical tumor with adjustable center, GTV radius and CTV and PTV margins,
   scored on a fine `[T-Deposit]` mesh around the PTV in the phantom's own tissues.
 - `BNCTDoseResult.target_table` (mean, min, max, D98, D95, D90, D50, D2 and component means of
   the GTV, CTV and PTV), `dvh`, `plot_dvh`, `prescription_time(dose, protocol, volume, metric)`;
   `plot_map` outlines the target volumes.
 - `pk.aim_beam` and the new `pk.organ_centroid` work for every phantom; the beam can be aimed
-  at a tumour, and the port may sit inside the phantom's box as long as it is outside the body.
+  at a tumor, and the port may sit inside the phantom's box as long as it is outside the body.
 - 10B is added to every phantom material given by mass fractions (MRCP, voxel and ORNL
   formats); atom-fraction materials such as air are left as they are.
 - `write_mrcp_input`, `write_voxel_input`, `write_ornl_input`: new `material`, `parameters`
   and `tallies` arguments, and `source` may be the text of the whole section.
-- Docs: Radiation therapy > BNCT > Dosimetry in phantoms (organs, tumour).
+- Docs: Radiation therapy > BNCT > Dosimetry in phantoms (organs, tumor).
 
 ## 0.9.0 — 2026-12-16
 
@@ -201,10 +226,10 @@ First release on PyPI: `pip install "phitskit[interactive]"`.
   `source(path, position=, direction=)`, e.g. `pk.BeamDump`, or a saved `.npz`), a
   `BSAResult` or a BSA model (port spectra as a parallel disc beam).
 - `pk.BNCTProtocol`: blood 10B concentration, tissue-to-blood ratios, CBE and RBE factors,
-  tumour ratio and CBE, keyed by organ ID, name, part of a name or tissue group. Defaults
-  (all adjustable): 25 ppm in blood, tumour/blood 3.5, CBE 1.3 normal tissue (skin 2.5, mucosa
-  4.9) and 3.8 tumour, RBE 3.2 for nitrogen and fast-neutron doses, 1.0 for photons.
-- `BNCTDoseResult`: `table(protocol, minutes)`, `components`, `tumour`, `weighted_rate`,
+  tumor ratio and CBE, keyed by organ ID, name, part of a name or tissue group. Defaults
+  (all adjustable): 25 ppm in blood, tumor/blood 3.5, CBE 1.3 normal tissue (skin 2.5, mucosa
+  4.9) and 3.8 tumor, RBE 3.2 for nitrogen and fast-neutron doses, 1.0 for photons.
+- `BNCTDoseResult`: `table(protocol, minutes)`, `components`, `tumor`, `weighted_rate`,
   `treatment_time`, `plot_organs`, `plot_map` (dose map through the beam axis), `plot_slice`,
   `to_dataframe`.
 - `pk.aim_beam(phantom, target, direction, gap)`: beam port position aimed at an organ.
@@ -269,13 +294,13 @@ First release on PyPI: `pip install "phitskit[interactive]"`.
 
 ## 0.7.0 — 2026-12-16
 
-**BNCT: the optimised Ardana & Sardjono beam shaping assembly**
+**BNCT: the optimized Ardana & Sardjono beam shaping assembly**
 
-- `ArdanaSardjonoBSA` (`pk.load_bsa("ardana-sardjono")`): the Bayesian-optimised version of the
+- `ArdanaSardjonoBSA` (`pk.load_bsa("ardana-sardjono")`): the Bayesian-optimized version of the
   Ardana & Sardjono (2017) BSA, design R-0223 by default. 30 MeV protons on Be in an Al
   moderator, a tapered Al moderator and LiF filter (one `kz` cone), B4C, Pb, a Bi aperture, a
   PbF2 reflector and a Pb shield. It keeps the nine design variables `var_1` ... `var_9`, has
-  `from_vars()` and the labelled designs of the search (`"R-0223"`, `"S1-0307"`, ...), and
+  `from_vars()` and the labeled designs of the search (`"R-0223"`, `"S1-0307"`, ...), and
   publishes the R-0223 reference values in `BSAResult.summary()`.
 - `Segment.r_out_hi`: tapered (conical) segments, written as one-sheet `kz` surfaces and
   handled by `plot`, `material_at` and `csg_check`. `BSAModel.surroundings`: `"air"` or
@@ -289,7 +314,7 @@ First release on PyPI: `pip install "phitskit[interactive]"`.
 - `KansaiBSA` (`pk.load_bsa("kansai")`): the NeuCure / C-BENS beam shaping assembly of the Kansai
   BNCT Medical Center, Osaka Medical and Pharmaceutical University. 30 MeV protons on a 5.5 mm,
   19 cm Be target; Pb, Fe, Al, CaF2, Al, Cd, Pb gamma shield and a LiF-polyethylene collimator
-  (10, 12 or 15 cm; 0, 5 or 10 cm extension). Every dimension is labelled published, inferred,
+  (10, 12 or 15 cm; 0, 5 or 10 cm extension). Every dimension is labeled published, inferred,
   estimated (from IAEA CRCP-BOR-002 Fig. X-1) or assumed: `bsa.dimensions()`.
 - `write_bsa_input` (spectrum or gshow mode, geometric splitting, PHITS predefined or explicit
   materials, JENDL-5 proton data for 9Be), `simulate_bsa` (one call, cached runs) and `BSAResult`
@@ -334,7 +359,7 @@ First release on PyPI: `pip install "phitskit[interactive]"`.
 - New proton-beam user guide in six pages: overview, Tutorial 1 (a Bragg peak), beam, phantom
   and tally options, reading PHITS results, Tutorial 2 (a spread-out Bragg peak) and
   troubleshooting.
-- New colour palette, "night owl" navy with amber, taken from the logo.
+- New color palette, "night owl" navy with amber, taken from the logo.
 
 ## 0.4.0 — 2026-12-15
 
@@ -353,7 +378,7 @@ First release on PyPI: `pip install "phitskit[interactive]"`.
 - SOBP: `sobp_energies`, `BraggLibrary` (from PHITS outputs or the analytical model),
   `design_sobp` (NNLS weights), `SOBPPlan` (plot, table, PHITS beams), `sobp_metrics`.
 - `plot_3d`: interactive Plotly 3D for MRCP, voxel and ORNL phantoms (legend toggles,
-  hover names, opacity per tissue, value colouring, HTML export).
+  hover names, opacity per tissue, value coloring, HTML export).
 - The seven ORNL phantoms are bundled (`phitskit/data/ornl`), converted from the MCNP-4B
   inputs of Krstić & Nikezić (2007), with citations and a list of known issues;
   `tools/mcnp2phits.py` added.
@@ -361,14 +386,14 @@ First release on PyPI: `pip install "phitskit[interactive]"`.
 
 ## 0.3.0 — 2026-12-15
 
-**ORNL stylised (mathematical) phantoms**
+**ORNL stylized (mathematical) phantoms**
 
 - `phitskit.csg`: numpy evaluator for PHITS/MCNP combinatorial geometry: `p, px/py/pz,
   s/so/sx/sy/sz, sq, gq, cx/cy/cz, c/x c/y c/z, kx/ky/kz, tx/ty/tz` surfaces, `[Transform]`
   (*M* = ±1), cells with `:`, parentheses, `#n` and `#(...)`. Agrees with PHITS `[T-Gshow]` on
   99.0–99.9 % of pixels for all seven ORNL phantoms.
 - `ORNLPhantom`, `load_ornl`: the ORNL family (newborn … adult male) from PHITS inputs;
-  cached 0.2 cm voxelisation; planar cuts evaluated directly from the surfaces; exact
+  cached 0.2 cm voxelization; planar cuts evaluated directly from the surfaces; exact
   first-surface refinement of projections; ORNL tissue grouping (new group *Soft tissue*).
 - Geometry audit: overlapping cells and gaps (`check`), geometry volume vs. `[Volume]`
   (`volume_check`), and `left_right_check` (also available for voxel phantoms).

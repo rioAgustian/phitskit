@@ -144,9 +144,9 @@ def convert(path,name):
     o.append(f'''[ Source ]
    s-type =   9             $ sphere / spherical shell source (cell 1)
      proj =  photon         $ kind of incident particle
-       x0 = {pos[0]:<14}$ x of sphere centre [cm]
-       y0 = {pos[1]:<14}$ y of sphere centre [cm]
-       z0 = {pos[2]:<14}$ z of sphere centre [cm]
+       x0 = {pos[0]:<14}$ x of sphere center [cm]
+       y0 = {pos[1]:<14}$ y of sphere center [cm]
+       z0 = {pos[2]:<14}$ z of sphere center [cm]
        r1 =   0.0           $ inner radius [cm] (0 = full sphere)
        r2 = {r2:<14g}$ outer radius [cm] (= surface 1)
       dir =  all            $ isotropic emission
@@ -219,7 +219,7 @@ def convert(path,name):
 {ym}
 {zm}
      axis =   {axis}
-   output =    2            $ region boundary + material colour
+   output =    2            $ region boundary + material color
      file = gshow_{axis}.out
    epsout =    1
 '''

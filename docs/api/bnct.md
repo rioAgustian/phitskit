@@ -6,7 +6,7 @@
 
 ::: phitskit.bnct.load_bsa
 
-## Optimised Ardana & Sardjono BSA
+## Optimized Ardana & Sardjono BSA
 
 ::: phitskit.bnct.ArdanaSardjonoBSA
 

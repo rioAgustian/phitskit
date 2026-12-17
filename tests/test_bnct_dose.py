@@ -54,7 +54,7 @@ def test_protocol_lookup_and_factors():
     f = p.factors(liver)
     assert f["boron"] == pytest.approx(1.3 * 20.0)
     assert f["hydrogen"] == f["other"] == f["nitrogen"] == 3.2 and f["photon"] == 1.0
-    assert p.factors(tumour=True)["boron"] == pytest.approx(3.8 * 3.5 * 20.0)
+    assert p.factors(tumor=True)["boron"] == pytest.approx(3.8 * 3.5 * 20.0)
     # an organ ID beats a group
     assert pk.BNCTProtocol(cbe={"brain/CNS": 1.35}).cbe_for(brain) == 1.35   # tissue group
     p2 = pk.BNCTProtocol(cbe={4: 4.25, "liver": 1.0})
@@ -93,7 +93,7 @@ def test_rotation_turns_z_into_direction(d):
     np.testing.assert_allclose(R @ R.T, np.eye(3), atol=1e-12)
 
 
-def test_spectrum_source_normalisation():
+def test_spectrum_source_normalization():
     txt = pk.spectrum_source(FakeSpectrum(), (-30.0, 0.0, 10.0), "+x", radius=6.0)
     area = math.pi * 36.0
     tot = float(re.search(r"totfact = (\S+)", txt).group(1))
@@ -158,7 +158,7 @@ def test_simulate_with_fake_phits(phantom_dir, phantom, tmp_path, monkeypatch):
     assert liver["weighted_GyEq_per_min"] == pytest.approx(expect)
     assert res.weighted_rate("liver", proto) == pytest.approx(expect)
     assert res.treatment_time(12.0, "liver", proto) == pytest.approx(12.0 / expect)
-    t = res.tumour("liver", proto)
+    t = res.tumor("liver", proto)
     assert t["weighted"]["boron"] == pytest.approx(3.8 * 3.5 * 25 * 3e-17 * rate)
     # doses for a given time
     d60 = res.table(proto, minutes=60.0)
@@ -235,44 +235,44 @@ def test_dump_path_without_dump_support(monkeypatch, tmp_path):
         pk.bnct_source(tmp_path / "x.npz", (0, 0, 0))
 
 
-# --------------------------------------------------------------------------- tumour volumes
-def test_tumour_sphere_volumes_and_fractions():
-    t = pk.TumourSphere((1.0, 2.0, 3.0), gtv_radius=1.0, ctv_margin=0.5, ptv_margin=0.25)
+# --------------------------------------------------------------------------- tumor volumes
+def test_tumor_sphere_volumes_and_fractions():
+    t = pk.TumorSphere((1.0, 2.0, 3.0), gtv_radius=1.0, ctv_margin=0.5, ptv_margin=0.25)
     assert t.radii == {"GTV": 1.0, "CTV": 1.5, "PTV": 1.75}
     assert t.volumes["GTV"] == pytest.approx(4 / 3 * math.pi)
     edges = t.grid(0.125)
-    assert all(abs(0.5 * (e[0] + e[-1]) - c) < 1e-9 for e, c in zip(edges, t.centre))
+    assert all(abs(0.5 * (e[0] + e[-1]) - c) < 1e-9 for e, c in zip(edges, t.center))
     assert edges[0][-1] - edges[0][0] >= 2 * 1.75
     f = t.fractions(edges, sub=4)
     dv = 0.125 ** 3
     for k in ("GTV", "CTV", "PTV"):
         assert f[k].sum() * dv == pytest.approx(t.volumes[k], rel=0.02)
     assert (f["GTV"] <= f["CTV"] + 1e-12).all() and (f["CTV"] <= f["PTV"] + 1e-12).all()
-    coarse = pk.TumourSphere((0, 0, 0), 10.0).grid(0.1)        # capped at 80 bins
+    coarse = pk.TumorSphere((0, 0, 0), 10.0).grid(0.1)        # capped at 80 bins
     assert len(coarse[0]) == 81
-    for bad in (dict(gtv_radius=0), dict(ctv_margin=-1), dict(centre=(1, 2))):
+    for bad in (dict(gtv_radius=0), dict(ctv_margin=-1), dict(center=(1, 2))):
         with pytest.raises(ValueError):
-            pk.TumourSphere(**{"centre": (0, 0, 0), **bad})
+            pk.TumorSphere(**{"center": (0, 0, 0), **bad})
 
 
-def test_tumour_at_organ(phantom):
-    t = pk.TumourSphere.at(phantom, "liver", 0.5, offset=(0.0, 0.0, 0.5))
-    assert t.centre == pytest.approx((0.0, -1.25, -0.5))
-    assert t.name == "tumour_liver"
+def test_tumor_at_organ(phantom):
+    t = pk.TumorSphere.at(phantom, "liver", 0.5, offset=(0.0, 0.0, 0.5))
+    assert t.center == pytest.approx((0.0, -1.25, -0.5))
+    assert t.name == "tumor_liver"
     assert pk.aim_beam(phantom, t, "+x", gap=1.0, radius=5.0)[0] == pytest.approx(-5.0)
 
 
-def test_mrcp_with_tumour(phantom_dir, phantom, tmp_path, monkeypatch):
+def test_mrcp_with_tumor(phantom_dir, phantom, tmp_path, monkeypatch):
     monkeypatch.setenv("PHITSPATH", str(FAKE))
-    tum = pk.TumourSphere((0.0, 0.0, 0.0), gtv_radius=1.0, ctv_margin=0.5, ptv_margin=0.5)
-    res = pk.simulate_bnct(FakeSpectrum(), phantom, direction="+x", tumour=tum, radius=3.0,
+    tum = pk.TumorSphere((0.0, 0.0, 0.0), gtv_radius=1.0, ctv_margin=0.5, ptv_margin=0.5)
+    res = pk.simulate_bnct(FakeSpectrum(), phantom, direction="+x", tumor=tum, radius=3.0,
                            histories=1000, folder=tmp_path / "t", verbose=False,
-                           tumour_resolution=0.2)
+                           tumor_resolution=0.2)
     assert res.position[0] < -4 and res.phantom_label == "MRCP-AM"
     text = (tmp_path / "t" / "run.inp").read_text()
-    assert text.count("[ T-Deposit ]") == 15 and "run_boron_tumour.out" in text
-    nb = len(res.tumour_edges[0]) - 1
-    assert res.tumour_dose["photon"][0].shape == (nb, nb, nb)
+    assert text.count("[ T-Deposit ]") == 15 and "run_boron_tumor.out" in text
+    nb = len(res.tumor_edges[0]) - 1
+    assert res.tumor_dose["photon"][0].shape == (nb, nb, nb)
     proto = pk.BNCTProtocol()
     tt = res.target_table(proto).set_index("volume")
     assert list(tt.index) == ["GTV", "CTV", "PTV"]
@@ -286,16 +286,16 @@ def test_mrcp_with_tumour(phantom_dir, phantom, tmp_path, monkeypatch):
     rbe = {"nitrogen": 3.2, "hydrogen": 3.2, "other": 3.2, "photon": 1.0}
     expect = 3.8 * g["boron_Gy_per_min"] + sum(rbe[c] * g[f"{c}_Gy_per_min"] for c in rbe)
     assert g["mean_GyEq_per_min"] == pytest.approx(expect, rel=1e-9)
-    # boron at the tumour concentration: 25 ppm x 3.5
-    d = res.tumour_dose["boron"][0]
-    w = tum.fractions(res.tumour_edges)["GTV"]
+    # boron at the tumor concentration: 25 ppm x 3.5
+    d = res.tumor_dose["boron"][0]
+    w = tum.fractions(res.tumor_edges)["GTV"]
     assert g["boron_Gy_per_min"] == pytest.approx((w * d).sum() / w.sum() * 87.5 * res.rate)
     t = res.prescription_time(20.0, proto, "GTV", "D90")
     assert t == pytest.approx(20.0 / g["D90_GyEq_per_min"])
     dose, frac = res.dvh(proto, "PTV", minutes=t)
     assert frac[-1] == pytest.approx(1.0) and np.all(np.diff(dose) <= 0)
     res.plot_dvh(proto, minutes=t)
-    res.plot_map("weighted", proto, tumour=True)
+    res.plot_map("weighted", proto, tumor=True)
     assert "GTV" in res.summary(proto)
     with pytest.raises(ValueError):
         res.prescription_time(20.0, proto, "GTV", "D33")
@@ -313,8 +313,8 @@ def test_voxel_phantom(tmp_path, monkeypatch):
     vox = pk.load_voxel("AM", voxel_dir=d, cache=False, verbose=False)
     pos = pk.aim_beam(vox, "liver", "+x", gap=1.0, radius=3.0)
     assert pos[0] == pytest.approx(-2.0)                    # body voxels start at x = -1 cm
-    tum = pk.TumourSphere.at(vox, "liver", 0.4, 0.2, 0.1)
-    res = pk.simulate_bnct(FakeSpectrum(), vox, direction="+x", tumour=tum, gap=1.0, radius=1.0,
+    tum = pk.TumorSphere.at(vox, "liver", 0.4, 0.2, 0.1)
+    res = pk.simulate_bnct(FakeSpectrum(), vox, direction="+x", tumor=tum, gap=1.0, radius=1.0,
                            histories=100, folder=tmp_path / "v", verbose=False)
     text = (tmp_path / "v" / "run.inp").read_text()
     assert "reg = 95 128" in text and "infl:{ICRP110-AM_B10.material}" in text
@@ -402,8 +402,8 @@ def test_aim_beam_with_angle(phantom):
 
 def test_simulate_bnct_angle(phantom, tmp_path, monkeypatch):
     monkeypatch.setenv("PHITSPATH", str(FAKE))
-    tum = pk.TumourSphere((0.0, 0.0, 0.0), gtv_radius=1.0, ctv_margin=0.5, ptv_margin=0.5)
-    res = pk.simulate_bnct(FakeSpectrum(), phantom, angle=240, tumour=tum, radius=3.0,
+    tum = pk.TumorSphere((0.0, 0.0, 0.0), gtv_radius=1.0, ctv_margin=0.5, ptv_margin=0.5)
+    res = pk.simulate_bnct(FakeSpectrum(), phantom, angle=240, tumor=tum, radius=3.0,
                            histories=1000, folder=tmp_path / "a", verbose=False)
     d = pk.beam_direction(240)
     assert res.angle == 240 and res.tilt == 0 and np.asarray(res.direction) == pytest.approx(d)
@@ -414,7 +414,7 @@ def test_simulate_bnct_angle(phantom, tmp_path, monkeypatch):
     assert [float(x) for x in tr[9:12]] == pytest.approx(d)
     assert "angle 240 deg, tilt 0 deg" in res.summary()
     # tilt only: angle 0, a non-coplanar beam
-    res2 = pk.simulate_bnct(FakeSpectrum(), phantom, tilt=20, tumour=tum, radius=3.0,
+    res2 = pk.simulate_bnct(FakeSpectrum(), phantom, tilt=20, tumor=tum, radius=3.0,
                             histories=1000, folder=tmp_path / "b", verbose=False)
     assert np.asarray(res2.direction) == pytest.approx(pk.beam_direction(0, 20))
 

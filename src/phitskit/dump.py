@@ -14,7 +14,7 @@ photons that leave the assembly can be stored once and reused. A :class:`BeamDum
 
 The particles are restarted with PHITS ``s-type = 17`` and ``idmpmode = 1``: all particles that
 came from the same proton stay in the same history, so PHITS reports correct statistical errors,
-and every tally stays normalised **per source proton**. Multiply by ``PROTONS_PER_MA`` for 1 mA.
+and every tally stays normalized **per source proton**. Multiply by ``PROTONS_PER_MA`` for 1 mA.
 
 What a dump cannot do: particles that leave through the side of the assembly are not stored, and
 reusing a particle (``multiply > 1``) does not reduce the uncertainty already in the dump.
@@ -274,7 +274,7 @@ class BeamDump:
 
     # ---- subsets
     def select(self, particle=None, rmax=None, emin=None, emax=None) -> "BeamDump":
-        """Keep only some particles (the number of source protons, and so the normalisation, is
+        """Keep only some particles (the number of source protons, and so the normalization, is
         unchanged): one ``particle``, radius up to ``rmax`` [cm], energy range [MeV]."""
         m = np.ones(len(self), bool)
         if particle is not None:
@@ -317,7 +317,7 @@ class BeamDump:
         """The part of the dump from the first ``histories`` source protons, for quick tests.
 
         Whole batches are kept (rounded up), except below one batch, where exactly the first
-        ``histories`` protons of batch 1 are kept. The normalisation stays per source proton."""
+        ``histories`` protons of batch 1 are kept. The normalization stays per source proton."""
         histories = max(1, int(histories))
         if histories < self.maxcas:
             sub = self._with((self.batch == 1) & (self.cas <= histories), 1)
@@ -432,7 +432,7 @@ class BeamDump:
         ----------
         path : where to write the dump (``<path>.out`` and ``<path>_dmp.out``).
         position : (x, y, z), optional
-            Where the centre of the beam port goes in your geometry [cm]. Default: its place in
+            Where the center of the beam port goes in your geometry [cm]. Default: its place in
             the BSA model, ``(0, 0, port_z)``.
         direction : ``"+x"`` ... ``"-z"`` or a vector
             Beam direction in your geometry.
@@ -539,7 +539,7 @@ class DumpSpectrum:
         return df
 
 
-# colours validated for colour-vision deficiency; each BSA keeps its own
+# colors validated for color-vision deficiency; each BSA keeps its own
 _SERIES = ("#2a78d6", "#eb6834", "#1baf7a", "#eda100")
 _BSA_LABEL = {"bsa_kansai": "Kansai", "bsa_ardana_sardjono": "Ardana & Sardjono"}
 
@@ -828,7 +828,7 @@ class DumpDoseResult:
         """Total dose rate [Gy/min] at ``current_mA`` for ``boron_ppm`` of 10B.
 
         ``weights`` are the factors (CBE or RBE) of the boron, thermal-neutron, fast-neutron and
-        photon dose, e.g. ``(3.8, 2.5, 2.5, 1.0)`` for tumour with BPA, as in the PHITS BNCT
+        photon dose, e.g. ``(3.8, 2.5, 2.5, 1.0)`` for tumor with BPA, as in the PHITS BNCT
         sample. Without weights it is the absorbed dose.
         """
         wb, wt, wf, wg = weights

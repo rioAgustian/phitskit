@@ -24,11 +24,11 @@ The red line is the proton beam and the dashed red circle is the beam port.
     [Open in a new tab](../../../assets/interactive/kansai_bsa_3d.html). The polyethylene shield is
     drawn at 35 % opacity.
 
-=== "Optimised Ardana & Sardjono"
+=== "Optimized Ardana & Sardjono"
 
     <iframe src="../../../../assets/interactive/ardana_sardjono_bsa_3d.html" width="100%" height="700"
             style="border: 1px solid #ddd; border-radius: 4px;" loading="lazy"
-            title="Interactive 3D optimised Ardana & Sardjono BSA"></iframe>
+            title="Interactive 3D optimized Ardana & Sardjono BSA"></iframe>
 
     [Open in a new tab](../../../assets/interactive/ardana_sardjono_bsa_3d.html)
 

@@ -1,6 +1,6 @@
 # ORNL phantoms and CSG geometry
 
-## ORNL stylised phantoms
+## ORNL stylized phantoms
 
 ::: phitskit.ornl.load_ornl
 

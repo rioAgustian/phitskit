@@ -11,7 +11,7 @@ from .organs import GROUP_COLORS
 from .render import VIEWS, project, shade
 
 __all__ = ["use_style", "plot_slice", "plot_orthogonal", "plot_projection",
-           "plot_organ_3d", "group_legend"]
+           "plot_organ_3d", "group_legend", "slice_outlines", "plot_outlines"]
 
 _AXNAME = {"x": "x (cm)  [+ = phantom left]", "y": "y (cm)  [+ = posterior]",
            "z": "z (cm)  [+ = superior]"}
@@ -106,15 +106,131 @@ def _value_norm(values, log):
     return mpl.colors.Normalize(v.min(), v.max())
 
 
+# --------------------------------------------------------------------------- region outlines
+OUTLINE_STYLE = {"color": "0.1", "linewidth": 0.5, "alpha": 0.8}
+"""Default line style of :func:`plot_outlines` (keyword arguments of ``LineCollection``)."""
+
+
+def _outline_keys(ph, ids, level):
+    """Integer key per organ ID: boundaries are drawn where the key changes."""
+    ids = np.asarray(ids)
+    if level == "organ":
+        return ids
+    if level == "body":
+        return (ids > 0).astype(int)
+    if level == "group":
+        groups = sorted({o.group for o in ph.organs.values()})
+        lut = {i: groups.index(o.group) + 1 for i, o in ph.organs.items()}
+        return np.array([lut.get(int(i), 0) if i > 0 else 0 for i in ids.ravel()],
+                        int).reshape(ids.shape)
+    raise ValueError("level must be 'organ', 'group' or 'body'")
+
+
+def _grid_segments(lab, ea, eb):
+    """Pixel-edge segments between cells of ``lab[i, j]`` (``i`` along ``ea``) whose keys differ,
+    and between body cells and the grid border."""
+    pad = np.pad(lab, 1)
+    ea = np.concatenate([[ea[0]], ea, [ea[-1]]])
+    eb = np.concatenate([[eb[0]], eb, [eb[-1]]])
+    segs = []
+    # edges normal to a: between pad[i, j] and pad[i+1, j], at a = edge i of the original grid
+    i, j = np.nonzero(pad[:-1, 1:-1] != pad[1:, 1:-1])
+    a = ea[i + 1]
+    segs.append(np.stack([np.stack([a, eb[j + 1]], 1), np.stack([a, eb[j + 2]], 1)], 1))
+    i, j = np.nonzero(pad[1:-1, :-1] != pad[1:-1, 1:])
+    b = eb[j + 1]
+    segs.append(np.stack([np.stack([ea[i + 1], b], 1), np.stack([ea[i + 2], b], 1)], 1))
+    return np.concatenate(segs)
+
+
+def slice_outlines(ph, axis="z", value=0.0, level="organ", resolution=0.1):
+    """Boundaries of the regions of a phantom in the plane ``axis = value``.
+
+    Parameters
+    ----------
+    ph : MRCPPhantom, VoxelPhantom or ORNLPhantom
+    axis, value : the cutting plane, as :func:`plot_slice`.
+    level : ``"organ"`` (every region boundary), ``"group"`` (between tissue groups) or
+        ``"body"`` (the skin outline only).
+    resolution : pixel size [cm] for ORNL (CSG) phantoms, evaluated from the surfaces.
+
+    Returns
+    -------
+    segments : (N, 2, 2) array of line segments in the in-plane coordinates ``(a, b)``.
+    plane_axes : the two in-plane axis names, e.g. ``("x", "z")``.
+
+    For an MRCP phantom the outlines are exact: the edges of the cut polygons between
+    tetrahedra of different regions (or facing outside). Voxel and ORNL phantoms give the
+    pixel edges of the plane.
+    """
+    axis = axis.lower()
+    a, b = [c for c in "xyz" if c != axis]
+    if getattr(ph, "kind", "mrcp") in ("voxel", "ornl"):
+        lo, hi = ph.bounds
+        ia, ib = "xyz".index(a), "xyz".index(b)
+        if hasattr(ph, "slice_labels"):
+            lab2d, ext = ph.slice_labels(axis, value, resolution=resolution)
+            lab = lab2d.T
+        else:
+            lab = np.take(ph.labels, ph.index_of(axis, value), axis="xyz".index(axis))
+            ext = (lo[ia], hi[ia], lo[ib], hi[ib])
+        ea = np.linspace(ext[0], ext[1], lab.shape[0] + 1)
+        eb = np.linspace(ext[2], ext[3], lab.shape[1] + 1)
+        return _grid_segments(_outline_keys(ph, lab, level), ea, eb), (a, b)
+    poly, tags, _, (a, b) = ph.mesh.slice(axis, value)
+    if not len(poly):
+        return np.zeros((0, 2, 2)), (a, b)
+    keys = _outline_keys(ph, tags, level)
+    p0 = poly
+    p1 = np.roll(poly, -1, axis=1)
+    seg = np.stack([p0, p1], 2).reshape(-1, 2, 2)                   # 4 edges per polygon
+    k = np.repeat(keys, 4)
+    ok = np.any(np.abs(seg[:, 0] - seg[:, 1]) > 1e-9, axis=1)      # triangles: drop the 0 edge
+    seg, k = seg[ok], k[ok]
+    r = np.round(seg, 5)
+    swap = (r[:, 0, 0] > r[:, 1, 0]) | ((r[:, 0, 0] == r[:, 1, 0]) & (r[:, 0, 1] > r[:, 1, 1]))
+    r[swap] = r[swap][:, ::-1]
+    _, inv, cnt = np.unique(r.reshape(-1, 4), axis=0, return_inverse=True, return_counts=True)
+    inv = inv.ravel()
+    kmin = np.full(len(cnt), np.iinfo(np.int64).max)
+    kmax = np.full(len(cnt), np.iinfo(np.int64).min)
+    np.minimum.at(kmin, inv, k)
+    np.maximum.at(kmax, inv, k)
+    draw = (cnt == 1) | (kmin != kmax)
+    if level == "body":
+        draw = cnt == 1                       # every tetrahedron is inside the body
+    first = np.unique(inv, return_index=True)[1]
+    sel = first[draw]
+    return seg[sel], (a, b)
+
+
+def plot_outlines(ph, axis="z", value=0.0, ax=None, level="organ", resolution=0.1,
+                  swap=False, **style):
+    """Draw the region outlines of :func:`slice_outlines` on ``ax`` (for example over a dose
+    map). ``swap=True`` puts the second in-plane axis horizontal. ``style`` overrides
+    :data:`OUTLINE_STYLE` (``color``, ``linewidth``, ``alpha``, ...). Returns the
+    ``LineCollection``."""
+    from matplotlib.collections import LineCollection
+
+    if ax is None:
+        ax = plt.gca()
+    seg, _ = slice_outlines(ph, axis, value, level, resolution)
+    if swap:
+        seg = seg[:, :, ::-1]
+    lc = LineCollection(seg, **(OUTLINE_STYLE | style))
+    ax.add_collection(lc, autolim=False)
+    return lc
+
+
 def plot_slice(ph, axis="z", value=0.0, ax=None, color_by="group", values=None,
                cmap="jet", log=False, value_label="value", include=None, exclude=None,
                include_groups=None, exclude_groups=None, legend=True, edges=False,
-               title=True, slice_resolution=0.1):
+               title=True, slice_resolution=0.1, outlines=None, outline_level="organ"):
     """Planar cut through a phantom at ``axis = value`` (cm).
 
     For an MRCP phantom every tetrahedron crossed by the plane becomes a filled triangle or
     quadrilateral, so the cut is exact. For a voxel phantom the plane of voxels containing
-    ``value`` is drawn without interpolation. For an ORNL stylised phantom the plane is
+    ``value`` is drawn without interpolation. For an ORNL stylized phantom the plane is
     evaluated directly from the PHITS surfaces at ``slice_resolution``. Transverse cuts (``axis="z"``) are shown with
     anterior up.
 
@@ -128,17 +244,17 @@ def plot_slice(ph, axis="z", value=0.0, ax=None, color_by="group", values=None,
     ax : matplotlib.axes.Axes, optional
         Axes to draw into; a new figure is created if omitted.
     color_by : {"group", "organ", "value"}
-        ``"group"``: anatomical colour of the tissue group; ``"organ"``: a distinct colour
-        per organ ID; ``"value"``: colour by ``values`` through ``cmap``.
+        ``"group"``: anatomical color of the tissue group; ``"organ"``: a distinct color
+        per organ ID; ``"value"``: color by ``values`` through ``cmap``.
     values : dict[int, float], optional
         Scalar per organ ID for ``color_by="value"``, e.g. organ doses from
-        :func:`phitskit.values_from_tally`. Organs without a value are drawn grey.
+        :func:`phitskit.values_from_tally`. Organs without a value are drawn gray.
     cmap : str or Colormap
-        Colour map for ``color_by="value"``.
+        Color map for ``color_by="value"``.
     log : bool
-        Logarithmic colour scale for ``color_by="value"``.
+        Logarithmic color scale for ``color_by="value"``.
     value_label : str
-        Colour-bar label for ``color_by="value"``.
+        Color-bar label for ``color_by="value"``.
     include, exclude : list of int, optional
         Organ IDs to keep / remove (e.g. from ``ph.find("Liver")``).
     include_groups, exclude_groups : list of str, optional
@@ -152,6 +268,11 @@ def plot_slice(ph, axis="z", value=0.0, ax=None, color_by="group", values=None,
     slice_resolution : float
         Pixel size in cm for ORNL (CSG) phantoms, whose cuts are evaluated directly from
         the surfaces. Ignored for MRCP and voxel phantoms.
+    outlines : bool, optional
+        Draw the region outlines (:func:`plot_outlines`). Default: on for
+        ``color_by="value"`` (where neighboring organs can get the same color), else off.
+    outline_level : {"organ", "group", "body"}
+        Which boundaries to outline (see :func:`slice_outlines`).
 
     Returns
     -------
@@ -160,7 +281,7 @@ def plot_slice(ph, axis="z", value=0.0, ax=None, color_by="group", values=None,
     Examples
     --------
     >>> am.plot_slice("z", 46)                                   # transverse cut through the heart
-    >>> am.plot_slice("x", 3.5, color_by="organ", legend=False)  # sagittal cut, one colour per organ
+    >>> am.plot_slice("x", 3.5, color_by="organ", legend=False)  # sagittal cut, one color per organ
     """
     if ax is None:
         _, ax = plt.subplots(figsize=(6, 6))
@@ -176,6 +297,8 @@ def plot_slice(ph, axis="z", value=0.0, ax=None, color_by="group", values=None,
         pc = PolyCollection(poly, facecolors=col, edgecolors=col if not edges else "0.2",
                             linewidths=0.05 if edges else 0.15, antialiased=False)
         ax.add_collection(pc)
+    if outlines or (outlines is None and color_by == "value"):
+        plot_outlines(ph, axis, value, ax, level=outline_level, resolution=slice_resolution)
     bmin, bmax = ph.bounds
     ia, ib = "xyz".index(a), "xyz".index(b)
     ax.set_xlim(bmin[ia], bmax[ia])
@@ -254,17 +377,17 @@ def plot_projection(ph, view="front", ax=None, color_by="group", values=None, cm
         In the front view the phantom's right side is on the image left.
     ax : matplotlib.axes.Axes, optional
     color_by : {"group", "organ", "value"}
-        ``"group"``: anatomical colour of the tissue group; ``"organ"``: a distinct colour
-        per organ ID; ``"value"``: colour by ``values`` through ``cmap``.
+        ``"group"``: anatomical color of the tissue group; ``"organ"``: a distinct color
+        per organ ID; ``"value"``: color by ``values`` through ``cmap``.
     values : dict[int, float], optional
         Scalar per organ ID for ``color_by="value"``, e.g. organ doses from
-        :func:`phitskit.values_from_tally`. Organs without a value are drawn grey.
+        :func:`phitskit.values_from_tally`. Organs without a value are drawn gray.
     cmap : str or Colormap
-        Colour map for ``color_by="value"``.
+        Color map for ``color_by="value"``.
     log : bool
-        Logarithmic colour scale for ``color_by="value"``.
+        Logarithmic color scale for ``color_by="value"``.
     value_label : str
-        Colour-bar label for ``color_by="value"``.
+        Color-bar label for ``color_by="value"``.
     include, exclude : list of int, optional
         Organ IDs to keep / remove (e.g. from ``ph.find("Liver")``).
     include_groups, exclude_groups : list of str, optional
@@ -272,11 +395,11 @@ def plot_projection(ph, view="front", ax=None, color_by="group", values=None, cm
     pixel : float
         Image pixel size in cm (MRCP only; voxel views use the voxel size).
     shading : bool
-        Apply lighting; ``False`` gives flat colours.
+        Apply lighting; ``False`` gives flat colors.
     legend, title : bool
         Legend of the tissue groups shown / automatic title.
     background : str
-        Background colour.
+        Background color.
 
     Returns
     -------
@@ -351,7 +474,7 @@ def plot_organ_3d(ph, organs, ax=None, color_by="group", alpha=1.0, max_faces=30
     ax : mpl_toolkits.mplot3d.axes3d.Axes3D, optional
         3D axes; created if omitted.
     color_by : {"group", "organ"}
-        Colour scheme.
+        Color scheme.
     alpha : float
         Surface opacity.
     max_faces : int

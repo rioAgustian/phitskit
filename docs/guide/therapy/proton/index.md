@@ -50,7 +50,7 @@ a depth called its **range**. Higher energy means deeper range: 100 MeV protons 
 
 **2. Most dose is at the end.** The energy loss per cm (stopping power) rises as the proton
 slows down, so the dose rises with depth and peaks just before the protons stop. This peak is
-the **Bragg peak**. Beyond it the dose falls to almost zero within a few millimetres.
+the **Bragg peak**. Beyond it the dose falls to almost zero within a few millimeters.
 
 ![Bragg curve anatomy](../../../images/bragg_anatomy.png)
 
@@ -63,7 +63,7 @@ More spread gives a lower, wider peak and a slower fall-off, but the range (R80)
 
 ![Energy spread](../../../images/energy_spread.png)
 
-**5. One peak is too narrow for a tumour.** A single Bragg peak is only a few millimetres wide.
+**5. One peak is too narrow for a tumor.** A single Bragg peak is only a few millimeters wide.
 Adding peaks of many energies, each with the right weight, gives a flat dose plateau across the
 target depth: the **spread-out Bragg peak** ([Tutorial 2](sobp.md)).
 

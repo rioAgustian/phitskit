@@ -14,7 +14,7 @@ the MRCP states that the files may not be redistributed. Therefore:
   **is** phantom data. Keep it on your own computer and do not commit or share it.
   The repository's `.gitignore` excludes `*.node`, `*.ele`, `*.npz` and the MRCP `.cell`/`.material` files.
 
-The **ORNL stylised phantoms** *are* bundled with phitskit (`phitskit/data/ornl`), converted to
+The **ORNL stylized phantoms** *are* bundled with phitskit (`phitskit/data/ornl`), converted to
 PHITS from the MCNP-4B input files of D. Krstić and D. Nikezić (University of Kragujevac), which
 the authors provide free of charge on condition that their papers are cited. See the citation
 list below and [`phitskit/data/ornl/README.md`](https://github.com/rioAgustian/phitskit/blob/main/src/phitskit/data/ornl/README.md).

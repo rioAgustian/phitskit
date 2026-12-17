@@ -320,7 +320,7 @@ class VoxelPhantom(PhantomBase):
         return {u: float(c[u]) * self.voxel_volume for u in np.nonzero(c)[0].tolist() if u}
 
     def centers(self, axis: str) -> np.ndarray:
-        """Voxel-centre coordinates (cm) along ``axis`` (``"x"``, ``"y"`` or ``"z"``)."""
+        """Voxel-center coordinates (cm) along ``axis`` (``"x"``, ``"y"`` or ``"z"``)."""
         a = "xyz".index(axis)
         return self.origin[a] + (np.arange(self.labels.shape[a]) + 0.5) * self.spacing[a]
 

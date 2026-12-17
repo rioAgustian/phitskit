@@ -57,6 +57,6 @@ def test_bsa_meshes_cutaway():
 
     closed, cut = angles(0), angles(90)
     assert ((closed > 91) & (closed < 179)).any()
-    assert not ((cut > 91) & (cut < 179)).any()        # the wedge centred on 135 deg is empty
+    assert not ((cut > 91) & (cut < 179)).any()        # the wedge centered on 135 deg is empty
     with pytest.raises(ValueError):
         pk.plot_bsa_3d(bsa, exclude=bsa.model().materials_used() + ["void"])

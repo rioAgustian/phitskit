@@ -64,7 +64,7 @@ pk.WaterPhantom(density=1.05)                  # denser water-like material
 | `size` | one number for a cube, or `(x, y, z)` in cm; for a cylinder, `x` is the diameter and `z` the length | 30 |
 | `density` | g/cm³ | 1.0 |
 
-The front face is always at `z = 0`, centred on the beam axis. The phantom is surrounded by air.
+The front face is always at `z = 0`, centered on the beam axis. The phantom is surrounded by air.
 
 !!! warning "Make the phantom deep enough"
     A 30 cm cube holds Bragg peaks up to about 210 MeV. If the range is within 1 cm of the
@@ -120,7 +120,7 @@ finished. Delete a folder to forget that run.
 
 By default the depth-dose tally is a cylinder as wide as the phantom. It collects the energy of
 every proton at each depth: the **integral depth dose** (IDD), the quantity measured with a
-large-area ionisation chamber. Set `tally_radius=0.5` (for example) for a **central-axis**
+large-area ionization chamber. Set `tally_radius=0.5` (for example) for a **central-axis**
 depth dose instead. A narrow tally collects fewer events, so it needs more histories.
 
 ### Number of histories
@@ -214,7 +214,7 @@ converts your 1-sigma values (FWHM = 2.355 sigma). The energy is cut at plus or 
       dir =   1.0               $ along +z
      proj =  proton
    e-type =   2                $ Gaussian energy spectrum
-      eg0 =  150.0000          $ centre [MeV/n]
+      eg0 =  150.0000          $ center [MeV/n]
       eg1 =  3.53223           $ FWHM [MeV/n]
       eg2 =  139.4033
       eg3 =  160.5967

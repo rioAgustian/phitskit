@@ -6,12 +6,12 @@
 
 **A Python toolkit coupled with [PHITS](https://phits.jaea.go.jp/).**
 phitskit loads **both ICRP adult reference phantoms that ship with PHITS** and the
-**ORNL stylised (mathematical) phantom family** (bundled) and visualises them with matplotlib or
+**ORNL stylized (mathematical) phantom family** (bundled) and visualizes them with matplotlib or
 in interactive 3D: exact planar cuts, shaded 3D-like views, organ surfaces, a geometry audit, and
 PHITS organ-dose tallies mapped onto the anatomy. For proton therapy it builds pencil beams in a
 water cube, reads PHITS tallies, measures Bragg peaks and designs spread-out Bragg peaks.
 
-| | ICRP 145 **mesh (MRCP)** | ICRP 110 **voxel** | **ORNL stylised** |
+| | ICRP 145 **mesh (MRCP)** | ICRP 110 **voxel** | **ORNL stylized** |
 |---|---|---|---|
 | Source | PHITS `sample/icrp/mrcp` | PHITS `sample/icrp/voxel` | bundled (from Krstić & Nikezić, cite them) |
 | Geometry | tetrahedral mesh (`LAT=3`) | repeated lattice (`lat=1`) | quadric surfaces + cells (CSG) |
@@ -31,7 +31,7 @@ All return phantoms with the **same plotting API**. `pk.load_phantom("mrcp" | "v
 |---|---|
 | **Readers** | MRCP: TetGen `.node`/`.ele`, `.cell`, `.material`. Voxel: PHITS lattice input (`lat=1`, `fill=`, unit-voxel surfaces) and lattice file. Binary cache after the first read (≈ 1 s reloads) |
 | **Organ table** | MRCP: 187 organs/tissues; voxel: 141 ICRP 110 organ IDs. Names, densities, volumes, masses and anatomical tissue groups |
-| **Planar cuts** | exact plane–tetrahedron intersection (`plot_slice`, `plot_orthogonal`), coloured by tissue group, by organ, or by any per-organ value |
+| **Planar cuts** | exact plane–tetrahedron intersection (`plot_slice`, `plot_orthogonal`), colored by tissue group, by organ, or by any per-organ value |
 | **3D-like views** | pure-numpy z-buffer renderer of the selection's boundary triangles with surface-normal shading (`plot_projection`, front/back/left/right); a full-body view takes about 4 s |
 | **Organ surfaces** | `plot_organ_3d` for single organs or groups (`Poly3DCollection`) |
 | **PHITS coupling** | `write_mrcp_input` / `write_voxel_input` (gshow / 3dshow / dose inputs; the voxel input pulls the organ cells, materials and `[Volume]` from your `male.inp` with `infl:{file}[n1-n2]`), `run_phits`, `read_tdeposit_reg` → dose maps |
@@ -61,7 +61,7 @@ print(am)          # <MRCPPhantom AM: 8,233,413 tetrahedra, 1,222,593 nodes, 187
 
 am.organ_table()                               # pandas DataFrame
 am.plot_orthogonal(point=(0, 0, 30))           # coronal / sagittal / transverse cuts
-am.plot_slice("z", 46, color_by="organ")       # exact transverse cut, one colour per organ
+am.plot_slice("z", 46, color_by="organ")       # exact transverse cut, one color per organ
 am.plot_projection("front", exclude_groups=["skin", "muscle", "adipose/RST", "breast"])
 am.plot_organ_3d(["^Liver", "Kidney", "spleen"])
 ```
@@ -80,12 +80,12 @@ inp = pk.write_voxel_input("runs/ICRP110-AM_dose.inp", "AM", mode="dose", ivoxel
 
 ![Voxel vs MRCP](https://raw.githubusercontent.com/rioAgustian/phitskit/media/docs/images/voxel_vs_mrcp_AM.png)
 
-### ORNL stylised phantoms
+### ORNL stylized phantoms
 
 ```python
 am = pk.load_ornl("AMALE")                 # bundled; ornl_dir= for your own inputs
 am.plot_projection("front", exclude_groups=["skin", "soft_tissue"])
-am.check                 # overlapping cells / gaps found while voxelising
+am.check                 # overlapping cells / gaps found while voxelizing
 am.volume_check()        # geometry volume vs the input's [Volume] section
 am.left_right_check()    # lopsided paired organs point to surface typos
 pk.write_ornl_input("runs/ORNL-AMALE_dose.inp", "AMALE", mode="dose")
@@ -135,7 +135,7 @@ sobp.plot(); sobp.table()
 
 The beam shaping assembly of the Kansai BNCT Medical Center (Sumitomo NeuCure, 30 MeV protons on
 Be) as a PHITS model. Published dimensions are used where they exist; the rest are scaled from
-the IAEA drawing and labelled as estimated (`bsa.dimensions()`).
+the IAEA drawing and labeled as estimated (`bsa.dimensions()`).
 
 ```python
 bsa = pk.load_bsa("kansai", collimator_diameter=12)
@@ -147,7 +147,7 @@ res.criteria()                               # IAEA beam-quality criteria, error
 
 ![Kansai BSA](https://raw.githubusercontent.com/rioAgustian/phitskit/media/docs/images/kansai_bsa_section.png)
 
-The Bayesian-optimised version of the Ardana & Sardjono (2017) BSA (design R-0223: Al
+The Bayesian-optimized version of the Ardana & Sardjono (2017) BSA (design R-0223: Al
 moderators, tapered LiF filter, B4C, Pb, Bi aperture, PbF2 reflector) loads the same way:
 
 ```python
@@ -212,12 +212,12 @@ and the PHITS reference paper for your PHITS version.
 ```bash
 pip install -e ".[test]" && pytest
 ```
-The tests use a small synthetic tetrahedral mesh, voxel lattice and stylised phantom, so they run
+The tests use a small synthetic tetrahedral mesh, voxel lattice and stylized phantom, so they run
 without any phantom data.
 
 ## Roadmap
 - xyz-mesh tally readers (`[t-deposit]`, `[t-track]`) overlaid on the cuts
-- Proton phase 3: tumour targets inside the phantoms, beam's-eye-view placement
+- Proton phase 3: tumor targets inside the phantoms, beam's-eye-view placement
 - Proton phase 4: pencil-beam scanning plans, DVHs and gamma index
 - Proton phase 5-6: LET-weighted and variable-RBE dose; out-of-field neutron dose with the phantoms
 - ORNL organ-dose tables (organ masses from the geometry instead of `[Volume]`)

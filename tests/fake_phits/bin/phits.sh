@@ -94,7 +94,7 @@ if "(phitskit BSA)" in text.split("[ Parameters ]")[0]:
 
 if "(phitskit BNCT dose)" in text.split("[ Parameters ]")[0]:
     # BNCT doses in a phantom: [T-Deposit] mesh = reg (one row per organ cell), mesh = xyz maps
-    # (one hc: page, + _err file) and the tumour mesh (axis = xy, one page per z bin).
+    # (one hc: page, + _err file) and the tumor mesh (axis = xy, one page per z bin).
     # Values: a fixed scale per component, varying with organ or position.
     scale = {"boron": 3.0e-17, "nitrogen": 2.0e-17, "hydrogen": 5.0e-17, "other": 4.0e-18,
              "photon": 6.0e-17}
@@ -111,7 +111,7 @@ if "(phitskit BNCT dose)" in text.split("[ Parameters ]")[0]:
         if not t.startswith("[ T-Deposit ]"):
             continue
         out = re.search(r"file\s*=\s*(\S+)", t).group(1)
-        comp = re.match(r"run_(\w+?)_(reg|map|tumour)\.out", out).group(1)
+        comp = re.match(r"run_(\w+?)_(reg|map|tumor|tumour)\.out", out).group(1)
         if "mesh = reg" in t:
             spec = t.split("reg =", 1)[1].split("axis")[0]
             if spec.strip().startswith("all"):

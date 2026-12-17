@@ -139,7 +139,7 @@ def test_criteria_with_weight_window_run(tmp_path, monkeypatch):
     assert imp.folder != r.folder and not (imp.folder / "wwg_generation").exists()
 
 
-# ---- Ardana & Sardjono optimised BSA (design R-0223)
+# ---- Ardana & Sardjono optimized BSA (design R-0223)
 def test_ardana_sardjono_design_and_loading():
     b = pk.load_bsa("ardana-sardjono")
     assert isinstance(b, pk.ArdanaSardjonoBSA) and b.design == "R-0223"
