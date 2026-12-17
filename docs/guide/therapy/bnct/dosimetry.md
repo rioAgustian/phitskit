@@ -212,11 +212,26 @@ make the boron and photon doses noisier: see the
 | a dump (`pk.load_dump("kansai")`, any `pk.BeamDump`, or a saved `.npz`; see [dump sources](dumps.md)) | every neutron and photon leaving the BSA, restarted with `s-type = 17` | the accurate option; tallies are per source proton |
 | a `BSAResult` (from `pk.simulate_bsa`) | the port neutron and photon spectra as a parallel disc beam of the aperture radius | set-up, relative comparisons |
 | a BSA model (`pk.load_bsa(...)`) | `pk.simulate_bsa` first (cached), then its spectra as above | same as the row above |
+| `pk.NeutronBeam(energy=..., radius=...)` or `pk.NeutronBeam(spectrum=(edges, weights), radius=...)` | an idealized parallel disc of monoenergetic neutrons or of a given spectrum, no BSA | benchmarks against published studies; tallies are per source neutron |
 
 Any object with a `source(path, position=, direction=)` method that writes the PHITS dump files
 and returns the `[Source]` lines works as a dump, so dumps made on another computer plug in
 directly. Both BSAs work the same way. The parallel beam ignores the beam divergence (`J/phi` is about 0.7 to 0.8, not 1)
 and neutrons scattered back by the collimator, so it overestimates the dose at depth.
+
+Benchmark papers often irradiate a head with an idealized beam and tabulate doses per source
+neutron. `pk.NeutronBeam` reproduces such a beam, and `res.per_source(organ, protocol)` gives the
+components in the same unit:
+
+```python
+beam = pk.NeutronBeam(energy=1e-2, radius=10.5)        # 10 keV neutrons, 21 cm disc
+res = pk.simulate_bnct(beam, pk.load_ornl("AMALE"), tumor=tumor, tilt=90)
+res.per_source("brain", pk.BNCTProtocol(blood_ppm=15))  # Gy per source neutron
+```
+
+`intensity=` (neutrons per second, default 1e9) only sets the rates of `res.table()`; runs that
+differ only in intensity are the same cached run. The repository's
+`validation/brain_bnct/campaign.py` uses it to reproduce published brain BNCT studies.
 
 `position` is the center of the beam port in phantom coordinates and `direction` the beam
 direction (`"+x"` ... `"-z"`, or a vector), or use `angle` and `tilt` ([beam angle](#beam-angle)). `pk.aim_beam` finds a position so that the beam axis
