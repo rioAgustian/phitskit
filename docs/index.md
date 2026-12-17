@@ -121,16 +121,19 @@ phitskit has two parts: **phantoms**, and **radiation therapy** beams (proton an
 
 </div>
 
-## From phantom to dose, in one workflow
+## Roadmap: from phantom to dose
 
-<div class="pk-flow">
-<div class="pk-step"><span class="pk-num">1</span><strong>Load</strong><small>MRCP, voxel, ORNL or a BSA</small></div>
-<div class="pk-step"><span class="pk-num">2</span><strong>Visualise</strong><small>cuts, 3D, interactive</small></div>
-<div class="pk-step"><span class="pk-num">3</span><strong>Check</strong><small>overlaps, gaps, volumes</small></div>
-<div class="pk-step"><span class="pk-num">4</span><strong>Write input</strong><small>sources, tallies, weight windows</small></div>
-<div class="pk-step"><span class="pk-num">5</span><strong>Run PHITS</strong><small>cached runs</small></div>
-<div class="pk-step"><span class="pk-num">6</span><strong>Read tallies</strong><small>any ANGEL output</small></div>
-<div class="pk-step"><span class="pk-num">7</span><strong>Map results</strong><small>organ doses, Bragg peaks, spectra</small></div>
+<div class="pk-road-legend"><span class="pk-tag pk-prepare">Prepare</span><span class="pk-tag pk-simulate">Simulate</span><span class="pk-tag pk-analyse">Analyse</span></div>
+
+<div class="pk-road">
+<div class="pk-mile pk-prepare"><span class="pk-pin">1</span><div class="pk-card"><strong>Load</strong><small>MRCP, voxel, ORNL or a BSA</small></div></div>
+<div class="pk-mile pk-prepare"><span class="pk-pin">2</span><div class="pk-card"><strong>Visualise</strong><small>cuts, 3D, interactive</small></div></div>
+<div class="pk-mile pk-prepare"><span class="pk-pin">3</span><div class="pk-card"><strong>Check</strong><small>overlaps, gaps, volumes</small></div></div>
+<div class="pk-mile pk-simulate"><span class="pk-pin">4</span><div class="pk-card"><strong>Write input</strong><small>sources, tallies, weight windows</small></div></div>
+<div class="pk-mile pk-simulate"><span class="pk-pin">5</span><div class="pk-card"><strong>Run PHITS</strong><small>cached runs</small></div></div>
+<div class="pk-mile pk-analyse"><span class="pk-pin">6</span><div class="pk-card"><strong>Read tallies</strong><small>any ANGEL output</small></div></div>
+<div class="pk-mile pk-analyse"><span class="pk-pin">7</span><div class="pk-card"><strong>Map results</strong><small>organ doses, Bragg peaks, spectra</small></div></div>
+<div class="pk-mile pk-finish"><span class="pk-pin">&#9873;</span><div class="pk-card"><strong>Dose</strong><small>ready for your report</small></div></div>
 </div>
 
 ## A taste of the API
