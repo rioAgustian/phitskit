@@ -37,6 +37,22 @@
 .pk-hero h1 { margin: 0 0 0.4rem; font-weight: 700; }
 .pk-hero-logo { width: 84px; flex-shrink: 0; }
 .pk-hero .md-button { margin: 0.3rem 0.4rem 0 0; }
+/* Dark mode: the navy primary colour vanishes on the slate background, so buttons use amber */
+[data-md-color-scheme="slate"] .md-typeset .md-button {
+  color: #F2A541;
+  border-color: #F2A541;
+}
+[data-md-color-scheme="slate"] .md-typeset .md-button--primary {
+  background-color: #F2A541;
+  border-color: #F2A541;
+  color: #1B1B2F;
+}
+[data-md-color-scheme="slate"] .md-typeset .md-button:focus,
+[data-md-color-scheme="slate"] .md-typeset .md-button:hover {
+  background-color: #FFC266;
+  border-color: #FFC266;
+  color: #1B1B2F;
+}
 @media screen and (max-width: 44.9375em) {
   .pk-hero { flex-direction: column; text-align: center; gap: 0.5rem; }
 }
