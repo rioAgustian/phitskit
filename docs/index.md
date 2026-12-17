@@ -123,17 +123,17 @@ phitskit has two parts: **phantoms**, and **radiation therapy** beams (proton an
 
 ## Roadmap: from phantom to dose
 
-<div class="pk-road-legend"><span class="pk-tag pk-prepare">Prepare</span><span class="pk-tag pk-simulate">Simulate</span><span class="pk-tag pk-analyse">Analyse</span></div>
-
-<div class="pk-road">
-<div class="pk-mile pk-prepare"><span class="pk-pin">1</span><div class="pk-card"><strong>Load</strong><small>MRCP, voxel, ORNL or a BSA</small></div></div>
-<div class="pk-mile pk-prepare"><span class="pk-pin">2</span><div class="pk-card"><strong>Visualise</strong><small>cuts, 3D, interactive</small></div></div>
-<div class="pk-mile pk-prepare"><span class="pk-pin">3</span><div class="pk-card"><strong>Check</strong><small>overlaps, gaps, volumes</small></div></div>
-<div class="pk-mile pk-simulate"><span class="pk-pin">4</span><div class="pk-card"><strong>Write input</strong><small>sources, tallies, weight windows</small></div></div>
-<div class="pk-mile pk-simulate"><span class="pk-pin">5</span><div class="pk-card"><strong>Run PHITS</strong><small>cached runs</small></div></div>
-<div class="pk-mile pk-analyse"><span class="pk-pin">6</span><div class="pk-card"><strong>Read tallies</strong><small>any ANGEL output</small></div></div>
-<div class="pk-mile pk-analyse"><span class="pk-pin">7</span><div class="pk-card"><strong>Map results</strong><small>organ doses, Bragg peaks, spectra</small></div></div>
-<div class="pk-mile pk-finish"><span class="pk-pin">&#9873;</span><div class="pk-card"><strong>Dose</strong><small>ready for your report</small></div></div>
+<div class="pk-bp">
+<div class="pk-bp-phases"><span style="grid-column:1/4">PREPARE</span><span style="grid-column:4/6">SIMULATE</span><span style="grid-column:6/8">ANALYSE</span></div>
+<div class="pk-bp-nodes">
+<div class="pk-bp-node"><span class="pk-bp-n">S01</span><strong>Load</strong><code>load_mrcp()</code><small>MRCP, voxel, ORNL or a BSA</small></div>
+<div class="pk-bp-node"><span class="pk-bp-n">S02</span><strong>Visualise</strong><code>plot_3d()</code><small>cuts, 3D, interactive</small></div>
+<div class="pk-bp-node"><span class="pk-bp-n">S03</span><strong>Check</strong><code>organ_table()</code><small>overlaps, gaps, volumes</small></div>
+<div class="pk-bp-node"><span class="pk-bp-n">S04</span><strong>Write input</strong><code>write_mrcp_input()</code><small>sources, tallies, weight windows</small></div>
+<div class="pk-bp-node"><span class="pk-bp-n">S05</span><strong>Run PHITS</strong><code>run_phits()</code><small>cached runs</small></div>
+<div class="pk-bp-node"><span class="pk-bp-n">S06</span><strong>Read tallies</strong><code>read_tally()</code><small>any ANGEL output</small></div>
+<div class="pk-bp-node"><span class="pk-bp-n">S07</span><strong>Map results</strong><code>read_bnct_doses()</code><small>organ doses, Bragg peaks, spectra</small></div>
+</div>
 </div>
 
 ## A taste of the API
