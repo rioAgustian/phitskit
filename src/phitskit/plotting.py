@@ -107,8 +107,11 @@ def _value_norm(values, log):
 
 
 # --------------------------------------------------------------------------- region outlines
-OUTLINE_STYLE = {"color": "0.1", "linewidth": 0.5, "alpha": 0.8}
-"""Default line style of :func:`plot_outlines` (keyword arguments of ``LineCollection``)."""
+OUTLINE_STYLE = {"color": "white", "linewidth": 0.8, "alpha": 0.95}
+"""Default line style of :func:`plot_outlines` (keyword arguments of ``LineCollection``):
+white, readable on every color of ``jet``, with a thin dark halo (``halo``) for light areas."""
+OUTLINE_HALO = {"linewidth": 1.8, "foreground": "black", "alpha": 0.6}
+"""Dark halo under the outlines (``matplotlib.patheffects.Stroke`` arguments)."""
 
 
 def _outline_keys(ph, ids, level):
@@ -205,11 +208,14 @@ def slice_outlines(ph, axis="z", value=0.0, level="organ", resolution=0.1):
 
 
 def plot_outlines(ph, axis="z", value=0.0, ax=None, level="organ", resolution=0.1,
-                  swap=False, **style):
+                  swap=False, halo=True, **style):
     """Draw the region outlines of :func:`slice_outlines` on ``ax`` (for example over a dose
     map). ``swap=True`` puts the second in-plane axis horizontal. ``style`` overrides
-    :data:`OUTLINE_STYLE` (``color``, ``linewidth``, ``alpha``, ...). Returns the
+    :data:`OUTLINE_STYLE` (``color``, ``linewidth``, ``alpha``, ...), e.g. ``color="black"``.
+    ``halo`` draws a thin dark edge under each line (:data:`OUTLINE_HALO`; ``False`` for none,
+    or a dict of ``Stroke`` arguments) so white lines stay visible on light colors. Returns the
     ``LineCollection``."""
+    from matplotlib import patheffects as pe
     from matplotlib.collections import LineCollection
 
     if ax is None:
@@ -218,6 +224,9 @@ def plot_outlines(ph, axis="z", value=0.0, ax=None, level="organ", resolution=0.
     if swap:
         seg = seg[:, :, ::-1]
     lc = LineCollection(seg, **(OUTLINE_STYLE | style))
+    if halo:
+        h = OUTLINE_HALO | (halo if isinstance(halo, dict) else {})
+        lc.set_path_effects([pe.Stroke(**h), pe.Normal()])
     ax.add_collection(lc, autolim=False)
     return lc
 

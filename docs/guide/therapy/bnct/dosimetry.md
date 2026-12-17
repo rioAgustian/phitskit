@@ -415,7 +415,8 @@ res.plot_map("boron", log=True)               # one component, per ppm
 res.plot_slice(am, "z", 80.0, proto)          # organs colored by their weighted dose
 ```
 
-Both maps outline the phantom's regions (organ boundaries in thin dark lines) so you can see
+Both maps outline the phantom's regions (organ boundaries in thin white lines with a dark
+edge, readable on every color of `jet`) so you can see
 which organ each part of the dose falls in. Choose the boundaries with `outlines=`:
 
 ```python
@@ -423,7 +424,7 @@ res.plot_map("weighted", proto)                      # every organ boundary (def
 res.plot_map("weighted", proto, outlines="group")    # only between tissue groups
 res.plot_map("weighted", proto, outlines="body")     # skin outline only
 res.plot_map("weighted", proto, outlines=None)       # no outlines
-res.plot_map("weighted", proto, outline_style={"color": "white", "linewidth": 0.8})
+res.plot_map("weighted", proto, outline_style={"color": "black", "halo": False})
 ```
 
 The outlines are drawn in the middle plane of the map slab. For an MRCP phantom they are the

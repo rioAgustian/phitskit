@@ -57,3 +57,13 @@ def test_plot_map_draws_outlines(phantom, tmp_path, monkeypatch):
     assert any(isinstance(c, LineCollection) for c in ax.collections)
     ax = res.plot_slice(axis="y", value=0.0)
     assert any(isinstance(c, LineCollection) for c in ax.collections)
+
+
+def test_outlines_are_white_with_a_halo(phantom):
+    import matplotlib.pyplot as plt
+
+    _, ax = plt.subplots()
+    lc = pk.plot_outlines(phantom, "y", 0.0, ax)
+    assert np.allclose(lc.get_colors()[0][:3], 1.0) and len(lc.get_path_effects()) == 2
+    lc = pk.plot_outlines(phantom, "y", 0.0, ax, halo=False, color="black")
+    assert np.allclose(lc.get_colors()[0][:3], 0.0) and not lc.get_path_effects()

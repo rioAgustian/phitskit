@@ -1417,7 +1417,7 @@ class BNCTDoseResult:
         groups), ``"body"`` (skin only) or ``None``/``False`` (no outlines). They are drawn in
         the middle plane of the map slab, from ``phantom`` (default: the irradiated phantom).
         ``outline_style`` overrides the line style (:data:`phitskit.plotting.OUTLINE_STYLE`),
-        e.g. ``{"color": "white", "linewidth": 0.8}``."""
+        e.g. ``{"color": "black", "halo": False}``."""
         import matplotlib as mpl
         import matplotlib.pyplot as plt
 
