@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.12.1 — 2026-12-17
+
+- Region outlines on dose maps are now white with a thin dark edge, so they are visible on
+  every color of `jet` (the black lines of 0.12.0 disappeared in the dark blue).
+  `outline_style={"color": "black", "halo": False}` gives the old look;
+  `pk.plot_outlines(..., halo=False)` drops the edge.
+
 ## 0.12.0 — 2026-12-17
 
 **American spelling, and region outlines on dose maps**
