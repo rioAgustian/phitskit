@@ -257,8 +257,10 @@ BeamSetup: angle 60 deg, tilt 20 deg (direction -0.814, 0.470, -0.342)
 
 ![Beam set-up preview: axial cut, front and side views](../../../images/beam_setup_preview.png)
 
-The beam (red band, dashed axis, arrow), the beam port (red ring), the GTV, CTV and PTV and
-the outline of the BSA behind the port are drawn over the phantom. `beam` can be the BSA name,
+The beam (red band, dashed axis, arrow), the beam port (red ring) and the GTV, CTV and PTV
+are drawn over the phantom. The BSA (grey, dash-dot outline) is drawn where the plane through
+the target, parallel to each view, crosses its envelope cylinder; a set-up where it cuts into
+the body gets a red "BSA cuts ... cm into the body" label. `beam` can be the BSA name,
 a dump, a BSA model or a `BSAResult`; it sets the beam radius and the BSA drawn.
 
 | Option | Meaning |
@@ -304,6 +306,13 @@ The clearance uses the outer cylinder of the phitskit BSA model, with its flat f
 the beam port. A real treatment cannot put the assembly into the patient. When the clearance
 is negative (lateral head beams often hit the shoulder), change the angle or tilt, or increase
 `gap`. A larger gap also changes the beam that reaches the tumour.
+
+`beam_setup` warns (`pk.BeamSetupWarning`) about such a set-up, and `simulate_bnct` refuses it
+with `pk.BSACollisionError` before PHITS starts. Pass `allow_collision=True` to run it anyway,
+for example to study a beam that a collimator extension would deliver. The check works the same
+in every phantom: all tetrahedron vertices of an MRCP (`pk.beam_setup(bsa, "AM", ...)` loads
+it), all voxel corners of an ICRP 110 phantom and the voxelised ORNL body. It needs the loaded
+phantom, so `simulate_bnct_mrcp` without `phantom=` skips it.
 
 ## Dose components
 

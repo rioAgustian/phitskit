@@ -20,6 +20,7 @@ treatment cannot do: move the angle, the gap or the target then.
 """
 from __future__ import annotations
 
+import warnings
 from dataclasses import dataclass, field
 
 import numpy as np
@@ -27,7 +28,16 @@ import numpy as np
 from .bnct_dose import (TumourSphere, _centres_and_points, _direction, _inside_body, _rotation,
                         _spec, aim_beam, beam_angles, beam_direction, organ_centroid)
 
-__all__ = ["BeamSetup", "beam_setup", "plot_beam_setup", "plot_beam_setup_3d"]
+__all__ = ["BeamSetup", "BeamSetupWarning", "BSACollisionError", "beam_setup", "plot_beam_setup",
+           "plot_beam_setup_3d"]
+
+
+class BeamSetupWarning(UserWarning):
+    """The BSA would cut into the body, or the beam port is inside it."""
+
+
+class BSACollisionError(ValueError):
+    """:func:`phitskit.simulate_bnct` refuses a set-up where the BSA cuts into the body."""
 
 _BEAM = "#C0392B"
 _BSA = "#5D6D7E"
@@ -200,14 +210,16 @@ class BeamSetup:
                            **slice_kw)
                 ia, ib = [i for i in range(3) if i != k]
                 proj = (lambda P, ia=ia, ib=ib: np.atleast_2d(P)[:, [ia, ib]])
+                cut = (k, float(centre[k]), ia, ib, 1)
                 title = f"{v} cut, {normal} = {centre[k]:.1f} cm"
             else:
                 plot_projection(ph, v, ax=ax, legend=False, title=False, **slice_kw)
-                ua, usgn, va, _, _ = VIEWS[v]
+                ua, usgn, va, kn, _ = VIEWS[v]
                 proj = (lambda P, ua=ua, usgn=usgn, va=va:
                         np.column_stack([usgn * np.atleast_2d(P)[:, ua], np.atleast_2d(P)[:, va]]))
+                cut = (kn, float(centre[kn]), ua, va, usgn)   # BSA: plane through the target
                 title = f"{v} view"
-            self._draw(ax, proj, show_bsa)
+            self._draw(ax, proj, show_bsa, cut)
             if window is not None:
                 c = proj(centre)[0]
                 flip = ax.yaxis_inverted()
@@ -216,6 +228,11 @@ class BeamSetup:
             else:
                 ax.autoscale()
             ax.set_title(f"{title}\nangle {self.angle:g}°, tilt {self.tilt:g}°", fontsize=10)
+            if self.collides:
+                ax.text(0.5, 0.02, f"BSA cuts {-self.clearance:.1f} cm into the body",
+                        transform=ax.transAxes, ha="center", va="bottom", color="white",
+                        fontsize=9, fontweight="bold", zorder=10,
+                        bbox=dict(boxstyle="round", fc=_BEAM, ec="none"))
             out.append(ax)
         if legend and out:
             hs, ls = out[0].get_legend_handles_labels()
@@ -223,7 +240,7 @@ class BeamSetup:
                                  frameon=False, bbox_to_anchor=(0.5, -0.04))
         return out
 
-    def _draw(self, ax, proj, show_bsa):
+    def _draw(self, ax, proj, show_bsa, cut):
         from matplotlib.patches import Circle, Polygon
         from scipy.spatial import ConvexHull
 
@@ -238,9 +255,29 @@ class BeamSetup:
         if show_bsa and self.bsa is not None:
             t0, t1 = self._bsa_span()
             h = hull(self._cylinder_points(t0, t1, self.bsa.radius))
-            ax.add_patch(Polygon(h, closed=True, fc=_BSA, ec="none", alpha=0.12, zorder=2.5))
-            ax.add_patch(Polygon(h, closed=True, fill=False, ec="#2C3E50", lw=1.4, ls="-.",
-                                 zorder=2.6, label="BSA envelope"))
+            # the BSA where the plane through the target (parallel to the view) crosses it;
+            # a projection of the whole assembly would cover the body and mislead
+            if cut is not None:
+                from matplotlib.lines import Line2D
+
+                k, val, ia, ib, sgn = cut
+                (a0, b0), (a1, b1) = h.min(0), h.max(0)
+                pad = 1.0
+                A, B = np.meshgrid(np.linspace(a0 - pad, a1 + pad, 600),
+                                   np.linspace(b0 - pad, b1 + pad, 600))
+                P = np.zeros(A.shape + (3,))
+                P[..., ia], P[..., ib], P[..., k] = sgn * A, B, val
+                q = P - self.position
+                t = q @ d
+                rho = np.linalg.norm(q - t[..., None] * d, axis=-1)
+                inside = ((t >= t0) & (t <= t1) & (rho <= self.bsa.radius)).astype(float)
+                if inside.any():
+                    ax.contourf(A, B, inside, levels=[0.5, 1.5], colors=[_BSA], alpha=0.12,
+                                zorder=2.5)
+                    ax.contour(A, B, inside, levels=[0.5], colors="#2C3E50", linewidths=1.4,
+                               linestyles="-.", zorder=2.6)
+                ax.add_line(Line2D([], [], color="#2C3E50", lw=1.4, ls="-.",
+                                   label="BSA (in the plane of the target)"))
         ax.add_patch(Polygon(hull(self._cylinder_points(0.0, self.beam_length, self.radius)),
                              closed=True, fc=_BEAM, ec="none", alpha=0.25, zorder=3,
                              label="beam"))
@@ -364,7 +401,8 @@ class BeamSetup:
 
 def beam_setup(beam=None, phantom=None, position=None, direction="+x", tumour=None,
                gap: float = 2.0, angle=None, tilt=None, target=None, radius=None,
-               chunk: int = 1_000_000) -> BeamSetup:
+               chunk: int = 1_000_000, warn: bool = True, phits_path=None,
+               phantom_dir=None) -> BeamSetup:
     """Place the beam as :func:`phitskit.simulate_bnct` will, without running PHITS.
 
     Parameters
@@ -373,12 +411,22 @@ def beam_setup(beam=None, phantom=None, position=None, direction="+x", tumour=No
         (``pk.load_bsa(...)``), a :class:`phitskit.BSAResult`, or just the BSA name
         (``"kansai"``, ``"ardana-sardjono"``). It gives the beam radius and the BSA drawn
         behind the port; None draws the beam only.
-    phantom : any loaded phitskit phantom.
+    phantom : any loaded phitskit phantom: MRCP (ICRP 145 mesh, :func:`phitskit.load_mrcp`),
+        ICRP 110 voxel (:func:`phitskit.load_voxel`) or ORNL (:func:`phitskit.load_ornl`).
+        ``"AM"`` or ``"AF"`` loads the MRCP phantom (with ``phits_path``/``phantom_dir``).
     position, direction, angle, tilt, tumour, gap : as in :func:`phitskit.simulate_bnct`.
         Without ``position`` the port is aimed at ``tumour`` (or ``target``), ``gap`` cm from
         the skin.
     target : what to aim at when there is no tumour: organ name, tissue group or a point.
     radius : beam radius [cm] (default: the BSA aperture).
+    warn : issue a :class:`BeamSetupWarning` when the BSA cuts into the body or the port is
+        inside it.
+
+    Notes
+    -----
+    The collision check uses every element of the phantom: all tetrahedron vertices of an
+    MRCP, all voxel corners of an ICRP 110 phantom, the voxelised ORNL body. The BSA is its
+    envelope cylinder (radius ``bsa.radius``, from its rear face to the beam port).
 
     Returns
     -------
@@ -387,6 +435,12 @@ def beam_setup(beam=None, phantom=None, position=None, direction="+x", tumour=No
     """
     if phantom is None:
         raise ValueError("give the phantom (pk.load_mrcp, pk.load_voxel or pk.load_ornl)")
+    if isinstance(phantom, str):
+        from .phantom import load_mrcp
+
+        if phantom.upper() not in ("AM", "AF"):
+            raise ValueError("phantom as text must be 'AM' or 'AF' (MRCP); load others first")
+        phantom = load_mrcp(phantom.upper(), phits_path=phits_path, phantom_dir=phantom_dir)
     if angle is not None or tilt is not None:
         direction = beam_direction(angle or 0.0, tilt or 0.0)
     d = _direction(direction)
@@ -448,9 +502,18 @@ def beam_setup(beam=None, phantom=None, position=None, direction="+x", tumour=No
         if miss > rad:
             notes.append(f"the beam axis passes {miss:.1f} cm from the target")
     in_body = bool(_inside_body(_spec(phantom), position))
-    return BeamSetup(phantom, position, d, rad, point, tumour, model, gap, depth,
-                     None if span is None else float(clear), in_body,
-                     beam_length=max(t_far + 5.0, 20.0), notes=notes)
+    setup = BeamSetup(phantom, position, d, rad, point, tumour, model, gap, depth,
+                      None if span is None else float(clear), in_body,
+                      beam_length=max(t_far + 5.0, 20.0), notes=notes)
+    if warn and setup.collides:
+        warnings.warn(f"at angle {setup.angle:g} deg, tilt {setup.tilt:g} deg the BSA cuts "
+                      f"{-setup.clearance:.1f} cm into the body: this set-up is not possible. "
+                      "Change the angle or tilt, or increase gap.", BeamSetupWarning,
+                      stacklevel=2)
+    if warn and in_body:
+        warnings.warn("the beam port is inside the body; simulate_bnct will refuse it",
+                      BeamSetupWarning, stacklevel=2)
+    return setup
 
 
 def plot_beam_setup(beam=None, phantom=None, views=("axial", "front", "side"), window=35.0,
