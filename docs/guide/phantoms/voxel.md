@@ -90,5 +90,5 @@ have clear causes:
 | lungs | 1.201 | 1.199 | — |
 | cortical_bone | 4.399 | 4.444 | — |
 
-Notebook [`02_ICRP110_voxel_vs_MRCP`](https://github.com/rioAgustian/phitskit/blob/main/notebooks/02_ICRP110_voxel_vs_MRCP.ipynb)
+Notebook [`02_ICRP110_voxel_vs_MRCP`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/02_ICRP110_voxel_vs_MRCP.ipynb)
 reproduces this table for all groups.

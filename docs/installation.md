@@ -25,10 +25,14 @@ To get changes on `main` that are not released yet, install the small source arc
 pip install "phitskit[interactive] @ https://github.com/rioAgustian/phitskit/archive/refs/heads/main.zip"
 ```
 
-!!! tip "Why not `git+https://...`?"
-    `pip install git+https://github.com/rioAgustian/phitskit` still works, but it clones the
-    whole repository (example notebooks with their outputs, docs images: about 30 MB) and
-    builds the package on your machine, which is much slower, especially on Windows.
+You can also install straight from GitHub:
+
+```bash
+pip install -U git+https://github.com/rioAgustian/phitskit
+```
+
+`main` holds only code and text (about 1 MB), so this downloads no images. The figures, the
+interactive 3D pages and the executed notebooks live on the separate `media` branch.
 
 ### Optional extras
 
@@ -59,6 +63,18 @@ pytest
 ```
 
 The tests use a small synthetic tetrahedral mesh and voxel lattice, so they run without the ICRP data.
+
+### Figures and notebooks (`media` branch)
+
+Docs images (`docs/images/`), interactive pages (`docs/assets/interactive/`) and the executed
+notebooks are kept on the `media` branch, so that installing from GitHub stays small.
+
+- `mkdocs build`, `mkdocs serve` and `mkdocs gh-deploy` fetch the media automatically (a hook in
+  `mkdocs.yml`). To fetch them by hand: `python tools/media.py fetch`.
+- After adding or changing a figure in `docs/images/`, or running a notebook, publish it with
+  `python tools/media.py publish`. This pushes the media to the `media` branch and clears the
+  notebook outputs on `main`; then commit the cleared notebooks as usual.
+- A test fails if images or notebook outputs are committed to `main`.
 
 ## Tell phitskit where PHITS is
 
