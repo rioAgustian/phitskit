@@ -20,7 +20,7 @@ writes the input, runs PHITS and reads the results.
 
     ---
 
-    ![Optimised Ardana & Sardjono BSA](../../images/ardana_sardjono_bsa_section.png)
+    ![Optimized Ardana & Sardjono BSA](../../images/ardana_sardjono_bsa_section.png)
 
     Accelerator-based beam shaping assemblies (BSA), the port neutron spectrum and the five
     IAEA free-beam criteria.

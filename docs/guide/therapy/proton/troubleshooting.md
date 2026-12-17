@@ -59,11 +59,11 @@ the analytical model
 :   Check `energy_spread`: 0.01 means 1 % (1 sigma), not 0.01 %. A larger spread lowers and
     widens the peak.
 
-**R80 differs from `csda_range_water` by a few millimetres**
+**R80 differs from `csda_range_water` by a few millimeters**
 :   Some difference is normal. R80 estimates the mean range, which is slightly shorter than the
     CSDA range. The stopping powers also depend on the mean excitation energy of water: PHITS
     and phitskit use 75 eV, ICRU Report 90 recommends 78 eV, and the two give ranges a few tenths
-    of a percent apart. A difference of a centimetre or more points to a real problem, such as
+    of a percent apart. A difference of a centimeter or more points to a real problem, such as
     the wrong energy or density.
 
 **The dose with a narrow tally is much lower than with the default tally**
@@ -100,7 +100,7 @@ the analytical model
     `pk.sobp_energies(proximal, distal)`.
 
 **Too much dose beyond the target**
-:   Use `distal_weight=0.5` to penalise dose beyond the distal edge.
+:   Use `distal_weight=0.5` to penalize dose beyond the distal edge.
 
 ## Other particles
 

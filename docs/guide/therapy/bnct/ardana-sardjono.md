@@ -1,11 +1,11 @@
-# BNCT: optimised Ardana & Sardjono BSA
+# BNCT: optimized Ardana & Sardjono BSA
 
-phitskit includes the Bayesian-optimised version of the beam shaping assembly (BSA) of
-**Ardana & Sardjono (2017)**. The baseline layout was optimised over nine dimensions with a
+phitskit includes the Bayesian-optimized version of the beam shaping assembly (BSA) of
+**Ardana & Sardjono (2017)**. The baseline layout was optimized over nine dimensions with a
 multi-fidelity Tree-structured Parzen Estimator search (Optuna, PHITS with weight windows)
 against the five IAEA free-beam criteria. The default is the best compromise design, **R-0223**.
 
-![Optimised Ardana & Sardjono BSA](../../../images/ardana_sardjono_bsa_section.png)
+![Optimized Ardana & Sardjono BSA](../../../images/ardana_sardjono_bsa_section.png)
 
 30 MeV, 1 mA protons (uniform disc, 5 cm radius) hit a 0.5 cm Be target (6 cm radius) that sits
 in the first Al moderator. Downstream are:
@@ -39,7 +39,7 @@ Every tool for the Kansai BSA works the same way: `write_bsa_input`, `simulate_b
 
 ## Design variables
 
-The parameters keep the names used in the optimisation (`var_1` ... `var_9`, in cm):
+The parameters keep the names used in the optimization (`var_1` ... `var_9`, in cm):
 
 | Variable | Part | R-0223 |
 |---|---|---|
@@ -85,7 +85,7 @@ either reading of `var_7`.
 | PbF2 | 7.55 | PbF2 |
 | Bi | 9.78 | Bi |
 
-## Differences from the original optimisation input
+## Differences from the original optimization input
 
 - **Exit plane.** The original input scores in a 0.1 cm void phantom behind the aperture.
   phitskit scores in its standard 1 cm port disc in the vacuum beyond the port, with the same
@@ -93,7 +93,7 @@ either reading of `var_7`.
 - **Energy range.** The tallies reach 40 MeV, not 20 MeV, so neutrons above 20 MeV are
   included.
 - **Kerma constant.** The fast-neutron kerma uses `C = 1.535e-11`, from the total atoms per
-  gram of tissue (`pk.kerma_constant`). The optimisation used `C = 9.668e-12`, so phitskit's
+  gram of tissue (`pk.kerma_constant`). The optimization used `C = 9.668e-12`, so phitskit's
   fast dose is expected to be about 1.59 times higher.
 - **Proton source.** The source sits 0.5 cm inside the beam line, not on its first plane.
 

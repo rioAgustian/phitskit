@@ -1,7 +1,7 @@
 # BNCT: Kansai BNCT Medical Center BSA
 
 phitskit builds the beam shaping assembly (BSA) of the **Kansai BNCT Medical Center**, Osaka
-Medical and Pharmaceutical University, as a ready-to-run PHITS model. The centre uses the
+Medical and Pharmaceutical University, as a ready-to-run PHITS model. The center uses the
 Sumitomo Heavy Industries **NeuCure** system (C-BENS type): 30 MeV, 1 mA protons from the HM-30
 cyclotron hit a beryllium target, and the fast neutrons are moderated by Pb, Fe, Al and CaF2 into
 an epithermal beam with a peak near 27 keV.
@@ -12,7 +12,7 @@ an epithermal beam with a peak near 27 keV.
     The manufacturer has not published the BSA drawings. phitskit uses every published number
     (energy, current, target, layer order and materials, collimators, the position of the BSA
     exit) and scales the remaining dimensions from the published drawing (IAEA CRCP-BOR-002,
-    Fig. X-1). Each dimension is labelled *published*, *inferred*, *estimated* or *assumed*:
+    Fig. X-1). Each dimension is labeled *published*, *inferred*, *estimated* or *assumed*:
     see `bsa.dimensions()`. Compare the simulated port spectrum with the measured beam
     (epithermal flux 1.2 × 10⁹ cm⁻² s⁻¹ at 1 mA) before using absolute values.
 
@@ -53,8 +53,8 @@ are the same, exactly like `simulate_water`.
     - `"wwg-generate"` writes a `[T-WWG]` tally (xyz mesh over the assembly, all particles) that
       produces `wwg.out`;
     - `"importance"` uses fixed cell importances, splitting by 2 per layer from the Pb to the CaF2
-      (1 to 16, not optimised);
-    - `"none"` gives analogue transport.
+      (1 to 16, not optimized);
+    - `"none"` gives analog transport.
 - `predefined_materials=True` uses the PHITS predefined material database (`@LEAD@`, `@CAF2@`,
   ..., PHITS 3.37 or later). `False` writes the same compositions element by element for older
   PHITS versions.

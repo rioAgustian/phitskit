@@ -34,7 +34,7 @@ expected range : 15.77 cm
 ```
 
 The defaults describe a typical clinical pencil beam: 1 % energy spread, a Gaussian spot with
-sigma 3 mm, aimed along +z at the centre of the phantom, starting 1 cm in front of it.
+sigma 3 mm, aimed along +z at the center of the phantom, starting 1 cm in front of it.
 `range_csda` is the continuous-slowing-down range in water. It tells you, before any simulation,
 where the Bragg peak will be. All the options are in
 [Beam, phantom and simulation options](options.md#the-beam).

@@ -4,7 +4,7 @@
 
 ::: phitskit.bnct_dose.BNCTDoseResult
 
-::: phitskit.bnct_dose.TumourSphere
+::: phitskit.bnct_dose.TumorSphere
 
 ::: phitskit.bnct_dose.BNCTProtocol
 

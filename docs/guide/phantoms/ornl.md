@@ -1,4 +1,4 @@
-# ORNL stylised phantoms
+# ORNL stylized phantoms
 
 The ORNL family (Cristy & Eckerman 1987; Eckerman, Cristy & Ryman 1996) describes the body and
 its organs with **quadric surfaces**: planes, ellipsoids, elliptical cylinders, truncated cones and
@@ -86,9 +86,9 @@ Organ cells are the cells that are not void, outer void, air or the source. Name
 `$` comment on each cell card. A cell called only `contents` takes the name of the cell before it
 (e.g. `stomach contents`).
 
-## Voxelisation, cuts and views
+## Voxelization, cuts and views
 
-On first load the geometry is **voxelised** (default 0.2 cm, 4–40 s per phantom) and cached.
+On first load the geometry is **voxelized** (default 0.2 cm, 4–40 s per phantom) and cached.
 The voxel grid is used for volumes and for the 3D-like views. Two steps keep the figures exact:
 
 - **Planar cuts** are evaluated directly from the surfaces at `slice_resolution` (default 0.1 cm):

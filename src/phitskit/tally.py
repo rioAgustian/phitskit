@@ -23,6 +23,8 @@ from pathlib import Path
 
 import numpy as np
 
+from ._compat import renamed_kwargs
+
 __all__ = ["Table", "Map", "Tally", "read_tally", "read_depth_dose", "read_let_spectra",
            "dose_averaged_let"]
 
@@ -90,7 +92,7 @@ class Table:
 @dataclass
 class Map:
     """A 2D result: ``values[row, col]`` with row coordinates ``y`` and column coordinates ``x``
-    (bin centres in the plot's own axes, as written in the ``hc:`` line).
+    (bin centers in the plot's own axes, as written in the ``hc:`` line).
 
     ``xlabel`` and ``ylabel`` are PHITS's axis titles (for example ``"z [cm]"`` and
     ``"x [cm]"`` for ``axis = xz``): they say which physical axis ``x`` and ``y`` are.
@@ -267,7 +269,7 @@ def read_tally(path, errors: bool = True) -> Tally:
                 while j < n and len(vals) < need and _ROW.match(lines[j]):
                     vals += _nums(lines[j])
                     j += 1
-                if len(vals) == need and not (nx == 1 and dx == 1):   # skip colour-legend blocks
+                if len(vals) == need and not (nx == 1 and dx == 1):   # skip color-legend blocks
                     tally.maps.append(Map(np.array(vals, float).reshape(ny, nx),
                                           np.linspace(x0, x1, nx), np.linspace(y0, y1, ny),
                                           dict(page), labels["x"], labels["y"]))
@@ -287,7 +289,7 @@ def read_tally(path, errors: bool = True) -> Tally:
 def read_depth_dose(path, part="all"):
     """Depth-dose curve from a ``[T-Deposit]`` with ``axis = z``.
 
-    Returns ``(z_centre_cm, value, relative_error)``. Use ``mesh = r-z`` with one radial bin
+    Returns ``(z_center_cm, value, relative_error)``. Use ``mesh = r-z`` with one radial bin
     (a large ``rmax`` gives the integral depth dose, a small one the central-axis dose).
     """
     t = read_tally(path)
@@ -301,7 +303,7 @@ def read_depth_dose(path, part="all"):
 def read_let_spectra(path, part="all"):
     """LET spectra from a ``[T-LET]`` with ``axis = let`` and a z mesh.
 
-    Returns ``(z_lower, z_upper, let_centre, spectra)``; ``spectra[k]`` is the dose per
+    Returns ``(z_lower, z_upper, let_center, spectra)``; ``spectra[k]`` is the dose per
     unit LET in depth bin ``k`` (``unit = 2``: MeV/(keV/um)/source).
 
     Both PHITS layouts are read:
@@ -346,9 +348,10 @@ def read_let_spectra(path, part="all"):
     return np.array(zl, float), np.array(zu, float), let, np.array(spec)
 
 
-def dose_averaged_let(let_centre, spectra, let_width=None):
+@renamed_kwargs(let_centre="let_center")
+def dose_averaged_let(let_center, spectra, let_width=None):
     """Dose-averaged LET, ``LET_d = ∫ L d(L) dL / ∫ d(L) dL``, for each spectrum."""
-    L = np.asarray(let_centre, float)
+    L = np.asarray(let_center, float)
     w = np.gradient(L) if let_width is None else np.asarray(let_width, float)
     S = np.atleast_2d(spectra)
     num = (S * L * w).sum(1)

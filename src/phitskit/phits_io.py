@@ -210,7 +210,7 @@ def write_voxel_input(path, sex="AM", phits_path=None, voxel_dir=None, mode="gsh
                       tallies=None) -> Path:
     """Write a PHITS input for the ICRP 110 voxel phantom shipped with PHITS.
 
-    The organ cells, materials, colours and ``[Volume]`` are taken from
+    The organ cells, materials, colors and ``[Volume]`` are taken from
     ``<PHITS>/sample/icrp/voxel/(fe)male.inp`` with ``infl:{file}[n1-n2]`` (absolute
     path, nothing copied); the lattice is read from ``(fe)male-lattice.inp``.
 
@@ -332,7 +332,7 @@ _ORNL_SOURCE_CELL = re.compile(r"(?m)^(1\s+)1(\s+)-1\.87(\s+-1\b)")
 
 
 def _ornl_source_cell_to_air(cells: str) -> str:
-    """The ORNL samples hold their own source, a 1 cm sphere of caesium (cell 1, material 1,
+    """The ORNL samples hold their own source, a 1 cm sphere of cesium (cell 1, material 1,
     1.87 g/cm3) 100 cm in front of the body. With another source it would only scatter and
     absorb particles, so it is turned into air (material 2) like its surroundings."""
     return _ORNL_SOURCE_CELL.sub(r"\g<1>2\g<2>-0.00129\g<3>", cells, count=1)
@@ -341,7 +341,7 @@ def _ornl_source_cell_to_air(cells: str) -> str:
 def write_ornl_input(path, name="AMALE", ornl_dir=None, file=None, mode="gshow", source=None,
                      maxcas=100000, maxbch=10, gshow_axis="xz", nmesh=(200, 1, 400),
                      title=None, material=None, parameters=None, tallies=None) -> Path:
-    """Write a PHITS input for an ORNL stylised phantom.
+    """Write a PHITS input for an ORNL stylized phantom.
 
     ``[Material]``, ``[Transform]``, ``[Surface]``, ``[Cell]`` and ``[Volume]`` are taken from
     the phantom's own PHITS input, so any correction made to that file is picked up the next

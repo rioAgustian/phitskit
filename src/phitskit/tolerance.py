@@ -27,7 +27,7 @@ Limitations
 * phitskit scores the **mean** dose of each organ. A ``max`` limit (point or small-volume dose)
   is compared with the mean, which is a lower bound of the peak: ``exceeded`` is certain, but
   ``ok`` does not prove that the peak is below the limit (status ``ok (mean only)``). In BNCT the
-  peak of skin, mucosa and brain near the beam is often 2-3 times the organ mean; use the tumour
+  peak of skin, mucosa and brain near the beam is often 2-3 times the organ mean; use the tumor
   mesh or the dose maps for peaks.
 * The linear-quadratic conversion of fractionated limits to one fraction is uncertain above
   about 8-10 Gy per fraction; the ``tg101`` and ``bnct`` limits are measured single-session data
@@ -166,13 +166,13 @@ _CONT = r"content|air|blood"
 TOLERANCE_LIMITS: list[ToleranceLimit] = [
     # ---- BNCT clinical (single session, Gy-Eq)
     _L("brain", r"^brain$|^brain_|_brain$", 12.0, "max",
-       "Symptomatic brain radiation necrosis and brain oedema (headache, seizures, neurological "
+       "Symptomatic brain radiation necrosis and brain edema (headache, seizures, neurological "
        "deficits; treated with steroids or bevacizumab).",
-       "Normal-brain peak 10-12 Gy (IsoE) used in BNCT; brain oedema in 48 % (grade 3: 11 %) "
+       "Normal-brain peak 10-12 Gy (IsoE) used in BNCT; brain edema in 48 % (grade 3: 11 %) "
        "of JG002 patients at median peak 10.9 Gy-Eq (re-irradiated brain).",
        "IAEA2023", "bnct"),
     _L("brain", r"^brain$|^brain_|_brain$", 6.0, "mean",
-       "Brain radiation necrosis, oedema and late cognitive decline.",
+       "Brain radiation necrosis, edema and late cognitive decline.",
        "Mean normal-brain dose 2-6 Gy (W) without grade 3-4 toxicity (first-line BNCT).",
        "IAEA2023", "bnct"),
     _L("oral_mucosa", r"oral_mucosa|mucosa", 12.0, "max",
@@ -198,7 +198,7 @@ TOLERANCE_LIMITS: list[ToleranceLimit] = [
     _L("cochlea", r"cochlea|inner_ear", 9.0, "max",
        "Sensorineural hearing loss.", "Grade 3+ hearing loss.", "TG101", "tg101"),
     _L("oesophagus", r"oesophag|esophag", 15.4, "max",
-       "Oesophageal stenosis or fistula; acute oesophagitis (dysphagia).",
+       "Esophageal stenosis or fistula; acute esophagitis (dysphagia).",
        "Grade 3+ stenosis / fistula.", "TG101", "tg101"),
     _L("trachea", r"trachea", 20.2, "max", "Tracheal stenosis or fistula.",
        "Grade 3+ stenosis / fistula.", "TG101", "tg101"),
@@ -251,9 +251,9 @@ TOLERANCE_LIMITS: list[ToleranceLimit] = [
        "hyperprolactinaemia.", "Dmax < 50 Gy.", "AIRO2014", "conventional", "eqd2", 2.0),
     _L("mandible", r"mandible", 70.0, "max", "Osteoradionecrosis of the jaw.",
        "Dmax(1 cc) 70-73.5 Gy.", "AIRO2014", "conventional", "eqd2", 3.0),
-    _L("larynx", r"larynx", 44.0, "mean", "Laryngeal oedema, dysphonia, aspiration.",
+    _L("larynx", r"larynx", 44.0, "mean", "Laryngeal edema, dysphonia, aspiration.",
        "Mean < 44 Gy.", "QUANTEC", "conventional", "eqd2", 3.0),
-    _L("oesophagus", r"oesophag|esophag", 34.0, "mean", "Acute oesophagitis (grade 3+).",
+    _L("oesophagus", r"oesophag|esophag", 34.0, "mean", "Acute esophagitis (grade 3+).",
        "Mean < 34 Gy: 5-20 %.", "QUANTEC", "conventional", "eqd2", 10.0),
     _L("lungs", r"lung", 20.0, "mean", "Symptomatic radiation pneumonitis.",
        "Mean 20 Gy: ~20 %.", "QUANTEC", "conventional", "eqd2", 3.0, exclude=_CONT),
@@ -276,7 +276,7 @@ TOLERANCE_LIMITS: list[ToleranceLimit] = [
     _L("lens", r"lens", 0.5, "mean", "Lens opacities and cataract (years later).",
        "Threshold ~0.5 Gy (ICRP 118).", "ICRP118", "icrp118"),
     _L("red_bone_marrow", r"spongiosa|spogiosa", 0.5, "mean",
-       "Depression of blood cell production (haematopoiesis); mean over all spongiosa (red marrow).",
+       "Depression of blood cell production (hematopoiesis); mean over all spongiosa (red marrow).",
        "Threshold ~0.5 Gy.",
        "ICRP118", "icrp118"),
     _L("testes", r"testis|testes", 0.1, "mean", "Temporary sterility (low sperm count).",

@@ -120,7 +120,7 @@ PHITS are correct and tallies are per source proton. `multiply=` uses each parti
 this lowers the noise of the transport in the phantom, not the uncertainty of the dump.
 
 !!! note "Leakage around the port"
-    The dump holds everything that leaves the exit face, not only the port. The modelled Kansai
+    The dump holds everything that leaves the exit face, not only the port. The modeled Kansai
     assembly leaks photons around it: 30 to 45 cm from the axis their current is about twice that
     at the port, and it gives the chest a photon dose comparable to the head's when the beam is on
     the brain. `dump.select(rmax=dump.port_radius)` keeps the beam through the port only, to see

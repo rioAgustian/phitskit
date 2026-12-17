@@ -10,7 +10,7 @@ All three phantom types use the same coordinate system, in **cm**:
 | +y | **posterior** (towards the back) |
 | +z | **superior** (towards the head) |
 
-The phantoms stand upright. The ICRP phantoms are centred near the origin; the ORNL phantoms
+The phantoms stand upright. The ICRP phantoms are centered near the origin; the ORNL phantoms
 have z = 0 at the base of the trunk (legs below, head above). In every phantom the liver lies
 at −x and the spleen at +x, posterior.
 
@@ -33,7 +33,7 @@ Tick labels always show true coordinates, including on axes that are mirrored fo
 |---|---|---|
 | MRCP | 100–14000 (187 organs and sub-regions) | universe = cell = material number; `.ele` attribute |
 | ICRP 110 voxel | 1–141 (`pk.ICRP110_ORGANS`) | universe = cell number; lattice values |
-| ORNL stylised | the cell numbers of the input (e.g. 10 liver, 44 thyroid, 63 trunk) | cell number |
+| ORNL stylized | the cell numbers of the input (e.g. 10 liver, 44 thyroid, 63 trunk) | cell number |
 
 Because the PHITS region (cell) number equals the organ ID, `[t-deposit] mesh=reg` results map
 directly onto every phantom type.
@@ -55,9 +55,9 @@ the patterns below. The first match wins. ORNL cells are grouped by
 [`ornl_group`](../api/ornl.md#phitskit.ornl.ornl_group), which also uses the material
 (lung, skeleton) and separates heart wall from heart contents (blood).
 [`tissue_group(name)`](../api/organs.md#phitskit.organs.tissue_group) applies the rules, and
-`pk.GROUP_COLORS` holds the colours.
+`pk.GROUP_COLORS` holds the colors.
 
-| Colour | Group | Hex | Name patterns (regex) |
+| Color | Group | Hex | Name patterns (regex) |
 |---|---|---|---|
 | <span class="swatch" style="background:#E3AE8C"></span> | `skin` | `#E3AE8C` | `^skin` |
 | <span class="swatch" style="background:#B4554B"></span> | `muscle` | `#B4554B` | `^muscle` |

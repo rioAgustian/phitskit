@@ -130,7 +130,7 @@ files keep the results PHITS wrote at the last completed batch.
 
 ## ORNL phantom folder
 
-The ORNL stylised phantoms are bundled with phitskit, so nothing is needed. To use your own or
+The ORNL stylized phantoms are bundled with phitskit, so nothing is needed. To use your own or
 corrected inputs, keep them in one folder with a sub-folder per phantom
 (`NEWB/NEWB_phits.inp`, …, `AMALE/AMALE_phits.inp`), then either pass `ornl_dir=` or set the
 environment variable once:

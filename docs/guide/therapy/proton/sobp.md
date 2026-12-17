@@ -1,6 +1,6 @@
 # Tutorial 2: a spread-out Bragg peak
 
-A single Bragg peak covers only a few millimetres. To give a uniform dose to a target from 10 to
+A single Bragg peak covers only a few millimeters. To give a uniform dose to a target from 10 to
 15 cm deep, you add Bragg peaks of many energies, each with the right weight. The sum is a
 **spread-out Bragg peak** (SOBP).
 
@@ -145,7 +145,7 @@ left out of the table (here 19 of the 20 energies are used).
 
 ```python
 plan = pk.design_sobp(lib, proximal, distal, margin=0.2)        # fit only 10.2 to 14.8 cm
-plan = pk.design_sobp(lib, proximal, distal, distal_weight=0.5) # penalise dose beyond 15.3 cm
+plan = pk.design_sobp(lib, proximal, distal, distal_weight=0.5) # penalize dose beyond 15.3 cm
 ```
 
 - `margin` leaves the edges of the target out of the fit.

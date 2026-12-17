@@ -2,9 +2,9 @@
 
 phitskit reads three families of computational human phantoms and gives them one API.
 
-| | ICRP 145 **mesh-type (MRCP)** | ICRP 110 **voxel** | **ORNL stylised** |
+| | ICRP 145 **mesh-type (MRCP)** | ICRP 110 **voxel** | **ORNL stylized** |
 |---|---|---|---|
-| Guide | [MRCP phantoms](mrcp.md) | [Voxel phantoms](voxel.md) | [ORNL stylised phantoms](ornl.md) |
+| Guide | [MRCP phantoms](mrcp.md) | [Voxel phantoms](voxel.md) | [ORNL stylized phantoms](ornl.md) |
 | Source | your PHITS installation | your PHITS installation | bundled with phitskit |
 | Load | `pk.load_mrcp("AM")` | `pk.load_voxel("AM")` | `pk.load_ornl("AMALE")` |
 

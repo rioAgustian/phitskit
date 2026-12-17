@@ -21,7 +21,7 @@ is compared with single-session limits from four sets:
 ```python
 import phitskit as pk
 
-res = pk.simulate_bnct(pk.load_dump("kansai"), pk.load_mrcp("AM"), angle=90, tumour=tum)
+res = pk.simulate_bnct(pk.load_dump("kansai"), pk.load_mrcp("AM"), angle=90, tumor=tum)
 proto = pk.BNCTProtocol()
 
 t = res.prescription_time(20.0, proto, "GTV", "D90")   # minutes for GTV D90 = 20 Gy-Eq
@@ -53,7 +53,7 @@ separate organs in the MRCP).
     dose) is compared with the organ mean, a lower bound of the peak: `exceeded` is certain,
     but `ok (mean only)` does not prove that the peak is below the limit. In BNCT the peak dose
     of skin, mucosa and brain near the beam port is often two to three times the organ mean.
-    Check peaks on the [dose map](dosimetry.md#figures) or with the tumour mesh.
+    Check peaks on the [dose map](dosimetry.md#figures) or with the tumor mesh.
 
 ## Your own limits
 
@@ -76,10 +76,10 @@ The trials behind the `bnct` limits report these side effects (accelerator BNCT,
 
 | Trial | Patients | Most frequent effects |
 |---|---|---|
-| JHN002, recurrent head and neck cancer, mucosa peak 12 Gy-Eq | 21 | Hyperamylasaemia 86 % (grade 4: 71 %, transient), alopecia 95 %, nausea 81 %, dysgeusia 71 %, parotitis 67 %, oral mucositis 62 % (grade 3: 5 %), hyperprolactinaemia 57 %, dry mouth 43 %, dermatitis 43 % (grade 3: 5 %), conjunctivitis 33 %. Mucositis healed in a median 23 days, alopecia in 156 days. |
-| JG002, recurrent glioblastoma, scalp peak 8.5 Gy-Eq, brain peak median 10.9 Gy-Eq | 27 | Amylase increase 82 %, alopecia 67 %, brain oedema 48 % (grade 3: 11 %), nausea 26 %, optic nerve disorder 1 patient (grade 3). |
+| JHN002, recurrent head and neck cancer, mucosa peak 12 Gy-Eq | 21 | Hyperamylasemia 86 % (grade 4: 71 %, transient), alopecia 95 %, nausea 81 %, dysgeusia 71 %, parotitis 67 %, oral mucositis 62 % (grade 3: 5 %), hyperprolactinaemia 57 %, dry mouth 43 %, dermatitis 43 % (grade 3: 5 %), conjunctivitis 33 %. Mucositis healed in a median 23 days, alopecia in 156 days. |
+| JG002, recurrent glioblastoma, scalp peak 8.5 Gy-Eq, brain peak median 10.9 Gy-Eq | 27 | Amylase increase 82 %, alopecia 67 %, brain edema 48 % (grade 3: 11 %), nausea 26 %, optic nerve disorder 1 patient (grade 3). |
 
-Hyperamylasaemia and parotitis come from boron uptake in the salivary glands; brain oedema
+Hyperamylasemia and parotitis come from boron uptake in the salivary glands; brain edema
 and radiation necrosis are the main risk of re-irradiating the brain (IAEA 2023, section 13).
 
 ## Limits
@@ -88,8 +88,8 @@ and radiation necrosis are the main risk of re-irradiating the brain (IAEA 2023,
 
 | Organ | Metric | Limit (Gy-Eq) | Effect if exceeded | Endpoint | Source |
 |---|---|---|---|---|---|
-| brain | max | 12 | Symptomatic brain radiation necrosis and brain oedema (headache, seizures, neurological deficits; treated with steroids or bevacizumab). | Normal-brain peak 10-12 Gy (IsoE) used in BNCT; brain oedema in 48 % (grade 3: 11 %) of JG002 patients at median peak 10.9 Gy-Eq (re-irradiated brain). | IAEA2023 |
-| brain | mean | 6 | Brain radiation necrosis, oedema and late cognitive decline. | Mean normal-brain dose 2-6 Gy (W) without grade 3-4 toxicity (first-line BNCT). | IAEA2023 |
+| brain | max | 12 | Symptomatic brain radiation necrosis and brain edema (headache, seizures, neurological deficits; treated with steroids or bevacizumab). | Normal-brain peak 10-12 Gy (IsoE) used in BNCT; brain edema in 48 % (grade 3: 11 %) of JG002 patients at median peak 10.9 Gy-Eq (re-irradiated brain). | IAEA2023 |
+| brain | mean | 6 | Brain radiation necrosis, edema and late cognitive decline. | Mean normal-brain dose 2-6 Gy (W) without grade 3-4 toxicity (first-line BNCT). | IAEA2023 |
 | oral_mucosa | max | 12 | Oral mucositis (pain, dysphagia, weight loss); also dysgeusia and dry mouth. Usually heals within about 3-4 weeks. | Prescribed mucosa peak 12 Gy-Eq: mucositis grade 1-2 in 57 %, grade 3 in 5 % (JHN002); 10-12 Gy (W) in other BNCT trials. | JHN002 |
 | skin | max | 8.5 | Alopecia (hair loss, recovers in about 5 months), radiation dermatitis (erythema, desquamation); ulceration at much higher doses. | Scalp peak 8.5 Gy-Eq in JG002 (from the phase I trial): alopecia in 67 %, no grade 3-4 skin reactions. | JG002 |
 
@@ -101,7 +101,7 @@ and radiation necrosis are the main risk of re-irradiating the brain (IAEA 2023,
 | brainstem | max | 15 | Cranial neuropathy, brainstem necrosis. | Grade 3+ cranial neuropathy. | TG101 |
 | optic_pathway | max | 10 | Optic neuritis, optic neuropathy (vision loss). | Grade 3+ neuritis. | TG101 |
 | cochlea | max | 9 | Sensorineural hearing loss. | Grade 3+ hearing loss. | TG101 |
-| oesophagus | max | 15.4 | Oesophageal stenosis or fistula; acute oesophagitis (dysphagia). | Grade 3+ stenosis / fistula. | TG101 |
+| oesophagus | max | 15.4 | Esophageal stenosis or fistula; acute esophagitis (dysphagia). | Grade 3+ stenosis / fistula. | TG101 |
 | trachea | max | 20.2 | Tracheal stenosis or fistula. | Grade 3+ stenosis / fistula. | TG101 |
 | bronchi | max | 13.3 | Bronchial stenosis, atelectasis. | Grade 3+ stenosis / atelectasis. | TG101 |
 | heart | max | 22 | Pericarditis. | Grade 3+ pericarditis. | TG101 |
@@ -128,8 +128,8 @@ and radiation necrosis are the main risk of re-irradiating the brain (IAEA 2023,
 | thyroid | mean | 40 | 3 | 12.7 | Hypothyroidism (months to years later). | Mean < 40 Gy, V50 < 50 %. | Chow2022 |
 | pituitary | max | 50 | 2 | 13.2 | Hypopituitarism (growth hormone, gonadotropin, ACTH, TSH deficiency); hyperprolactinaemia. | Dmax < 50 Gy. | AIRO2014 |
 | mandible | max | 70 | 3 | 17.3 | Osteoradionecrosis of the jaw. | Dmax(1 cc) 70-73.5 Gy. | AIRO2014 |
-| larynx | mean | 44 | 3 | 13.4 | Laryngeal oedema, dysphonia, aspiration. | Mean < 44 Gy. | QUANTEC |
-| oesophagus | mean | 34 | 10 | 15.8 | Acute oesophagitis (grade 3+). | Mean < 34 Gy: 5-20 %. | QUANTEC |
+| larynx | mean | 44 | 3 | 13.4 | Laryngeal edema, dysphonia, aspiration. | Mean < 44 Gy. | QUANTEC |
+| oesophagus | mean | 34 | 10 | 15.8 | Acute esophagitis (grade 3+). | Mean < 34 Gy: 5-20 %. | QUANTEC |
 | lungs | mean | 20 | 3 | 8.6 | Symptomatic radiation pneumonitis. | Mean 20 Gy: ~20 %. | QUANTEC |
 | heart | mean | 26 | 3 | 10.0 | Pericarditis. | Mean < 26 Gy: < 15 %. | QUANTEC |
 | liver | mean | 30 | 2 | 10.0 | Radiation-induced liver disease. | Mean < 30-32 Gy: < 5 %. | QUANTEC |
@@ -144,7 +144,7 @@ and radiation necrosis are the main risk of re-irradiating the brain (IAEA 2023,
 | Organ | Metric | Limit (Gy-Eq) | Effect if exceeded | Endpoint | Source |
 |---|---|---|---|---|---|
 | lens | mean | 0.5 | Lens opacities and cataract (years later). | Threshold ~0.5 Gy (ICRP 118). | ICRP118 |
-| red_bone_marrow | mean | 0.5 | Depression of blood cell production (haematopoiesis); mean over all spongiosa (red marrow). | Threshold ~0.5 Gy. | ICRP118 |
+| red_bone_marrow | mean | 0.5 | Depression of blood cell production (hematopoiesis); mean over all spongiosa (red marrow). | Threshold ~0.5 Gy. | ICRP118 |
 | testes | mean | 0.1 | Temporary sterility (low sperm count). | Threshold ~0.1-0.15 Gy. | ICRP118 |
 | testes | mean | 3.5 | Permanent sterility. | Threshold 3.5-6 Gy. | ICRP118 |
 | ovaries | mean | 2.5 | Permanent sterility, early menopause. | Threshold 2.5-6 Gy. | ICRP118 |

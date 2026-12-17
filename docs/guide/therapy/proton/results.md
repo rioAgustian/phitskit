@@ -11,7 +11,7 @@ res = pk.simulate_water(pk.ProtonBeam(150), lateral=True, let=True)
 
 | Attribute | Content |
 |---|---|
-| `res.z` | centre of each depth bin [cm] |
+| `res.z` | center of each depth bin [cm] |
 | `res.dose` | energy deposited per bin per source proton [MeV] (relative units for the model) |
 | `res.err` | relative statistical error of each bin (0.01 = 1 %) |
 | `res.relative_dose` | `dose` divided by its maximum |
@@ -148,7 +148,7 @@ as in PHITS's `recommendation/ParticleTherapy`). `tab.series()` returns them all
 ```python
 m = t.maps[0]
 m.values             # values[row, column]
-m.x, m.y             # bin centres of the columns and rows, as plotted by PHITS
+m.x, m.y             # bin centers of the columns and rows, as plotted by PHITS
 m.xlabel, m.ylabel   # which physical axes they are, e.g. "z [cm]" and "x [cm]"
 m.error              # relative errors, read from <file>_err.out when it exists
 dose, x, z = m.oriented("x", "z")     # dose[i, j] at x[i], z[j], whatever PHITS's orientation
@@ -162,12 +162,12 @@ PHITS chooses the orientation of a 2D plot itself (for `axis = xz` it puts z hor
 | Function | Returns |
 |---|---|
 | `pk.read_depth_dose(path)` | `z, value, rel_err` of an `axis = z` tally |
-| `pk.read_let_spectra(path)` | `z_lower, z_upper, let_centre, spectra` of a `[T-LET]`, in either page layout |
+| `pk.read_let_spectra(path)` | `z_lower, z_upper, let_center, spectra` of a `[T-LET]`, in either page layout |
 | `pk.dose_averaged_let(L, spectra, let_width=None)` | dose-averaged LET per spectrum |
 | `pk.read_tdeposit_reg(path)` | `{region: (value, rel_err)}` of a `mesh = reg` tally |
 
 The reader handles the details of PHITS's format: page headers and bin ranges, axis titles,
-several particles, `samepage` layouts, contour and colour maps, separate error files, summary
+several particles, `samepage` layouts, contour and color maps, separate error files, summary
 lines, and Fortran numbers written without `E` (such as `1.2345-100`). It has been tested on
 PHITS's own sample outputs.
 

@@ -1,5 +1,5 @@
 site_name: phitskit
-site_description: Python toolkit coupled with PHITS for the ICRP reference phantoms (ICRP 145 MRCP, ICRP 110 voxel), the ORNL stylised phantoms, proton beams and BNCT beam shaping assemblies.
+site_description: Python toolkit coupled with PHITS for the ICRP reference phantoms (ICRP 145 MRCP, ICRP 110 voxel), the ORNL stylized phantoms, proton beams and BNCT beam shaping assemblies.
 site_author: Rio Agustian Gilang Fernando
 site_url: https://rioagustian.github.io/phitskit/
 repo_url: https://github.com/rioAgustian/phitskit
@@ -105,7 +105,7 @@ nav:
           - guide/phantoms/index.md
           - MRCP phantoms (ICRP 145): guide/phantoms/mrcp.md
           - Voxel phantoms (ICRP 110): guide/phantoms/voxel.md
-          - ORNL stylised phantoms: guide/phantoms/ornl.md
+          - ORNL stylized phantoms: guide/phantoms/ornl.md
           - Plotting: guide/phantoms/plotting.md
           - Interactive 3D: guide/phantoms/interactive.md
           - Organ dose with PHITS: guide/phantoms/organ-dose.md
@@ -121,10 +121,10 @@ nav:
           - BNCT:
               - guide/therapy/bnct/index.md
               - Kansai BNCT Medical Center BSA: guide/therapy/bnct/kansai.md
-              - Optimised Ardana & Sardjono BSA: guide/therapy/bnct/ardana-sardjono.md
+              - Optimized Ardana & Sardjono BSA: guide/therapy/bnct/ardana-sardjono.md
               - Interactive 3D BSA: guide/therapy/bnct/interactive.md
               - Dump sources and neutron spectra: guide/therapy/bnct/dumps.md
-              - Dosimetry in phantoms (organs, tumour): guide/therapy/bnct/dosimetry.md
+              - Dosimetry in phantoms (organs, tumor): guide/therapy/bnct/dosimetry.md
               - Normal-tissue tolerance: guide/therapy/bnct/tolerance.md
       - Conventions: guide/conventions.md
   - API reference:

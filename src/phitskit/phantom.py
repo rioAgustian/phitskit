@@ -21,7 +21,7 @@ __all__ = ["PhantomBase", "MRCPPhantom", "load_mrcp", "load_phantom"]
 
 
 class PhantomBase:
-    """Organ bookkeeping, colours and plotting shared by MRCP and voxel phantoms."""
+    """Organ bookkeeping, colors and plotting shared by MRCP and voxel phantoms."""
 
     organs: dict[int, Organ]
     sex: str
@@ -66,12 +66,12 @@ class PhantomBase:
         groups = {GROUP_COLORS.canonical(g) for g in groups}  # old spellings accepted
         return [u for u, o in self.organs.items() if o.group in groups]
 
-    # ------------------------------------------------------------- colours
+    # ------------------------------------------------------------- colors
     def colors_for(self, tags: np.ndarray, color_by: str = "group",
                    values: dict[int, float] | None = None, cmap="jet", norm=None):
-        """RGBA colours for an array of organ IDs.
+        """RGBA colors for an array of organ IDs.
 
-        ``color_by``: ``"group"`` (anatomical colours), ``"organ"`` (distinct colour
+        ``color_by``: ``"group"`` (anatomical colors), ``"organ"`` (distinct color
         per organ), or ``"value"`` (use ``values={organ_id: value}`` with ``cmap``/``norm``).
         """
         import matplotlib as mpl
@@ -223,7 +223,7 @@ def load_phantom(kind: str = "mrcp", sex: str = "AM", phits_path=None, **kw):
 
     ``kind="mrcp"`` -> ICRP 145 mesh-type phantom (:class:`MRCPPhantom`);
     ``kind="voxel"`` -> ICRP 110 voxel phantom (:class:`~phitskit.voxel.VoxelPhantom`);
-    ``kind="ornl"`` -> ORNL stylised phantom (:class:`~phitskit.ornl.ORNLPhantom`); then
+    ``kind="ornl"`` -> ORNL stylized phantom (:class:`~phitskit.ornl.ORNLPhantom`); then
     ``sex`` is the phantom name (``"NEWB"`` ... ``"AMALE"``) and ``ornl_dir=`` is needed
     unless ``ORNL_PHANTOMS`` is set.
     """
@@ -234,7 +234,7 @@ def load_phantom(kind: str = "mrcp", sex: str = "AM", phits_path=None, **kw):
         from .voxel import load_voxel
 
         return load_voxel(sex, phits_path=phits_path, **kw)
-    if kind in ("ornl", "stylised", "stylized", "mathematical"):
+    if kind in ("ornl", "stylized", "stylized", "mathematical"):
         from .ornl import load_ornl
 
         return load_ornl(sex, **kw)

@@ -1,4 +1,4 @@
-"""ORNL stylised (mathematical) phantoms in PHITS format.
+"""ORNL stylized (mathematical) phantoms in PHITS format.
 
 The ORNL family (Cristy & Eckerman 1987; Eckerman, Cristy & Ryman 1996) describes the
 body and organs with quadric surfaces: newborn, 1, 5, 10 and 15 years, adult female and
@@ -16,7 +16,7 @@ Expected layout (one folder per phantom, any letter case)::
         AFEMALE/AFEMALE_phits.inp
         AMALE/AMALE_phits.inp
 
-The geometry is voxelised once (default 0.2 cm) for 3D views and cached; planar cuts are
+The geometry is voxelized once (default 0.2 cm) for 3D views and cached; planar cuts are
 evaluated directly from the surfaces at their own, finer resolution.
 """
 from __future__ import annotations
@@ -135,12 +135,12 @@ def organ_cells_of(info) -> list:
 
 
 class ORNLPhantom(VoxelPhantom):
-    """An ORNL stylised phantom: CSG geometry plus a cached voxelisation.
+    """An ORNL stylized phantom: CSG geometry plus a cached voxelization.
 
     Besides the :class:`~phitskit.voxel.VoxelPhantom` attributes it holds ``model``
     (the evaluable :class:`~phitskit.csg.CSGModel`), ``reference_volumes`` (the
     ``[Volume]`` section of the input) and ``check`` (overlap/gap statistics of the
-    voxelisation).
+    voxelization).
     """
 
     kind = "ornl"
@@ -163,7 +163,7 @@ class ORNLPhantom(VoxelPhantom):
         b = self.bounds
         return (f"<ORNLPhantom {self.name} ({ORNL_PHANTOMS[self.name][1]}): "
                 f"{len(self.organs)} organ cells, {len(self.model.surfaces)} surfaces, "
-                f"voxelised {nx}x{ny}x{nz} at {self.spacing[0]:g} cm, "
+                f"voxelized {nx}x{ny}x{nz} at {self.spacing[0]:g} cm, "
                 f"bbox x[{b[0,0]:.1f},{b[1,0]:.1f}] y[{b[0,1]:.1f},{b[1,1]:.1f}] "
                 f"z[{b[0,2]:.1f},{b[1,2]:.1f}] cm>")
 
@@ -188,15 +188,15 @@ class ORNLPhantom(VoxelPhantom):
             cfile = folder / f"ORNL-{canon}_{key}.npz"
             if cfile.exists():
                 if verbose:
-                    print(f"[phitskit] loading cached voxelisation {cfile}")
+                    print(f"[phitskit] loading cached voxelization {cfile}")
                 d = np.load(cfile, allow_pickle=False)
                 labels, origin = d["labels"], d["origin"]
                 check = {k[6:]: d[k].item() for k in d.files if k.startswith("check_")}
                 check = {k: (v if not isinstance(v, bytes) else v.decode()) for k, v in check.items()}
         if labels is None:
             if verbose:
-                print(f"[phitskit] voxelising {f.name} at {resolution} cm (first time only) ...")
-            labels, origin, check = _voxelise(model, ids, resolution)
+                print(f"[phitskit] voxelizing {f.name} at {resolution} cm (first time only) ...")
+            labels, origin, check = _voxelize(model, ids, resolution)
             if cfile is not None:
                 np.savez_compressed(cfile, labels=labels, origin=origin,
                                     **{f"check_{k}": v for k, v in check.items()})
@@ -323,7 +323,7 @@ def _bbox(model, ids, step=1.0, world=((-60, 60), (-40, 40), (-110, 130))):
     return lo - 2 * step, hi + 2 * step
 
 
-def _voxelise(model, ids, res):
+def _voxelize(model, ids, res):
     """Label grid of the organ cells; counts overlaps and undefined points."""
     lo, hi = _bbox(model, ids)
     n = np.ceil((hi - lo) / res).astype(int)
@@ -373,7 +373,7 @@ def _voxelise(model, ids, res):
 
 
 def load_ornl(name="AMALE", ornl_dir=None, resolution=0.2, cache=True, verbose=True, file=None):
-    """Load an ORNL stylised phantom from its PHITS input.
+    """Load an ORNL stylized phantom from its PHITS input.
 
     Parameters
     ----------
@@ -386,10 +386,10 @@ def load_ornl(name="AMALE", ornl_dir=None, resolution=0.2, cache=True, verbose=T
         (converted from the MCNP files of Krstić & Nikezić 2007; cite them, see
         ``phitskit/data/ornl/README.md``).
     resolution : float
-        Voxel size (cm) of the cached voxelisation used for 3D views and volumes.
+        Voxel size (cm) of the cached voxelization used for 3D views and volumes.
         Planar cuts are evaluated directly from the surfaces.
     cache : bool or str or path
-        Cache the voxelisation (``True``: user cache folder; a path: that folder).
+        Cache the voxelization (``True``: user cache folder; a path: that folder).
     verbose : bool
         Print progress and geometry-check messages.
     file : str or path, optional

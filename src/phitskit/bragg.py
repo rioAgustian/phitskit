@@ -55,8 +55,8 @@ def bragg_metrics(z, dose, smooth=0, entrance_depth=None) -> BraggMetrics:
 
     Parameters
     ----------
-    z : depth of the bin centres [cm]
-    dose : dose per bin (any unit; normalised internally)
+    z : depth of the bin centers [cm]
+    dose : dose per bin (any unit; normalized internally)
     smooth : int
         Optional running-mean width (bins) to suppress Monte Carlo noise before measuring.
     entrance_depth : float, optional

@@ -1,5 +1,5 @@
 """Organ/tissue table of the ICRP MRCP phantoms, read from the PHITS ``.cell`` and
-``.material`` files, plus an anatomical tissue grouping and colour scheme."""
+``.material`` files, plus an anatomical tissue grouping and color scheme."""
 from __future__ import annotations
 
 import re
@@ -11,7 +11,7 @@ from .naming import LabelDict, to_label
 __all__ = ["Organ", "read_material_names", "read_cell_file", "tissue_group",
            "TISSUE_GROUPS", "GROUP_COLORS", "build_organ_table"]
 
-# Tissue groups, in legend order, with an anatomical-atlas colour for each.
+# Tissue groups, in legend order, with an anatomical-atlas color for each.
 # Labels follow the phitskit naming convention (lowercase, no spaces, acronyms kept;
 # see :mod:`phitskit.naming`); old spellings such as ``"Adipose / RST"`` still work as keys.
 GROUP_COLORS: dict[str, str] = LabelDict({
@@ -122,7 +122,7 @@ class Organ:
 
     @property
     def color(self) -> str:
-        """Hex colour of the organ's tissue group."""
+        """Hex color of the organ's tissue group."""
         return GROUP_COLORS[self.group]
 
 

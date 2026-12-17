@@ -2,6 +2,10 @@
 
 ::: phitskit.plotting.plot_slice
 
+::: phitskit.plotting.plot_outlines
+
+::: phitskit.plotting.slice_outlines
+
 ::: phitskit.plotting.plot_orthogonal
 
 ::: phitskit.plotting.plot_projection

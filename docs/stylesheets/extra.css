@@ -9,7 +9,7 @@
 .md-typeset img { border-radius: 4px; }
 .md-typeset table:not([class]) { font-size: 0.72rem; }
 
-/* Colour palette: "night owl" navy with amber, taken from the logo */
+/* Color palette: "night owl" navy with amber, taken from the logo */
 :root, [data-md-color-scheme="default"] {
   --md-primary-fg-color:        #1B1B2F;
   --md-primary-fg-color--light: #2E2E4A;
@@ -37,7 +37,7 @@
 .pk-hero h1 { margin: 0 0 0.4rem; font-weight: 700; }
 .pk-hero-logo { width: 84px; flex-shrink: 0; }
 .pk-hero .md-button { margin: 0.3rem 0.4rem 0 0; }
-/* Dark mode: the navy primary colour vanishes on the slate background, so buttons use amber */
+/* Dark mode: the navy primary color vanishes on the slate background, so buttons use amber */
 [data-md-color-scheme="slate"] .md-typeset .md-button {
   color: #F2A541;
   border-color: #F2A541;

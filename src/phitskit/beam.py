@@ -35,7 +35,7 @@ _ME = 0.51099895    # electron rest energy [MeV]
 # --------------------------------------------------------------------------- beam
 @dataclass
 class ProtonBeam:
-    """A Gaussian pencil beam travelling along +z.
+    """A Gaussian pencil beam traveling along +z.
 
     Parameters
     ----------
@@ -112,7 +112,7 @@ class WaterPhantom:
     ----------
     shape : {"cube", "cylinder"}
         ``"cube"`` (default, the classic teaching set-up): a box of ``size`` (x, y, z) cm,
-        centred on the beam axis. ``"cylinder"``: radius ``size[0]/2`` around the z axis,
+        centered on the beam axis. ``"cylinder"``: radius ``size[0]/2`` around the z axis,
         length ``size[2]``.
     size : float or (float, float, float)
         Edge length [cm] of a cube, or (width_x, width_y, depth_z).

@@ -49,7 +49,7 @@ ph  = pk.load_phantom("voxel", "AM")                # same result
 ```python
 vam.labels.shape                    # (254, 127, 222)
 i = vam.index_of("z", 46.0)         # lattice index of the plane containing z = 46 cm
-z = vam.centers("z")                # voxel-centre coordinates
+z = vam.centers("z")                # voxel-center coordinates
 liver = vam.labels == 95            # boolean volume
 liver.sum() * vam.voxel_volume      # cm³
 sel = vam.mask_volume(exclude_groups=["skin", "muscle"])   # selection as a volume
@@ -86,7 +86,7 @@ have clear causes:
 | spleen | 0.150 | 0.228 | as above |
 | kidneys | 0.310 | 0.422 | as above |
 | blood | 0.881 | 1.854 | MRCP models the large arteries and veins explicitly |
-| airways | 0.152 | 0.055 | MRCP models thin target layers; voxel airways are thick voxelised volumes |
+| airways | 0.152 | 0.055 | MRCP models thin target layers; voxel airways are thick voxelized volumes |
 | lungs | 1.201 | 1.199 | — |
 | cortical_bone | 4.399 | 4.444 | — |
 

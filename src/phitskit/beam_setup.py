@@ -1,18 +1,18 @@
 """Preview a BNCT irradiation set-up before running PHITS: where the beam goes.
 
 :func:`beam_setup` places the beam exactly as :func:`phitskit.simulate_bnct` will, from the
-same arguments (``angle``/``tilt`` or ``direction``, ``tumour``, ``gap``, ``position``), and
-returns a :class:`BeamSetup`. Its figures show the phantom, the tumour (GTV, CTV, PTV), the beam
+same arguments (``angle``/``tilt`` or ``direction``, ``tumor``, ``gap``, ``position``), and
+returns a :class:`BeamSetup`. Its figures show the phantom, the tumor (GTV, CTV, PTV), the beam
 port, the beam and the beam shaping assembly (BSA) behind the port:
 
 >>> import phitskit as pk
 >>> ph = pk.load_mrcp("AM")
->>> tum = pk.TumourSphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
->>> setup = pk.beam_setup("ardana-sardjono", ph, angle=60, tilt=20, tumour=tum)
+>>> tum = pk.TumorSphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
+>>> setup = pk.beam_setup("ardana-sardjono", ph, angle=60, tilt=20, tumor=tum)
 >>> print(setup)                 # port position, depth of the target, BSA clearance
->>> setup.plot()                 # axial cut through the tumour, front and side views
+>>> setup.plot()                 # axial cut through the tumor, front and side views
 >>> setup.plot_3d().show()       # interactive 3D: rotate, zoom, hide parts
->>> res = pk.simulate_bnct(pk.load_dump("ardana-sardjono"), ph, angle=60, tilt=20, tumour=tum)
+>>> res = pk.simulate_bnct(pk.load_dump("ardana-sardjono"), ph, angle=60, tilt=20, tumor=tum)
 
 The BSA is drawn as its envelope cylinder (static views) or its real layers (3D), and
 :attr:`BeamSetup.clearance` tells whether that cylinder would cut into the body, which a real
@@ -25,7 +25,8 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-from .bnct_dose import (TumourSphere, _centres_and_points, _direction, _inside_body, _rotation,
+from ._compat import deprecate_fields, renamed_kwargs
+from .bnct_dose import (TumorSphere, _centers_and_points, _direction, _inside_body, _rotation,
                         _spec, aim_beam, beam_angles, beam_direction, organ_centroid)
 
 __all__ = ["BeamSetup", "BeamSetupWarning", "BSACollisionError", "beam_setup", "plot_beam_setup",
@@ -41,7 +42,7 @@ class BSACollisionError(ValueError):
 
 _BEAM = "#C0392B"
 _BSA = "#5D6D7E"
-_TUMOUR = {"GTV": "#C0392B", "CTV": "#E67E22", "PTV": "#F1C40F"}
+_TUMOR = {"GTV": "#C0392B", "CTV": "#E67E22", "PTV": "#F1C40F"}
 
 
 # --------------------------------------------------------------------------- beam and BSA
@@ -83,17 +84,17 @@ class BeamSetup:
 
     Attributes
     ----------
-    position : centre of the beam port [cm], phantom coordinates.
+    position : center of the beam port [cm], phantom coordinates.
     direction : unit vector the beam travels along.
     angle, tilt : the same direction in degrees (:func:`phitskit.beam_angles`).
     radius : beam (aperture) radius [cm].
-    target : the point the beam is aimed at (tumour centre or organ centroid), or None.
-    tumour : the :class:`phitskit.TumourSphere`, or None.
+    target : the point the beam is aimed at (tumor center or organ centroid), or None.
+    tumor : the :class:`phitskit.TumorSphere`, or None.
     bsa : the BSA model drawn behind the port, or None.
     depth : distance [cm] from the skin to the target along the axis (None without a target).
     clearance : smallest distance [cm] from the BSA envelope cylinder to the body; negative
         when the BSA would cut into the body. None without a BSA.
-    port_in_body : True if the port centre lies inside the body (simulate_bnct refuses it).
+    port_in_body : True if the port center lies inside the body (simulate_bnct refuses it).
     """
 
     phantom: object
@@ -101,7 +102,7 @@ class BeamSetup:
     direction: np.ndarray
     radius: float
     target: np.ndarray | None = None
-    tumour: TumourSphere | None = None
+    tumor: TumorSphere | None = None
     bsa: object = None
     gap: float | None = None
     depth: float | None = None
@@ -134,7 +135,7 @@ class BeamSetup:
         d = ", ".join(f"{v:.3f}" for v in self.direction)
         lines = [f"BeamSetup: angle {self.angle:g} deg, tilt {self.tilt:g} deg "
                  f"(direction {d})",
-                 f"  beam port centre ({p}) cm, beam radius {self.radius:g} cm"]
+                 f"  beam port center ({p}) cm, beam radius {self.radius:g} cm"]
         if self.target is not None:
             t = ", ".join(f"{v:.1f}" for v in self.target)
             dist = float(np.linalg.norm(self.target - self.position))
@@ -168,7 +169,7 @@ class BeamSetup:
     # ---- static figure
     def plot(self, views=("axial", "front", "side"), window: float | None = 35.0, axes=None,
              show_bsa=True, figsize=None, legend=True, **slice_kw):
-        """Static preview: the beam, port, BSA and tumour over the phantom.
+        """Static preview: the beam, port, BSA and tumor over the phantom.
 
         Parameters
         ----------
@@ -196,7 +197,7 @@ class BeamSetup:
             figsize = figsize or (5.2 * len(views), 6.2)
             _, axes = plt.subplots(1, len(views), figsize=figsize, squeeze=False)
             axes = list(axes[0])
-        centre = self.target if self.target is not None else self.position
+        center = self.target if self.target is not None else self.position
         ph = self.phantom
         out = []
         for view, ax in zip(views, axes):
@@ -206,22 +207,22 @@ class BeamSetup:
             if v in ("axial", "coronal", "sagittal"):
                 normal = {"axial": "z", "coronal": "y", "sagittal": "x"}[v]
                 k = "xyz".index(normal)
-                plot_slice(ph, normal, float(centre[k]), ax=ax, legend=False, title=False,
+                plot_slice(ph, normal, float(center[k]), ax=ax, legend=False, title=False,
                            **slice_kw)
                 ia, ib = [i for i in range(3) if i != k]
                 proj = (lambda P, ia=ia, ib=ib: np.atleast_2d(P)[:, [ia, ib]])
-                cut = (k, float(centre[k]), ia, ib, 1)
-                title = f"{v} cut, {normal} = {centre[k]:.1f} cm"
+                cut = (k, float(center[k]), ia, ib, 1)
+                title = f"{v} cut, {normal} = {center[k]:.1f} cm"
             else:
                 plot_projection(ph, v, ax=ax, legend=False, title=False, **slice_kw)
                 ua, usgn, va, kn, _ = VIEWS[v]
                 proj = (lambda P, ua=ua, usgn=usgn, va=va:
                         np.column_stack([usgn * np.atleast_2d(P)[:, ua], np.atleast_2d(P)[:, va]]))
-                cut = (kn, float(centre[kn]), ua, va, usgn)   # BSA: plane through the target
+                cut = (kn, float(center[kn]), ua, va, usgn)   # BSA: plane through the target
                 title = f"{v} view"
             self._draw(ax, proj, show_bsa, cut)
             if window is not None:
-                c = proj(centre)[0]
+                c = proj(center)[0]
                 flip = ax.yaxis_inverted()
                 ax.set_xlim(c[0] - window, c[0] + window)
                 ax.set_ylim((c[1] + window, c[1] - window) if flip else (c[1] - window, c[1] + window))
@@ -292,11 +293,11 @@ class BeamSetup:
             ax.annotate("", xy=tip, xytext=base,
                         arrowprops=dict(arrowstyle="-|>,head_length=0.8,head_width=0.4", color=_BEAM,
                                         lw=2.5), zorder=5)
-        if self.tumour is not None:
-            c = proj(np.asarray(self.tumour.centre, float))[0]
+        if self.tumor is not None:
+            c = proj(np.asarray(self.tumor.center, float))[0]
             for name in ("PTV", "CTV", "GTV"):
-                r = self.tumour.radii[name]
-                ax.add_patch(Circle(c, r, fill=False, ec=_TUMOUR[name], lw=1.6, zorder=4,
+                r = self.tumor.radii[name]
+                ax.add_patch(Circle(c, r, fill=False, ec=_TUMOR[name], lw=1.6, zorder=4,
                                     label=name))
         elif self.target is not None:
             c = proj(self.target)[0]
@@ -306,14 +307,14 @@ class BeamSetup:
     def plot_3d(self, show_bsa=True, cutaway=90.0, opacity=0.3, bsa_opacity=0.6,
                 include=None, exclude=None, include_groups=None, exclude_groups=None,
                 resolution=None, height=750, width=None, title=True):
-        """Interactive 3D preview (Plotly): the phantom with a see-through skin, the tumour,
+        """Interactive 3D preview (Plotly): the phantom with a see-through skin, the tumor,
         the beam and the real BSA layers at the beam port. Rotate with the mouse, zoom with
         the wheel, click a legend entry to hide it.
 
         Parameters
         ----------
         show_bsa : draw the BSA (with a ``cutaway`` wedge removed to show its layers).
-        opacity : opacity of the body (default 0.3, so that the tumour shows), or
+        opacity : opacity of the body (default 0.3, so that the tumor shows), or
             ``{group_or_organ_name: opacity}``, e.g. ``{"skin": 0.1, "brain": 0.6}``.
         bsa_opacity : opacity of the BSA layers.
         include, exclude, include_groups, exclude_groups, resolution :
@@ -367,16 +368,16 @@ class BeamSetup:
                               sizemode="absolute", sizeref=4.0, anchor="tip", showscale=False,
                               colorscale=[[0, _BEAM], [1, _BEAM]], name="direction",
                               hoverinfo="skip"))
-        if self.tumour is not None:
+        if self.tumor is not None:
             u, v = np.mgrid[0:2 * np.pi:28j, 0:np.pi:15j]
             sph = np.stack([np.cos(u) * np.sin(v), np.sin(u) * np.sin(v), np.cos(v)], -1)
-            c = np.asarray(self.tumour.centre, float)
+            c = np.asarray(self.tumor.center, float)
             for name, o in (("GTV", 0.9), ("CTV", 0.35), ("PTV", 0.2)):
-                r = self.tumour.radii[name]
+                r = self.tumor.radii[name]
                 s = c + r * sph
                 fig.add_trace(go.Surface(
                     x=s[..., 0], y=s[..., 1], z=s[..., 2], opacity=o, showscale=False,
-                    colorscale=[[0, _TUMOUR[name]], [1, _TUMOUR[name]]], name=name,
+                    colorscale=[[0, _TUMOR[name]], [1, _TUMOR[name]]], name=name,
                     showlegend=True, hovertemplate=f"{name}, r = {r:g} cm<extra></extra>"))
         elif self.target is not None:
             t = self.target
@@ -399,7 +400,11 @@ class BeamSetup:
         return fig
 
 
-def beam_setup(beam=None, phantom=None, position=None, direction="+x", tumour=None,
+deprecate_fields(BeamSetup, tumour="tumor")
+
+
+@renamed_kwargs(tumour="tumor")
+def beam_setup(beam=None, phantom=None, position=None, direction="+x", tumor=None,
                gap: float = 2.0, angle=None, tilt=None, target=None, radius=None,
                chunk: int = 1_000_000, warn: bool = True, phits_path=None,
                phantom_dir=None) -> BeamSetup:
@@ -414,10 +419,10 @@ def beam_setup(beam=None, phantom=None, position=None, direction="+x", tumour=No
     phantom : any loaded phitskit phantom: MRCP (ICRP 145 mesh, :func:`phitskit.load_mrcp`),
         ICRP 110 voxel (:func:`phitskit.load_voxel`) or ORNL (:func:`phitskit.load_ornl`).
         ``"AM"`` or ``"AF"`` loads the MRCP phantom (with ``phits_path``/``phantom_dir``).
-    position, direction, angle, tilt, tumour, gap : as in :func:`phitskit.simulate_bnct`.
-        Without ``position`` the port is aimed at ``tumour`` (or ``target``), ``gap`` cm from
+    position, direction, angle, tilt, tumor, gap : as in :func:`phitskit.simulate_bnct`.
+        Without ``position`` the port is aimed at ``tumor`` (or ``target``), ``gap`` cm from
         the skin.
-    target : what to aim at when there is no tumour: organ name, tissue group or a point.
+    target : what to aim at when there is no tumor: organ name, tissue group or a point.
     radius : beam radius [cm] (default: the BSA aperture).
     warn : issue a :class:`BeamSetupWarning` when the BSA cuts into the body or the port is
         inside it.
@@ -425,7 +430,7 @@ def beam_setup(beam=None, phantom=None, position=None, direction="+x", tumour=No
     Notes
     -----
     The collision check uses every element of the phantom: all tetrahedron vertices of an
-    MRCP, all voxel corners of an ICRP 110 phantom, the voxelised ORNL body. The BSA is its
+    MRCP, all voxel corners of an ICRP 110 phantom, the voxelized ORNL body. The BSA is its
     envelope cylinder (radius ``bsa.radius``, from its rear face to the beam port).
 
     Returns
@@ -446,20 +451,20 @@ def beam_setup(beam=None, phantom=None, position=None, direction="+x", tumour=No
     d = _direction(direction)
     model = _bsa_model(beam)
     rad = _port_radius(beam, model, radius)
-    if tumour is not None and not isinstance(tumour, TumourSphere):
-        raise TypeError("tumour must be a TumourSphere")
-    aim = tumour if tumour is not None else target
+    if tumor is not None and not isinstance(tumor, TumorSphere):
+        raise TypeError("tumor must be a TumorSphere")
+    aim = tumor if tumor is not None else target
     point = None
     if aim is not None:
-        if isinstance(aim, TumourSphere):
-            point = np.asarray(aim.centre, float)
+        if isinstance(aim, TumorSphere):
+            point = np.asarray(aim.center, float)
         elif np.ndim(aim) == 1 and len(aim) == 3 and not isinstance(aim, str):
             point = np.asarray(aim, float)
         else:
             point = organ_centroid(phantom, aim)
     if position is None:
         if aim is None:
-            raise ValueError("give position=, or a tumour (or target) to aim at")
+            raise ValueError("give position=, or a tumor (or target) to aim at")
         position = aim_beam(phantom, aim, d, gap=gap)
     position = np.asarray(position, float)
 
@@ -474,12 +479,12 @@ def beam_setup(beam=None, phantom=None, position=None, direction="+x", tumour=No
     # within a few voxels of touching the BSA is checked again with every voxel.
     surface = not hasattr(phantom, "mesh")
     for cen, p in (_surface_points(phantom, chunk) if surface
-                   else _centres_and_points(phantom, None, chunk)):
+                   else _centers_and_points(phantom, None, chunk)):
         te, tf, cl = _scan(cen, p, position, d, model, span, entry=True)
         t_entry, t_far, clear = min(t_entry, te), max(t_far, tf), min(clear, cl)
     if surface and span is not None and clear < 2.0 * float(np.linalg.norm(phantom.spacing)):
         clear = np.inf
-        for cen, p in _centres_and_points(phantom, None, chunk):
+        for cen, p in _centers_and_points(phantom, None, chunk):
             clear = min(clear, _scan(cen, p, position, d, model, span, entry=False)[2])
     depth = None
     if point is not None:
@@ -492,17 +497,17 @@ def beam_setup(beam=None, phantom=None, position=None, direction="+x", tumour=No
         if miss > rad:
             notes.append(f"the beam axis passes {miss:.1f} cm from the target")
     in_body = bool(_inside_body(_spec(phantom), position))
-    setup = BeamSetup(phantom, position, d, rad, point, tumour, model, gap, depth,
+    setup = BeamSetup(phantom, position, d, rad, point, tumor, model, gap, depth,
                       None if span is None else float(clear), in_body,
                       beam_length=max(t_far + 5.0, 20.0), notes=notes)
     if warn and setup.collides:
         warnings.warn(f"at angle {setup.angle:g} deg, tilt {setup.tilt:g} deg the BSA cuts "
                       f"{-setup.clearance:.1f} cm into the body: this set-up is not possible. "
                       "Change the angle or tilt, or increase gap.", BeamSetupWarning,
-                      stacklevel=2)
+                      stacklevel=3)
     if warn and in_body:
         warnings.warn("the beam port is inside the body; simulate_bnct will refuse it",
-                      BeamSetupWarning, stacklevel=2)
+                      BeamSetupWarning, stacklevel=3)
     return setup
 
 
@@ -511,7 +516,7 @@ def _scan(cen, p, position, d, model, span, entry=True):
     t_entry, clear = np.inf, np.inf
     if entry:
         qc = cen - position                       # skin entry as in aim_beam: elements whose
-        tc = qc @ d                               # centre is within 2 cm of the axis
+        tc = qc @ d                               # center is within 2 cm of the axis
         near = np.linalg.norm(qc - tc[:, None] * d, axis=1) <= 2.0
         if near.any():
             t_entry = float(((p[near] - position) @ d).min())
@@ -534,8 +539,8 @@ def _scan(cen, p, position, d, model, span, entry=True):
 
 
 def _surface_points(phantom, chunk=1_000_000):
-    """``(centres, corners)`` chunks of the surface voxels of a voxel phantom: body voxels with
-    at least one of their 26 neighbours outside the body. Cached on the phantom."""
+    """``(centers, corners)`` chunks of the surface voxels of a voxel phantom: body voxels with
+    at least one of their 26 neighbors outside the body. Cached on the phantom."""
     idx = getattr(phantom, "_pk_surface_idx", None)
     if idx is None:
         body = np.asarray(phantom.labels) > 0

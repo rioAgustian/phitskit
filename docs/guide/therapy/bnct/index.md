@@ -5,16 +5,16 @@ therapy. Both use 30 MeV protons on a beryllium target, and both share the same 
 `write_bsa_input`, `simulate_bsa`, `BSAResult` with its port spectrum and the five IAEA free-beam
 criteria, and two-step T-WWG weight windows.
 
-| | [Kansai BNCT Medical Center](kansai.md) | [Optimised Ardana & Sardjono](ardana-sardjono.md) |
+| | [Kansai BNCT Medical Center](kansai.md) | [Optimized Ardana & Sardjono](ardana-sardjono.md) |
 |---|---|---|
 | Load | `pk.load_bsa("kansai")` | `pk.load_bsa("ardana-sardjono")` |
-| Origin | clinical NeuCure (C-BENS type) system; dimensions estimated from IAEA CRCP-BOR-002 | Bayesian-optimised design R-0223 |
+| Origin | clinical NeuCure (C-BENS type) system; dimensions estimated from IAEA CRCP-BOR-002 | Bayesian-optimized design R-0223 |
 
 <div class="grid" markdown>
 
 ![Kansai BSA](../../../images/kansai_bsa_section.png)
 
-![Optimised Ardana & Sardjono BSA](../../../images/ardana_sardjono_bsa_section.png)
+![Optimized Ardana & Sardjono BSA](../../../images/ardana_sardjono_bsa_section.png)
 
 </div>
 
@@ -44,7 +44,7 @@ pk.plot_dump_spectra("kansai", "ardana-sardjono")      # both neutron spectra in
 
 The beam of either BSA (a dump of its exit, or its port spectrum) can irradiate any phantom
 (MRCP, ICRP 110 voxel, ORNL): [dosimetry in phantoms](dosimetry.md) gives the boron, nitrogen,
-hydrogen and photon dose of every organ and of a spherical tumour's GTV, CTV and PTV, with
-RBE/CBE weighting and DVHs (`pk.simulate_bnct`, `pk.TumourSphere`, `pk.BNCTProtocol`).
+hydrogen and photon dose of every organ and of a spherical tumor's GTV, CTV and PTV, with
+RBE/CBE weighting and DVHs (`pk.simulate_bnct`, `pk.TumorSphere`, `pk.BNCTProtocol`).
 [Normal-tissue tolerance](tolerance.md) compares the organ doses with published limits (BNCT
 trials, AAPM TG-101, QUANTEC, ICRP) and lists the organs over a limit and the effect to expect.

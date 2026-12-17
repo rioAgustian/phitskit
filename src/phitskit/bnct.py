@@ -147,7 +147,7 @@ BSA_MATERIALS = {
                          "#5DADE2"),
     "pb": BSAMaterial("pb", "lead", 11.35, (("Pb", 1.0),), "LEAD", None, "#4D5656"),
     "fe": BSAMaterial("fe", "iron", 7.874, (("Fe", 1.0),), "IRON", None, "#A04000"),
-    "al": BSAMaterial("al", "aluminium", 2.6989, (("Al", 1.0),), "ALUMINUM", None, "#D5D8DC"),
+    "al": BSAMaterial("al", "aluminum", 2.6989, (("Al", 1.0),), "ALUMINUM", None, "#D5D8DC"),
     "caf2": BSAMaterial("caf2", "calcium_fluoride", 3.18,
                         _fractions((("F", 1.547576), ("Ca", 1.632424))), "CAF2", None, "#F7DC6F"),
     "cd": BSAMaterial("cd", "cadmium", 8.65, (("Cd", 1.0),), "CADMIUM",
@@ -329,7 +329,7 @@ class BSAModel:
         return pd.DataFrame(rows)
 
     def plot(self, ax=None, half=False, legend=True, resolution=0.1, beam=True):
-        """Section through the beam axis (x-z plane), coloured by material."""
+        """Section through the beam axis (x-z plane), colored by material."""
         import matplotlib.pyplot as plt
         from matplotlib.colors import ListedColormap
         from matplotlib.patches import Patch
@@ -481,7 +481,7 @@ class KansaiBSA:
         "t_gamma_pb": (_EST, "Pb gamma-ray shield in front of the collimator"),
         "t_collimator": (_INF, "BSA exit (Pb surface) at z = -8 cm in Hu et al., Med. Phys. 2022"),
         "rear_pb_length": (_EST, "Pb around the target assembly, upstream of the Be plane"),
-        "bore_radius": (_EST, "opening for the target assembly (vacuum, housing not modelled)"),
+        "bore_radius": (_EST, "opening for the target assembly (vacuum, housing not modeled)"),
         "r_moderator": (_EST, "radius of the Fe / Al / CaF2 moderator column"),
         "r_caf2": (_EST, "radius of the CaF2 plates (Al sleeve around them)"),
         "r_pb_rear": (_EST, "outer radius of the Pb around target and Pb layer"),
@@ -606,7 +606,7 @@ class KansaiBSA:
         return m
 
     def plot(self, ax=None, **kw):
-        """Section through the beam axis coloured by material (see :meth:`BSAModel.plot`)."""
+        """Section through the beam axis colored by material (see :meth:`BSAModel.plot`)."""
         return self.model().plot(ax=ax, **kw)
 
     def plot_3d(self, **kw):
@@ -627,15 +627,15 @@ class KansaiBSA:
 
 
 # --------------------------------------------------------------------------- Ardana & Sardjono BSA
-_AS = "design value (optimisation study, Table S1)"
-_AS_FIX = "fixed in the optimisation study (PHITS input)"
+_AS = "design value (optimization study, Table S1)"
+_AS_FIX = "fixed in the optimization study (PHITS input)"
 
 
 @dataclass
 class ArdanaSardjonoBSA:
-    """Bayesian-optimised version of the Ardana & Sardjono (2017) BSA, design R-0223.
+    """Bayesian-optimized version of the Ardana & Sardjono (2017) BSA, design R-0223.
 
-    The baseline layout of Ardana & Sardjono (Tri Dasa Mega 19(3), 2017) was optimised with a
+    The baseline layout of Ardana & Sardjono (Tri Dasa Mega 19(3), 2017) was optimized with a
     multi-fidelity Tree-structured Parzen Estimator search (Optuna) over nine dimensions
     against the five IAEA free-beam criteria; R-0223 is the best compromise design.
     30 MeV protons (5 cm radius, 1 mA) on a 0.5 cm, 6 cm radius Be target embedded in an Al
@@ -676,7 +676,7 @@ class ArdanaSardjonoBSA:
     design: str = "R-0223"
 
     RUN_NAME = "bsa_ardana_sardjono"
-    REFERENCE = ("optimisation study, design R-0223 (PHITS, 1e8 histories): epithermal flux 7.03e8 /cm2/s, "
+    REFERENCE = ("optimization study, design R-0223 (PHITS, 1e8 histories): epithermal flux 7.03e8 /cm2/s, "
                  "th/epi 0.0307, J/phi 0.671, fast dose/flux 4.93e-13, gamma dose/flux "
                  "3.97e-14 Gy cm2")
 
@@ -810,13 +810,14 @@ class ArdanaSardjonoBSA:
         notes = [f"design {self.design}; var_7 read as "
                  + ("a margin over var_6" if self.reflector_is_margin else "the reflector radius"),
                  "outside and exit plane are vacuum, as in the authors' input"]
+        # the name goes into the PHITS input title, which keys cached runs: kept as in <= 0.11.0
         m = BSAModel(f"Optimised Ardana & Sardjono BSA ({self.design}), phitskit model", S,
                      round(z6, 6), ra, round(zr + 0.5, 6), notes, surroundings="void")
         m.validate()
         return m
 
     def plot(self, ax=None, **kw):
-        """Section through the beam axis coloured by material (see :meth:`BSAModel.plot`)."""
+        """Section through the beam axis colored by material (see :meth:`BSAModel.plot`)."""
         return self.model().plot(ax=ax, **kw)
 
     def plot_3d(self, **kw):
@@ -824,7 +825,7 @@ class ArdanaSardjonoBSA:
         return self.model().plot_3d(**kw)
 
     def summary(self) -> str:
-        return (f"Optimised Ardana & Sardjono BSA, design {self.design}: {self.proton_energy:g} MeV protons, "
+        return (f"Optimized Ardana & Sardjono BSA, design {self.design}: {self.proton_energy:g} MeV protons, "
                 f"{self.proton_current_mA:g} mA, Be {self.target_thickness:g} cm "
                 f"(r = {self.target_radius:g} cm)\n"
                 f"Al {self.var_1:g} (r = {self.var_6:g}) | Al cone {self.var_2:g} | "
@@ -844,7 +845,7 @@ def load_bsa(name: str = "kansai", **kw):
     """A BSA model by name; keyword arguments set its parameters.
 
     ``"kansai"`` (:class:`KansaiBSA`) or ``"ardana-sardjono"`` (:class:`ArdanaSardjonoBSA`,
-    the optimised design R-0223; also ``"ardana"``). A design label of :attr:`ArdanaSardjonoBSA.DESIGNS`,
+    the optimized design R-0223; also ``"ardana"``). A design label of :attr:`ArdanaSardjonoBSA.DESIGNS`,
     such as ``"R-0223"`` or ``"S1-0307"``, loads that design.
     """
     key = name.lower().replace(" ", "").replace("-", "").replace("_", "").replace("&", "")
@@ -897,9 +898,9 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
     maxcas, maxbch : histories per batch, number of batches.
     variance_reduction : {"importance", "wwg", "wwg-generate", "none"}
         ``"importance"``: neutron importance doubling per layer from the Fe to the port (1 to
-        16, not optimised). ``"wwg-generate"``: first step of the weight-window method, adds a
+        16, not optimized). ``"wwg-generate"``: first step of the weight-window method, adds a
         ``[T-WWG]`` tally that writes ``ww_file``. ``"wwg"``: second step, reads the
-        ``[Weight Window]`` section from ``ww_file`` with ``infl:``. ``"none"``: analogue.
+        ``[Weight Window]`` section from ``ww_file`` with ``infl:``. ``"none"``: analog.
     ww_file : str
         Weight-window file, relative to the run folder.
     wwg_mesh : (float, float)
@@ -1014,7 +1015,7 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
     if seed is not None:
         L.append(f" rseed    = {float(seed):.6E}")
     L.append("")
-    # ---- source: proton disc in the void bore, 5 cm before the target, travelling +z
+    # ---- source: proton disc in the void bore, 5 cm before the target, traveling +z
     if params is not None:
         e0, rb = params.proton_energy, params.beam_radius
     else:

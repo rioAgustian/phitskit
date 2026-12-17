@@ -110,12 +110,12 @@ class WaterResult:
 
     Attributes
     ----------
-    z, dose, err : depth-bin centres [cm], dose per bin per source particle [MeV] (relative
+    z, dose, err : depth-bin centers [cm], dose per bin per source particle [MeV] (relative
         units for the model), relative statistical errors.
     lateral_r, lateral_z, lateral_dose, lateral_err : the r-z dose map
         ``lateral_dose[i_r, i_z]`` [MeV/cm^3/source] (``lateral=True``; PHITS only).
-    let_z, let_d : depth-bin centres [cm] and dose-averaged LET [keV/um] (``let=True``).
-    let_L, let_spectra : LET bin centres and the dose-weighted spectrum of each depth bin.
+    let_z, let_d : depth-bin centers [cm] and dose-averaged LET [keV/um] (``let=True``).
+    let_L, let_spectra : LET bin centers and the dose-weighted spectrum of each depth bin.
     source : ``"phits"`` or ``"model"``; ``cached`` is True when a finished run was reused.
     folder, input_file : where the run lives.
     """
@@ -145,7 +145,7 @@ class WaterResult:
     # ---- derived quantities
     @property
     def relative_dose(self) -> np.ndarray:
-        """Dose normalised to its maximum."""
+        """Dose normalized to its maximum."""
         return self.dose / np.nanmax(self.dose)
 
     @property

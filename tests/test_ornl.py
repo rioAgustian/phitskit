@@ -1,4 +1,4 @@
-"""CSG evaluator and ORNL loader tests on a tiny synthetic stylised phantom."""
+"""CSG evaluator and ORNL loader tests on a tiny synthetic stylized phantom."""
 import numpy as np
 import pytest
 
@@ -132,8 +132,8 @@ def test_write_ornl_input(odir, tmp_path):
     assert "reg = 7 8 21 22 63" in t and "unit = 0" in t
 
 
-def test_own_source_turns_the_caesium_sphere_into_air(odir, tmp_path):
-    """With another source the sample's caesium source sphere (cell 1) becomes air."""
+def test_own_source_turns_the_cesium_sphere_into_air(odir, tmp_path):
+    """With another source the sample's cesium source sphere (cell 1) becomes air."""
     keep = pk.write_ornl_input(tmp_path / "a.inp", "AMALE", ornl_dir=odir, mode="dose").read_text()
     assert "1     1 -1.87     -1" in keep                       # sample source: unchanged
     t = pk.write_ornl_input(tmp_path / "b.inp", "AMALE", ornl_dir=odir, mode="dose",

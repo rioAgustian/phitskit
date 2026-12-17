@@ -117,7 +117,7 @@ am.plot_projection("front", ax=axs[1], color_by="value", values=dose, log=True,
                    value_label="Absorbed dose (Gy/source)")
 ```
 
-Dose colours use the jet colour map by default; pass `cmap=` (for example `"viridis"`) to change it.
+Dose colors use the jet color map by default; pass `cmap=` (for example `"viridis"`) to change it.
 
 ![Organ dose map](../../images/organ_dose_map_jet.png)
 

@@ -130,15 +130,15 @@ def plot_3d(ph, include=None, exclude=None, include_groups=None, exclude_groups=
     include, exclude, include_groups, exclude_groups
         Tissue selection, as in :func:`phitskit.plot_projection`.
     color_by : {"group", "organ", "value"}
-        Colour scheme. ``"organ"`` and ``"value"`` draw one trace per organ.
+        Color scheme. ``"organ"`` and ``"value"`` draw one trace per organ.
     values : dict[int, float], optional
         Per-organ values for ``color_by="value"`` (e.g. organ doses).
     cmap : str
-        Plotly colour-scale name for ``color_by="value"``.
+        Plotly color-scale name for ``color_by="value"``.
     log : bool
-        Logarithmic colour scale for ``color_by="value"``.
+        Logarithmic color scale for ``color_by="value"``.
     value_label : str
-        Colour-bar title for ``color_by="value"``.
+        Color-bar title for ``color_by="value"``.
     per_organ : bool, optional
         One trace per organ instead of per tissue group (default for ``"organ"``/``"value"``).
     opacity : float or dict, optional
@@ -391,7 +391,7 @@ def plot_bsa_3d(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, opa
     cutaway : float
         Opening of the removed wedge in degrees; 0 shows the closed assembly, 180 a half.
     cut_angle : float
-        Direction (degrees, from +x towards +y) of the centre of the removed wedge.
+        Direction (degrees, from +x towards +y) of the center of the removed wedge.
     opacity : float or dict, optional
         One opacity, or ``{material_key: opacity}``, e.g. ``{"pe": 0.2}``.
     n_phi : int

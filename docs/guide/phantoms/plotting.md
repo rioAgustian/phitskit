@@ -47,20 +47,20 @@ ax.set_xlim(-10, 10); ax.set_ylim(4, -12)
 
 `edges=True` outlines the cut tetrahedra (MRCP only), which is useful for checking the mesh.
 
-## Colouring
+## Coloring
 
-`color_by` controls the colours in every plot function:
+`color_by` controls the colors in every plot function:
 
-| `color_by` | Colour | Typical use |
+| `color_by` | Color | Typical use |
 |---|---|---|
-| `"group"` (default) | anatomical colour of the organ's tissue group | anatomy figures; legend shown |
-| `"organ"` | a distinct colour per organ ID | sub-structure (eye, airways, bone regions) |
+| `"group"` (default) | anatomical color of the organ's tissue group | anatomy figures; legend shown |
+| `"organ"` | a distinct color per organ ID | sub-structure (eye, airways, bone regions) |
 | `"value"` | a scalar per organ through `cmap` | organ doses, masses, any organ property |
 
-![Colour by organ](../../images/organ_colours_eye.png)
+![Color by organ](../../images/organ_colours_eye.png)
 
 ```python
-# colour by any per-organ value, e.g. density
+# color by any per-organ value, e.g. density
 dens = {u: o.density for u, o in am.organs.items()}
 am.plot_slice("y", 0, color_by="value", values=dens, cmap="viridis",
               value_label="Density (g/cm³)")
@@ -70,7 +70,7 @@ am.plot_slice("y", 0, color_by="value", values=dose, log=True,
               value_label="Absorbed dose (Gy/source)")
 ```
 
-Organs without a value are drawn grey. The [tissue groups and colours](../conventions.md#tissue-groups)
+Organs without a value are drawn gray. The [tissue groups and colors](../conventions.md#tissue-groups)
 are listed under Conventions.
 
 ## Selecting tissues
@@ -114,7 +114,7 @@ The light comes from the upper left.
   than a voxel (the skin) stay visible. An adult takes 1–2 s.
 
 `view="left"` means the viewer stands on the phantom's left side (+x). In the front view the
-phantom's right side appears on the image left. `shading=False` gives flat colours.
+phantom's right side appears on the image left. `shading=False` gives flat colors.
 
 ## 3D organ surfaces
 
