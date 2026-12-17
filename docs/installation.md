@@ -25,10 +25,11 @@ To get changes on `main` that are not released yet, install the small source arc
 pip install "phitskit[interactive] @ https://github.com/rioAgustian/phitskit/archive/refs/heads/main.zip"
 ```
 
-!!! tip "Why not `git+https://...`?"
-    `pip install git+https://github.com/rioAgustian/phitskit` still works, but it clones the
-    whole repository (example notebooks with their outputs, docs images: about 30 MB) and
-    builds the package on your machine, which is much slower, especially on Windows.
+!!! tip "Installing with `git+https://...`"
+    `pip install -U git+https://github.com/rioAgustian/phitskit` works and now downloads
+    about 6 MB (it was about 17 MB): pip clones the whole working tree, including the example
+    notebooks and docs images, which are kept small for this reason. The source archive above
+    is still the smallest download (a few hundred kB) and needs no `git`.
 
 ### Optional extras
 

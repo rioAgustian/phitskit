@@ -1,5 +1,17 @@
 # Changelog
 
+## Unreleased
+
+**Faster `pip install git+https://...`**
+
+- The clone that `pip install git+https://github.com/rioAgustian/phitskit` downloads went
+  from about 17 MB to about 6 MB. Docs PNG figures and the figures inside the example
+  notebooks are now 256-colour palette PNGs (visually the same, about 4x smaller), and the
+  Plotly JSON outputs in `05_interactive_3d.ipynb` (5 MB, which GitHub cannot display) are
+  replaced by a note to run the notebook.
+- New `tools/shrink_media.py` does this; run it before committing new figures or executed
+  notebooks. A test keeps notebooks + docs images under 8 MB.
+
 ## 0.10.4 — 2026-12-17
 
 - Progress bar fix: the bar now shows the total, percentage and time left
