@@ -1,9 +1,11 @@
 # Changelog
 
-## 0.10.1 — unreleased
+## 0.10.1 — 2026-12-17
 
 - Dose maps use the jet colour map by default (`BNCTDoseResult.plot_map`, organ colouring by
   value in `plot_slice`, `plot_projection` and `Phantom.plot_slice`); pass `cmap=` to change it.
+- Documentation: jet dose figures; the home page sidebar lists the User guide, every sidebar
+  section stays open, and headings 1 to 3 have distinct styles.
 
 ## Documentation update — 2026-12-17
 
