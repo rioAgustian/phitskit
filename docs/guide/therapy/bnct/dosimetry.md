@@ -305,6 +305,13 @@ the beam port. A real treatment cannot put the assembly into the patient. When t
 is negative (lateral head beams often hit the shoulder), change the angle or tilt, or increase
 `gap`. A larger gap also changes the beam that reaches the tumour.
 
+`beam_setup` warns (`pk.BeamSetupWarning`) about such a set-up, and `simulate_bnct` refuses it
+with `pk.BSACollisionError` before PHITS starts. Pass `allow_collision=True` to run it anyway,
+for example to study a beam that a collimator extension would deliver. The check works the same
+in every phantom: all tetrahedron vertices of an MRCP (`pk.beam_setup(bsa, "AM", ...)` loads
+it), all voxel corners of an ICRP 110 phantom and the voxelised ORNL body. It needs the loaded
+phantom, so `simulate_bnct_mrcp` without `phantom=` skips it.
+
 ## Dose components
 
 PHITS `[T-Deposit]` with the `mother` parameter and the kerma approximation (`negs = -1`):

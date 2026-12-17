@@ -1,5 +1,15 @@
 # Changelog
 
+## 0.10.3 — unreleased
+
+- `pk.simulate_bnct` refuses a set-up where the BSA cuts into the body
+  (`pk.BSACollisionError`), since it cannot be done in a real treatment;
+  `allow_collision=True` runs it anyway. The check needs the loaded phantom (MRCP, ICRP 110
+  voxel or ORNL) and a beam that knows its BSA.
+- `pk.beam_setup` takes `"AM"`/`"AF"` to load the MRCP phantom, warns
+  (`pk.BeamSetupWarning`) when the BSA cuts into the body or the port is inside it, and
+  `setup.plot()` labels such set-ups in red.
+
 ## 0.10.2 — 2026-12-17
 
 - Beam angle as a variable: `pk.simulate_bnct(beam, ph, angle=60, tilt=0, tumour=tum)` (also

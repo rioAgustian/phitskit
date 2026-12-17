@@ -1257,7 +1257,8 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
                   map_plane="auto", map_resolution=0.5, map_thickness=2.0,
                   tumour_resolution=0.25, radius=None, current_mA=None, folder=None, name=None,
                   rerun=False, bsa_kwargs=None, phits_path=None, timeout=None, verbose=True,
-                  angle=None, tilt=None, _spec_obj=None) -> BNCTDoseResult:
+                  angle=None, tilt=None, allow_collision: bool = False,
+                  _spec_obj=None) -> BNCTDoseResult:
     """Irradiate a phantom with a BNCT beam and read the organ (and tumour) dose components.
 
     Parameters
@@ -1284,6 +1285,11 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
         :func:`write_bnct_input`.
     radius : beam radius [cm] of a spectrum beam (default: the BSA aperture).
     current_mA : proton current (default: the BSA's nominal current, else 1 mA).
+    allow_collision : by default a set-up where the BSA (its envelope cylinder, behind the
+        port) cuts into the body is refused with :class:`phitskit.BSACollisionError`, as it
+        cannot be done in a real treatment; ``True`` runs it anyway. The check needs the
+        loaded phantom and a beam that knows its BSA (dump, BSA model or BSAResult); see
+        :func:`phitskit.beam_setup` to preview it.
     folder, name, rerun : run folder (default ``phitskit_runs/bnct_<bsa>_<phantom>_<id>``); a
         finished run with the same settings is loaded unless ``rerun``.
 
@@ -1316,6 +1322,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
         if sp.phantom is None:
             raise ValueError("aiming needs the loaded phantom (or give position=)")
         position = aim_beam(sp.phantom, tumour, direction, gap=gap)
+    beam_in = beam
     kind = _kind(beam)
     if kind == "bsa":
         from .bnct import simulate_bsa
@@ -1367,6 +1374,19 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumour=None, gap
         if verbose:
             print(f"Loading the finished run in {run_dir} (rerun=True to run PHITS again).")
         return load(True)
+    if not allow_collision and sp.phantom is not None:
+        from .beam_setup import BSACollisionError, _bsa_model, beam_setup
+
+        model = _bsa_model(beam_in) or _bsa_model(beam)
+        if model is not None:
+            chk = beam_setup(model, sp.phantom, position=position, direction=direction,
+                             radius=1.0, warn=False)
+            if chk.collides:
+                raise BSACollisionError(
+                    f"the BSA cuts {-chk.clearance:.1f} cm into the body at angle "
+                    f"{chk.angle:g} deg, tilt {chk.tilt:g} deg (port {tuple(round(p, 1) for p in position)}"
+                    " cm): this set-up is not possible. Change the angle or tilt, increase gap, "
+                    "check it with pk.beam_setup(...).plot(), or pass allow_collision=True.")
     run_dir.mkdir(parents=True, exist_ok=True)
     for old in [done, *run_dir.glob(f"{stem}_*.out")]:
         old.unlink(missing_ok=True)

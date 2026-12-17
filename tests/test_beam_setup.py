@@ -92,3 +92,26 @@ def test_voxel_phantom_collision(tmp_path):
     ax = bad.plot(views=("axial", "sagittal"), window=None)
     assert any("cuts" in t.get_text() for t in ax[0].texts)
     plt.close("all")
+
+
+def test_simulate_bnct_refuses_collision(phantom, tmp_path, monkeypatch):
+    from test_bnct_dose import FAKE, FakeSpectrum
+
+    monkeypatch.setenv("PHITSPATH", str(FAKE))
+
+    class KansaiSpectrum(FakeSpectrum):
+        bsa = pk.load_bsa("kansai")
+
+    tum = pk.TumourSphere((0.0, 0.0, 0.0), gtv_radius=0.5, ctv_margin=0.2, ptv_margin=0.2)
+    kw = dict(radius=1.0, histories=100, verbose=False, tumour=tum)
+    ok = pk.simulate_bnct(KansaiSpectrum(), phantom, angle=270, gap=2.0,
+                          folder=tmp_path / "ok", **kw)
+    assert ok.angle == 270
+    # port beside the body (above it): the flat BSA face cuts 0.5 cm into it
+    with pytest.raises(pk.BSACollisionError, match="not possible"):
+        pk.simulate_bnct(KansaiSpectrum(), phantom, position=(-3.5, 0.0, 3.5), angle=270,
+                         folder=tmp_path / "bad", **kw)
+    assert not (tmp_path / "bad").exists()
+    res = pk.simulate_bnct(KansaiSpectrum(), phantom, position=(-3.5, 0.0, 3.5), angle=270,
+                           folder=tmp_path / "forced", allow_collision=True, **kw)
+    assert res.folder == tmp_path / "forced"

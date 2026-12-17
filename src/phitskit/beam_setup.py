@@ -28,12 +28,16 @@ import numpy as np
 from .bnct_dose import (TumourSphere, _centres_and_points, _direction, _inside_body, _rotation,
                         _spec, aim_beam, beam_angles, beam_direction, organ_centroid)
 
-__all__ = ["BeamSetup", "BeamSetupWarning", "beam_setup", "plot_beam_setup",
+__all__ = ["BeamSetup", "BeamSetupWarning", "BSACollisionError", "beam_setup", "plot_beam_setup",
            "plot_beam_setup_3d"]
 
 
 class BeamSetupWarning(UserWarning):
     """The BSA would cut into the body, or the beam port is inside it."""
+
+
+class BSACollisionError(ValueError):
+    """:func:`phitskit.simulate_bnct` refuses a set-up where the BSA cuts into the body."""
 
 _BEAM = "#C0392B"
 _BSA = "#5D6D7E"

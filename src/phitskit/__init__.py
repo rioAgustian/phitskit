@@ -43,7 +43,7 @@ from .tally import Map, Table, Tally, dose_averaged_let, read_depth_dose, read_l
 from .bnct import (BEAM_LIMITS, ArdanaSardjonoBSA, BSA_MATERIALS, BSA_MODELS, PROTONS_PER_MA, BSAMaterial, BSAModel,
                    BSAResult, KansaiBSA, Segment, Slab, kerma_constant, load_bsa,
                    read_beam_quantities, read_port_spectrum, simulate_bsa, write_bsa_input)
-from .beam_setup import BeamSetup, BeamSetupWarning, beam_setup, plot_beam_setup, plot_beam_setup_3d
+from .beam_setup import BeamSetup, BeamSetupWarning, BSACollisionError, beam_setup, plot_beam_setup, plot_beam_setup_3d
 from .bnct_dose import (BNCT_COMPONENTS, BNCTDoseResult, BNCTProtocol, TumourSphere, aim_beam,
                         beam_angles, beam_direction,
                         bnct_source, organ_centroid, read_bnct_doses, simulate_bnct,
@@ -66,7 +66,7 @@ __all__ = [
     "PROTONS_PER_MA",
     "BNCT_COMPONENTS", "BNCTProtocol", "BNCTDoseResult", "aim_beam", "bnct_source",
     "spectrum_source", "write_bnct_mrcp_input", "read_bnct_doses", "simulate_bnct_mrcp",
-    "TumourSphere", "beam_direction", "beam_angles", "BeamSetup", "BeamSetupWarning", "beam_setup",
+    "TumourSphere", "beam_direction", "beam_angles", "BeamSetup", "BeamSetupWarning", "BSACollisionError", "beam_setup",
     "plot_beam_setup", "plot_beam_setup_3d", "organ_centroid", "write_bnct_input", "simulate_bnct",
     "BeamDump", "TissueCylinder", "DumpDoseResult", "load_bsa_dump", "simulate_dump",
     "DumpSpectrum", "load_dump", "plot_dump_spectra",
