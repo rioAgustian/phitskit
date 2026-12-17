@@ -30,8 +30,9 @@ def test_setup_with_bsa(phantom):
     assert s.bsa is not None and s.clearance is not None
     assert s.clearance == pytest.approx(1.0, abs=1e-6)       # flat BSA face 1 cm from the skin
     assert not s.collides
-    close = pk.beam_setup("kansai", phantom, angle=90, target=(0.0, 0.0, 0.0),
-                          position=(1.0, 0.0, 0.0))           # face inside the body
+    with pytest.warns(pk.BeamSetupWarning, match="not possible"):
+        close = pk.beam_setup("kansai", phantom, angle=90, target=(0.0, 0.0, 0.0),
+                              position=(1.0, 0.0, 0.0))       # face inside the body
     assert close.collides and close.port_in_body
 
 
@@ -62,3 +63,32 @@ def test_plot_3d(phantom):
     assert "beam" in names and "GTV" in names and any(n.startswith("BSA:") for n in names)
     port = next(t for t in fig.data if t.name == "beam port")
     assert np.allclose(np.mean(port.x[:-1]), fig.data[names.index("beam axis")].x[0])
+
+
+def test_mrcp_by_name(phantom_dir):
+    tum = pk.TumourSphere((0.0, 0.0, 0.0), gtv_radius=0.5, ctv_margin=0.2, ptv_margin=0.2)
+    s = pk.beam_setup("kansai", "AM", angle=270, tumour=tum, gap=1.0, phantom_dir=phantom_dir)
+    assert s.phantom.kind == "mrcp" and s.clearance == pytest.approx(1.0, abs=1e-6)
+    with pytest.raises(ValueError):
+        pk.beam_setup(None, "ICRP110-AM", angle=0, target=(0, 0, 0))
+
+
+def test_voxel_phantom_collision(tmp_path):
+    from test_voxel import INP as VINP, LAT
+
+    d = tmp_path / "voxel"
+    d.mkdir()
+    (d / "male.inp").write_text(VINP)
+    (d / "male-lattice.inp").write_text(LAT)
+    (d / "tiny-lattice.inp").write_text(LAT)
+    vox = pk.load_voxel("AM", voxel_dir=d, cache=False, verbose=False)
+    tum = pk.TumourSphere.at(vox, "liver", 0.4, 0.2, 0.1)
+    s = pk.beam_setup("kansai", vox, angle=270, tumour=tum, gap=1.0, radius=1.0)
+    assert s.position == pytest.approx(pk.aim_beam(vox, tum, angle=270, gap=1.0, radius=2.0))
+    assert s.clearance == pytest.approx(1.0, abs=1e-6) and not s.collides
+    with pytest.warns(pk.BeamSetupWarning):
+        bad = pk.beam_setup("kansai", vox, angle=270, tumour=tum, position=s.position + [1.5, 0, 0])
+    assert bad.collides and bad.clearance == pytest.approx(-0.5, abs=1e-6)
+    ax = bad.plot(views=("axial", "sagittal"), window=None)
+    assert any("cuts" in t.get_text() for t in ax[0].texts)
+    plt.close("all")
