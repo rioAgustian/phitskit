@@ -126,13 +126,13 @@ phitskit has two parts: **phantoms**, and **radiation therapy** beams (proton an
 <div class="pk-bp">
 <div class="pk-bp-phases"><span style="grid-column:1/4">PREPARE</span><span style="grid-column:4/6">SIMULATE</span><span style="grid-column:6/8">ANALYSE</span></div>
 <div class="pk-bp-nodes">
-<div class="pk-bp-node"><span class="pk-bp-n">S01</span><strong>Load</strong><code>load_mrcp()</code><small>MRCP, voxel, ORNL or a BSA</small></div>
-<div class="pk-bp-node"><span class="pk-bp-n">S02</span><strong>Visualise</strong><code>plot_3d()</code><small>cuts, 3D, interactive</small></div>
-<div class="pk-bp-node"><span class="pk-bp-n">S03</span><strong>Check</strong><code>organ_table()</code><small>overlaps, gaps, volumes</small></div>
-<div class="pk-bp-node"><span class="pk-bp-n">S04</span><strong>Write input</strong><code>write_mrcp_input()</code><small>sources, tallies, weight windows</small></div>
-<div class="pk-bp-node"><span class="pk-bp-n">S05</span><strong>Run PHITS</strong><code>run_phits()</code><small>cached runs</small></div>
-<div class="pk-bp-node"><span class="pk-bp-n">S06</span><strong>Read tallies</strong><code>read_tally()</code><small>any ANGEL output</small></div>
-<div class="pk-bp-node"><span class="pk-bp-n">S07</span><strong>Map results</strong><code>read_bnct_doses()</code><small>organ doses, Bragg peaks, spectra</small></div>
+<div class="pk-bp-node"><span class="pk-bp-n">S01</span><strong>Load</strong><code>load_<wbr>mrcp()</code><small>MRCP, voxel, ORNL or a BSA</small></div>
+<div class="pk-bp-node"><span class="pk-bp-n">S02</span><strong>Visualise</strong><code>plot_<wbr>3d()</code><small>cuts, 3D, interactive</small></div>
+<div class="pk-bp-node"><span class="pk-bp-n">S03</span><strong>Check</strong><code>organ_<wbr>table()</code><small>overlaps, gaps, volumes</small></div>
+<div class="pk-bp-node"><span class="pk-bp-n">S04</span><strong>Write input</strong><code>write_<wbr>mrcp_<wbr>input()</code><small>sources, tallies, weight windows</small></div>
+<div class="pk-bp-node"><span class="pk-bp-n">S05</span><strong>Run PHITS</strong><code>run_<wbr>phits()</code><small>cached runs</small></div>
+<div class="pk-bp-node"><span class="pk-bp-n">S06</span><strong>Read tallies</strong><code>read_<wbr>tally()</code><small>any ANGEL output</small></div>
+<div class="pk-bp-node"><span class="pk-bp-n">S07</span><strong>Map results</strong><code>read_<wbr>bnct_<wbr>doses()</code><small>organ doses, Bragg peaks, spectra</small></div>
 </div>
 </div>
 

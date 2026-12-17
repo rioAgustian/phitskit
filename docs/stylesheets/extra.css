@@ -186,15 +186,15 @@
   background-image: linear-gradient(var(--bp-grid) 1px, transparent 1px), linear-gradient(90deg, var(--bp-grid) 1px, transparent 1px);
   background-size: 16px 16px; font-family: var(--md-code-font-family); }
 [data-md-color-scheme="slate"] .pk-bp { --bp-line: #8FA8D8; --bp-bg: #141A2B; --bp-grid: rgba(143, 168, 216, 0.08); --bp-acc: #F2A541; }
-.pk-bp-phases, .pk-bp-nodes { display: grid; grid-template-columns: repeat(7, 1fr); column-gap: 1.1rem; }
+.pk-bp-phases, .pk-bp-nodes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); column-gap: 0.9rem; }
 .pk-bp-phases span { position: relative; text-align: center; font-size: 0.6rem; letter-spacing: 0.15em; color: var(--bp-acc);
   padding-bottom: 0.45rem; margin-bottom: 0.6rem; border-bottom: 1px solid var(--bp-acc); }
 .pk-bp-phases span::before, .pk-bp-phases span::after { content: ""; position: absolute; bottom: -1px; width: 1px; height: 0.45rem; background: var(--bp-acc); }
 .pk-bp-phases span::before { left: 0; } .pk-bp-phases span::after { right: 0; }
-.pk-bp-node { position: relative; display: flex; flex-direction: column; gap: 0.15rem; padding: 0.5rem 0.5rem 0.55rem;
+.pk-bp-node { position: relative; display: flex; flex-direction: column; gap: 0.15rem; padding: 0.5rem 0.45rem 0.55rem;
   border: 1px solid var(--bp-line); background: var(--bp-bg); font-size: 0.64rem; color: var(--md-default-fg-color); }
-.pk-bp-node:not(:last-child)::after { content: ""; position: absolute; top: 1.05rem; left: 100%; width: 1.1rem; height: 1px; background: var(--bp-line); }
-.pk-bp-node:not(:last-child)::before { content: ""; position: absolute; top: calc(1.05rem - 3px); left: calc(100% + 1.1rem - 6px);
+.pk-bp-node:not(:last-child)::after { content: ""; position: absolute; top: 1.05rem; left: 100%; width: 0.9rem; height: 1px; background: var(--bp-line); }
+.pk-bp-node:not(:last-child)::before { content: ""; position: absolute; top: calc(1.05rem - 3px); left: calc(100% + 0.9rem - 6px);
   border: 3.5px solid transparent; border-left: 6px solid var(--bp-line); border-right: 0; z-index: 1; }
 .pk-bp-n { font-size: 0.58rem; color: var(--bp-acc); font-weight: 700; letter-spacing: 0.08em; }
 .pk-bp-node strong { font-family: var(--md-text-font-family); text-transform: uppercase; letter-spacing: 0.04em; font-size: 0.64rem; }
@@ -206,4 +206,4 @@
   .pk-bp-node:not(:last-child)::after { top: 100%; left: 1.2rem; width: 1px; height: 0.9rem; }
   .pk-bp-node:not(:last-child)::before { top: calc(100% + 0.9rem - 6px); left: calc(1.2rem - 3px); border: 3.5px solid transparent; border-top: 6px solid var(--bp-line); border-bottom: 0; }
 }
-.md-typeset .pk-bp-node code { white-space: nowrap; font-size: 0.56rem; }
+.md-typeset .pk-bp-node code { font-size: 0.56rem; }
