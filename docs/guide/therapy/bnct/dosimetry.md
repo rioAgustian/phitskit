@@ -148,8 +148,12 @@ mucosa) and the dose map as well.
 
 ## Example: brain tumor in the ORNL adult male
 
-Both BSAs, the whole dump of each, a lateral beam on a brain tumor with the default protocol.
-The irradiation time is set so that 90 % of the GTV gets 20 Gy-Eq (GTV D90), at 1 mA.
+Both BSAs, the whole dump of each, a brain tumor with the default protocol. The beam comes from
+above the side of the head (`angle=60, tilt=20`, 0.9 cm between the BSA and the skin); a lateral
+beam (`direction="+x"`) is refused because the BSA would cut into the shoulder (see
+[the collision check](#preview-the-beam-set-up)). The irradiation time is set so that 90 % of
+the GTV gets 20 Gy-Eq (GTV D90), at 1 mA. The Kansai beam is the calibrated one of phitskit
+0.14.0 (see [Kansai: calibrated beam](kansai.md#calibrated-beam)).
 
 ```python
 import phitskit as pk
@@ -158,37 +162,40 @@ ph = pk.load_ornl("AMALE")
 tum = pk.TumorSphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
 proto = pk.BNCTProtocol()
 for name in ("kansai", "ardana-sardjono"):
-    res = pk.simulate_bnct(pk.load_dump(name), ph, direction="+x", tumor=tum)
+    res = pk.simulate_bnct(pk.load_dump(name), ph, angle=60, tilt=20, tumor=tum)
     t = res.prescription_time(20.0, proto, "GTV", "D90")
     print(name, t, res.target_table(proto, minutes=t))
 ```
 
 | | Kansai | Ardana & Sardjono |
 |---|---|---|
-| Time for GTV D90 = 20 Gy-Eq at 1 mA | 26.5 min | 35.5 min |
-| GTV mean / D98 | 28.8 / 16.9 Gy-Eq | 27.8 / 17.3 Gy-Eq |
-| PTV mean / D98 | 28.9 / 12.2 Gy-Eq | 28.4 / 12.4 Gy-Eq |
-| GTV boron / hydrogen / photon dose | 5.8 / 1.04 / 2.4 Gy | 6.7 / 0.07 / 1.6 Gy |
-| Normal brain, mean | 9.0 Gy-Eq | 4.8 Gy-Eq |
-| Skin, mean | 1.4 Gy-Eq | 1.0 Gy-Eq |
-| Right lung, mean | 4.0 Gy-Eq | 5.2 Gy-Eq |
-| PHITS time (18 threads) | 10 min | 36 min |
+| Time for GTV D90 = 20 Gy-Eq at 1 mA | 44.9 min | 34.4 min |
+| GTV mean / D98 | 29.7 / 17.0 Gy-Eq | 27.0 / 17.6 Gy-Eq |
+| PTV mean / D98 | 29.8 / 11.1 Gy-Eq | 27.7 / 12.8 Gy-Eq |
+| GTV boron / hydrogen / photon dose | 7.2 / 0.05 / 1.7 Gy | 6.5 / 0.06 / 1.5 Gy |
+| Normal brain, mean | 4.7 Gy-Eq | 4.7 Gy-Eq |
+| Skin, mean | 0.6 Gy-Eq | 1.0 Gy-Eq |
+| Facial skeleton, mean | 6.0 Gy-Eq | 6.7 Gy-Eq |
+| Right lung, mean | 0.3 Gy-Eq | 0.5 Gy-Eq |
+| PHITS time (18 threads) | 6 min | 11 min |
 
-The statistical errors of these values are below 1 %. The Kansai beam reaches the tumor sooner,
-but its fast neutrons give the normal brain a much larger hydrogen (recoil proton) dose. The
-Ardana & Sardjono beam is cleaner, so the normal brain gets half the dose.
+The statistical errors of these values are below 1 %. With the calibrated Kansai beam the two
+BSAs give nearly the same doses for the same tumor dose; the Ardana & Sardjono beam is about a
+quarter faster. (With the uncalibrated Kansai model of phitskit 0.13 and earlier, the Kansai
+beam looked faster and gave the normal brain twice the dose: both came from its excess fast
+neutrons.)
 
-![Weighted dose rate through the beam axis, as if tumor were at every point](../../../images/bnct_map_ornl_jet.png)
+![Weighted dose rate through the beam axis, as if tumor were at every point](../../../images/bnct_map_ornl_cal.png)
 
-![Dose-volume histograms of the GTV, CTV and PTV](../../../images/bnct_dvh_ornl.png)
+![Dose-volume histograms of the GTV, CTV and PTV](../../../images/bnct_dvh_ornl_cal.png)
 
-![Weighted dose of the organs with the highest dose](../../../images/bnct_organ_doses_ornl.png)
+![Weighted dose of the organs with the highest dose](../../../images/bnct_organ_doses_ornl_cal.png)
 
 Things to know when reading these results:
 
-- The lungs and heart get several Gy-Eq although the beam is on the head. The dump holds
-  everything that leaves the exit face of the BSA, including what leaks around the port, and
-  the ORNL torso sits right next to the face of the assembly. See
+- Organs outside the head (clavicles, thymus, lungs) still get up to a few Gy-Eq with the
+  Ardana & Sardjono beam. The dump holds everything that leaves the exit face of the BSA,
+  including what leaks around the port. See
   [leakage around the port](dumps.md#dose-in-a-patient-phantom).
 - The facial skeleton and skull doses are less reliable: in this phantom the volumes PHITS uses
   for them differ from the geometry by up to 60 % (`ph.volume_check()`), and the organ dose is
@@ -197,10 +204,8 @@ Things to know when reading these results:
 
 ## Example: brain tumor in the MRCP adult male
 
-The same tumor, protocol and prescription in the ICRP 145 mesh phantom MRCP-AM, with the whole
-dump of each BSA. A lateral beam is refused here: the BSA would cut into the shoulders (see
-[the collision check](#preview-the-beam-set-up)). The beam comes from above the side of the
-head instead (`angle=60, tilt=20`), with 0.4 cm between the BSA and the skin.
+The same tumor, protocol, beam angle and prescription in the ICRP 145 mesh phantom MRCP-AM,
+with the whole dump of each BSA (0.4 cm between the BSA and the skin).
 
 ```python
 ph = pk.load_mrcp("AM")
@@ -213,29 +218,27 @@ for name in ("kansai", "ardana-sardjono"):
 
 | | Kansai | Ardana & Sardjono |
 |---|---|---|
-| Time for GTV D90 = 20 Gy-Eq at 1 mA | 24.8 min | 35.1 min |
-| GTV mean / D98 | 29.5 / 16.8 Gy-Eq | 29.6 / 17.3 Gy-Eq |
-| PTV mean / D98 | 30.0 / 11.5 Gy-Eq | 31.3 / 11.9 Gy-Eq |
-| GTV boron / hydrogen / photon dose | 6.0 / 0.97 / 2.4 Gy | 7.1 / 0.07 / 1.8 Gy |
-| Normal brain, mean | 9.0 Gy-Eq | 5.6 Gy-Eq |
-| Scalp (skin of the head), mean | 7.3 Gy-Eq | 4.8 Gy-Eq |
-| Left eye lens (sensitive part), mean | 13.1 Gy-Eq | 6.2 Gy-Eq |
-| Oral mucosa (mouth floor), mean | 9.5 Gy-Eq | 13.3 Gy-Eq |
-| PHITS time (18 threads) | 34 min | 79 min |
+| Time for GTV D90 = 20 Gy-Eq at 1 mA | 40.7 min | 35.1 min |
+| GTV mean / D98 | 32.3 / 16.7 Gy-Eq | 29.6 / 17.3 Gy-Eq |
+| PTV mean / D98 | 33.2 / 9.9 Gy-Eq | 31.3 / 11.9 Gy-Eq |
+| GTV boron / hydrogen / photon dose | 7.8 / 0.04 / 1.9 Gy | 7.1 / 0.07 / 1.8 Gy |
+| Normal brain, mean | 5.3 Gy-Eq | 5.6 Gy-Eq |
+| Scalp (skin of the head), mean | 3.3 Gy-Eq | 4.8 Gy-Eq |
+| Left eye lens (sensitive part), mean | 4.9 Gy-Eq | 6.2 Gy-Eq |
+| Oral mucosa (mouth floor), mean | 7.3 Gy-Eq | 13.3 Gy-Eq |
+| PHITS time (18 threads) | 46 min | 79 min |
 
-The statistical errors are below 1 % for the targets and the brain, and up to 12 % for the
-small eye structures. The picture is the same as in the ORNL phantom: the Kansai beam is faster,
-the Ardana & Sardjono beam gives the normal brain far less dose. Two differences come from the
-more detailed phantom: the eye and the oral mucosa are separate organs, and they are among the
-highest normal-tissue doses (the left eye with Kansai, through its fast-neutron hydrogen dose;
-the oral mucosa with Ardana & Sardjono, through its boron dose); and with the beam on the head
-only, the trunk gets little dose. Check these organs with `res.tolerance_check(proto)`.
+The statistical errors are below 1 % for the targets and the brain, and up to 4 % for the small
+eye structures. As in the ORNL phantom, the two beams give similar brain doses. The detailed
+phantom shows organs the ORNL phantom does not have: the oral mucosa and the eye are among the
+highest normal-tissue doses, and the oral mucosa gets about twice as much with the Ardana &
+Sardjono beam (its boron dose). Check these organs with `res.tolerance_check(proto)`.
 
-![Weighted dose rate in the MRCP-AM head, through the beam axis](../../../images/bnct_map_mrcp.png)
+![Weighted dose rate in the MRCP-AM head, through the beam axis](../../../images/bnct_map_mrcp_cal.png)
 
-![Dose-volume histograms of the GTV, CTV and PTV in MRCP-AM](../../../images/bnct_dvh_mrcp.png)
+![Dose-volume histograms of the GTV, CTV and PTV in MRCP-AM](../../../images/bnct_dvh_mrcp_cal.png)
 
-![Weighted dose of the organs with the highest dose in MRCP-AM](../../../images/bnct_organ_doses_mrcp.png)
+![Weighted dose of the organs with the highest dose in MRCP-AM](../../../images/bnct_organ_doses_mrcp_cal.png)
 
 PHITS loads the MRCP mesh in about a minute (phitskit 0.10.7 and later). The ICRP 110 voxel
 phantoms do not run on PHITS 3.370 yet.

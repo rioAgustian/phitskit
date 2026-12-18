@@ -131,6 +131,8 @@ this lowers the noise of the transport in the phantom, not the uncertainty of th
     at the port, and it gives the chest a photon dose comparable to the head's when the beam is on
     the brain. `dump.select(rmax=dump.port_radius)` keeps the beam through the port only, to see
     how much of a dose comes from leakage.
+    These figures are for the modeled beam (`calibrated=False`); the calibration multiplies all
+    photons of the Kansai dump, leakage included, by 0.164.
 
 ## Make your own dump
 
