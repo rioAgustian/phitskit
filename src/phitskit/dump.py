@@ -37,7 +37,7 @@ from .bnct import (BSA_MATERIALS, DUMP_IDS, E_MAX, EPITHERMAL_MAX, PROTONS_PER_M
 
 __all__ = ["BeamDump", "DumpSpectrum", "TissueCylinder", "DumpDoseResult", "load_bsa_dump",
            "load_dump", "plot_dump_spectra", "simulate_dump", "write_dump_input",
-           "BSA_DUMPS", "boron_kerma_constant"]
+           "BSA_DUMPS", "DUMP_CALIBRATION", "boron_kerma_constant"]
 
 _REC = np.dtype([("head", "<i4"), ("d", "<f8", (len(DUMP_IDS),)), ("tail", "<i4")])
 _KF = {"neutron": 2112, "photon": 22}
@@ -54,6 +54,22 @@ BSA_DUMPS: dict = {
         "sha256": "4109eced078d0a4ade452c397cb75baa739074252f195e8a0b7b46e7096705df"},
 }
 
+
+# Beam calibrations applied by load_bsa_dump (calibrated=True). The modeled Kansai BSA is built
+# from estimated dimensions; its free beam has the measured epithermal flux but about 6 times the
+# fast-neutron and gamma kerma per epithermal neutron of the real NeuCure beam. The weights of
+# neutrons above 40 keV and of photons are scaled so that the free beam at the port matches
+# D_f/phi_epi = 6.6e-13 Gy cm2 (NeuCure, IAEA CRCP-BOR-002, 2023) and D_g/phi_epi = 2e-13 Gy cm2
+# (IAEA limit; no reliable measured NeuCure value is published). Factors from free-beam PHITS
+# runs of the split dump (phitskit 0.13.0, PHITS 3.370): D_f = 6.01e-4 Gy/s below 40 keV and
+# 3.79e-3 Gy/s above at 1 mA, D_g = 1.28e-3 Gy/s, phi_epi = 1.055e9 /cm2/s.
+DUMP_CALIBRATION: dict = {
+    "bsa_kansai": {
+        "neutron_split_MeV": 0.04, "fast_neutron_factor": 0.0251, "photon_factor": 0.164,
+        "target": {"Df_phi": 6.6e-13, "Dg_phi": 2.0e-13},
+        "note": "estimated Kansai geometry; fast neutrons (> 40 keV) and photons scaled to the "
+                "published NeuCure fast-neutron kerma and the IAEA gamma limit"},
+}
 
 # --------------------------------------------------------------------------- PHITS dump files
 def _dmp_name(path: Path) -> Path:
@@ -273,6 +289,35 @@ class BeamDump:
         return out
 
     # ---- subsets
+    def scale(self, factor: float, particle=None, emin=None, emax=None) -> "BeamDump":
+        """A copy with the weights of some particles multiplied by ``factor`` (one ``particle``,
+        energy range [MeV]); the others and the normalization are unchanged. Used to calibrate a
+        modeled beam to measured beam-quality figures (see :data:`DUMP_CALIBRATION`)."""
+        m = np.ones(len(self), bool)
+        if particle is not None:
+            m &= self.kf == _KF[particle]
+        if emin is not None:
+            m &= self.e >= emin
+        if emax is not None:
+            m &= self.e <= emax
+        wt = self.wt.copy()
+        wt[m] = (wt[m] * float(factor)).astype(wt.dtype)
+        arr = {k: getattr(self, k) for k in self._ARR if k != "wt"}
+        meta = dict(self.meta)
+        meta.setdefault("scaled", []).append(
+            {"factor": float(factor), "particle": particle, "emin": emin, "emax": emax})
+        return BeamDump(**arr, wt=wt, maxcas=self.maxcas, maxbch=self.maxbch, port_z=self.port_z,
+                        port_radius=self.port_radius, bsa=self.bsa, current_mA=self.current_mA,
+                        meta=meta)
+
+    def calibrate(self, calibration: dict) -> "BeamDump":
+        """Apply a calibration of the form of :data:`DUMP_CALIBRATION` entries."""
+        c = calibration
+        d = self.scale(c["fast_neutron_factor"], "neutron", emin=c["neutron_split_MeV"])
+        d = d.scale(c["photon_factor"], "photon")
+        d.meta["calibration"] = {k: v for k, v in c.items()}
+        return d
+
     def select(self, particle=None, rmax=None, emin=None, emax=None) -> "BeamDump":
         """Keep only some particles (the number of source protons, and so the normalization, is
         unchanged): one ``particle``, radius up to ``rmax`` [cm], energy range [MeV]."""
@@ -1006,17 +1051,29 @@ def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0,
 
 
 # --------------------------------------------------------------------------- ready-made dumps
-def load_bsa_dump(name: str = "kansai", path=None, download: bool = True) -> BeamDump:
+def load_bsa_dump(name: str = "kansai", path=None, download: bool = True,
+                  calibrated: bool = True) -> BeamDump:
     """A ready-made dump of one of phitskit's BSAs: ``"kansai"`` or ``"ardana-sardjono"``.
 
     Looks for ``<BSA>.npz`` (``bsa_kansai.npz``, ``bsa_ardana_sardjono.npz``) in ``path`` (a file
     or a folder), then in ``$PHITSKIT_DUMPS``, then in the phitskit cache; if it is in none of
     them it is downloaded once into the cache (``download=False`` to forbid that) and its
     checksum is verified.
+
+    ``calibrated`` (default ``True``) applies the beam calibration of :data:`DUMP_CALIBRATION`
+    when the BSA has one (the Kansai dump: fast neutrons and photons scaled to the published
+    NeuCure beam quality). ``calibrated=False`` gives the dump of the modeled geometry as it is.
     """
+    key = load_bsa(name).RUN_NAME
+    d = _load_bsa_dump_raw(key, path, download)
+    if calibrated and key in DUMP_CALIBRATION:
+        d = d.calibrate(DUMP_CALIBRATION[key])
+    return d
+
+
+def _load_bsa_dump_raw(key, path, download) -> BeamDump:
     from .paths import cache_dir
 
-    key = load_bsa(name).RUN_NAME
     if path is not None and Path(path).is_file():
         return BeamDump.load(path)
     cache = cache_dir() / "dumps"

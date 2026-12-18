@@ -138,3 +138,21 @@ def test_write_phits_reuse(tmp_path):
     d.first(50).write_phits(tmp_path / "s", reuse=True)            # other dump: rewritten
     assert pk.BeamDump.read_phits(tmp_path / "s.out").histories == 50
     assert not list(tmp_path.glob("*.part"))
+
+
+def test_scale_and_kansai_calibration(tmp_path):
+    d = _dump()
+    c = pk.DUMP_CALIBRATION["bsa_kansai"]
+    s = d.calibrate(c)
+    n, ph = d.kf == 2112, d.kf == 22
+    fast, slow = n & (d.e >= c["neutron_split_MeV"]), n & (d.e < c["neutron_split_MeV"])
+    assert np.allclose(s.wt[fast], d.wt[fast] * c["fast_neutron_factor"], rtol=1e-6)
+    assert np.allclose(s.wt[ph], d.wt[ph] * c["photon_factor"], rtol=1e-6)
+    assert np.array_equal(s.wt[slow], d.wt[slow])
+    assert s.histories == d.histories and s.meta["calibration"]["photon_factor"] == c["photon_factor"]
+    assert not np.array_equal(s.wt, d.wt) and "calibration" not in d.meta
+    # load_bsa_dump applies it by default, calibrated=False gives the dump as saved
+    d.save(tmp_path / "bsa_kansai.npz")
+    a = pk.load_bsa_dump("kansai", path=tmp_path, download=False)
+    b = pk.load_bsa_dump("kansai", path=tmp_path, download=False, calibrated=False)
+    assert np.allclose(a.wt, s.wt) and np.array_equal(b.wt, d.wt)

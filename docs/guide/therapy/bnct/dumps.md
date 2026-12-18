@@ -23,6 +23,12 @@ The cache is `%LOCALAPPDATA%\phitskit\dumps` on Windows and `~/.cache/phitskit/d
 To use a file you already have, give its path (`pk.load_dump("kansai", path="D:/dumps")`) or set
 `PHITSKIT_DUMPS` to its folder.
 
+The Kansai dump is **calibrated** when loaded: its fast neutrons (above 40 keV) and photons are
+scaled to the published NeuCure beam quality, because the estimated Kansai geometry lets through
+about 6 times too many (see [Kansai: calibrated beam](kansai.md#calibrated-beam)).
+`pk.load_dump("kansai", calibrated=False)` gives the modeled beam. The Ardana & Sardjono dump is
+used as it is.
+
 !!! note "What the errors mean"
     They are statistical errors only. The BSA models themselves carry their own assumptions: see
     [Kansai](kansai.md) and [Ardana & Sardjono](ardana-sardjono.md). Particles that leave through

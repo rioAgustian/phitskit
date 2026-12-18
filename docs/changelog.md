@@ -1,5 +1,25 @@
 # Changelog
 
+## 0.14.0 — 2026-12-18
+
+**The Kansai beam is calibrated to the published NeuCure beam quality**
+
+- The modeled Kansai BSA uses estimated dimensions (the drawings are not published). Its free
+  beam has the measured epithermal flux, but about 6 times the fast-neutron and gamma kerma
+  per epithermal neutron of the real NeuCure beam: D_f/phi_epi = 4.2e-12 Gy cm² against
+  6.6e-13 (IAEA CRCP-BOR-002), D_g/phi_epi = 1.2e-12 against the IAEA limit of 2e-13. No
+  change of the estimated layer thicknesses reaches both the fast-neutron figure and the flux.
+  `pk.load_dump("kansai")` now scales the weights of neutrons above 40 keV (× 0.0251) and of
+  photons (× 0.164) so that the free beam matches 6.6e-13 and 2.0e-13 Gy cm² (checked with
+  PHITS: 6.61e-13 and 2.0e-13). The epithermal and thermal neutrons are not changed.
+  `pk.load_dump("kansai", calibrated=False)` gives the dump of the modeled geometry as before.
+  The factors are in `pk.DUMP_CALIBRATION`.
+- Kansai results change: in the brain benchmark of Hu et al. (2021) the normal-brain dose falls
+  from 19 to about 7 Gy-Eq per hour and the tumor-to-brain ratio rises from 7 to 15, as in the
+  reference. Kansai examples in these docs made with earlier versions overestimate the
+  normal-tissue doses.
+- `BeamDump.scale(factor, particle, emin, emax)` and `BeamDump.calibrate(calibration)`.
+
 ## 0.13.0 — 2026-12-17
 
 **Idealized neutron beams for benchmarks**
