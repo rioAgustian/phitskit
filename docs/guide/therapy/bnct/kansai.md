@@ -16,6 +16,26 @@ an epithermal beam with a peak near 27 keV.
     see `bsa.dimensions()`. Compare the simulated port spectrum with the measured beam
     (epithermal flux 1.2 × 10⁹ cm⁻² s⁻¹ at 1 mA) before using absolute values.
 
+## Calibrated beam
+
+The estimated geometry gives the measured epithermal flux (1.05 × 10⁹ cm⁻² s⁻¹ at 1 mA, measured
+1.2 × 10⁹), but far more fast neutrons and photons than the real machine:
+
+| Free beam at the port, 12 cm | Model | NeuCure | Ready-made dump (`pk.load_dump("kansai")`) |
+|---|---|---|---|
+| Fast-neutron kerma / epithermal flux | 4.2 × 10⁻¹² Gy cm² | 6.6 × 10⁻¹³ (IAEA 2023) | 6.6 × 10⁻¹³ |
+| Gamma kerma / epithermal flux | 1.2 × 10⁻¹² Gy cm² | not published; IAEA limit 2 × 10⁻¹³ | 2.0 × 10⁻¹³ |
+
+Thicker Fe, Al, CaF2 or Pb layers lower the fast-neutron kerma only together with the epithermal
+flux (10 cm more Fe: half the fast-neutron kerma, two thirds of the flux), so the geometry is not
+fitted. Instead the ready-made dump is **calibrated**: the weights of neutrons above 40 keV are
+multiplied by 0.0251 and those of photons by 0.164 (`pk.DUMP_CALIBRATION`), which brings the free
+beam to the values in the last column. Thermal and epithermal neutrons keep their weights.
+`pk.load_dump("kansai", calibrated=False)` gives the dump of the model as it is, and
+`dump.calibrate(pk.DUMP_CALIBRATION["bsa_kansai"])` applies the same factors to a dump of your
+own (they were derived for the 12 cm collimator). `simulate_bsa` itself always gives the model's
+beam.
+
 ## One call
 
 ```python
