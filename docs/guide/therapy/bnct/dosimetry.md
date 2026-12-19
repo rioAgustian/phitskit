@@ -153,7 +153,7 @@ above the side of the head (`angle=60, tilt=20`, 0.9 cm between the BSA and the 
 beam (`direction="+x"`) is refused because the BSA would cut into the shoulder (see
 [the collision check](#preview-the-beam-set-up)). The irradiation time is set so that 90 % of
 the GTV gets 20 Gy-Eq (GTV D90), at 1 mA. The Kansai beam is the calibrated one of phitskit
-0.14.0 (see [Kansai: calibrated beam](kansai.md#calibrated-beam)).
+0.14.1 (see [Kansai: calibrated beam](kansai.md#calibrated-beam)).
 
 ```python
 import phitskit as pk
@@ -169,27 +169,28 @@ for name in ("kansai", "ardana-sardjono"):
 
 | | Kansai | Ardana & Sardjono |
 |---|---|---|
-| Time for GTV D90 = 20 Gy-Eq at 1 mA | 44.9 min | 34.4 min |
-| GTV mean / D98 | 29.7 / 17.0 Gy-Eq | 27.0 / 17.6 Gy-Eq |
-| PTV mean / D98 | 29.8 / 11.1 Gy-Eq | 27.7 / 12.8 Gy-Eq |
-| GTV boron / hydrogen / photon dose | 7.2 / 0.05 / 1.7 Gy | 6.5 / 0.06 / 1.5 Gy |
-| Normal brain, mean | 4.7 Gy-Eq | 4.7 Gy-Eq |
-| Skin, mean | 0.6 Gy-Eq | 1.0 Gy-Eq |
-| Facial skeleton, mean | 6.0 Gy-Eq | 6.7 Gy-Eq |
-| Right lung, mean | 0.3 Gy-Eq | 0.5 Gy-Eq |
-| PHITS time (18 threads) | 6 min | 11 min |
+| Time for GTV D90 = 20 Gy-Eq at 1 mA | 83.0 min | 35.0 min |
+| GTV mean / D98 | 29.5 / 16.5 Gy-Eq | 27.4 / 17.8 Gy-Eq |
+| PTV mean / D98 | 29.6 / 11.4 Gy-Eq | 28.2 / 13.2 Gy-Eq |
+| GTV boron / hydrogen / photon dose | 7.0 / 0.09 / 2.0 Gy | 6.6 / 0.08 / 1.5 Gy |
+| Normal brain, mean | 5.1 Gy-Eq | 4.8 Gy-Eq |
+| Skin, mean | 0.8 Gy-Eq | 1.0 Gy-Eq |
+| Facial skeleton, mean | 6.7 Gy-Eq | 6.9 Gy-Eq |
+| Right lung, mean | 0.5 Gy-Eq | 0.6 Gy-Eq |
+| PHITS time (18 threads) | 5 min | 8 min |
 
 The statistical errors of these values are below 1 %. With the calibrated Kansai beam the two
-BSAs give nearly the same doses for the same tumor dose; the Ardana & Sardjono beam is about a
-quarter faster. (With the uncalibrated Kansai model of phitskit 0.13 and earlier, the Kansai
-beam looked faster and gave the normal brain twice the dose: both came from its excess fast
-neutrons.)
+BSAs give similar doses for the same tumor dose, and the Ardana & Sardjono beam is more than
+twice as fast. The Kansai time follows from its thermal flux, calibrated to the measurement in
+water at 1 mA. (With the uncalibrated Kansai model of phitskit 0.13 and earlier, the Kansai beam
+looked faster and gave the normal brain twice the dose; both came from its excess fast neutrons
+and thermal flux.)
 
-![Weighted dose rate through the beam axis, as if tumor were at every point](../../../images/bnct_map_ornl_cal.png)
+![Weighted dose rate through the beam axis, as if tumor were at every point](../../../images/bnct_map_ornl_cal141.png)
 
-![Dose-volume histograms of the GTV, CTV and PTV](../../../images/bnct_dvh_ornl_cal.png)
+![Dose-volume histograms of the GTV, CTV and PTV](../../../images/bnct_dvh_ornl_cal141.png)
 
-![Weighted dose of the organs with the highest dose](../../../images/bnct_organ_doses_ornl_cal.png)
+![Weighted dose of the organs with the highest dose](../../../images/bnct_organ_doses_ornl_cal141.png)
 
 Things to know when reading these results:
 
@@ -218,27 +219,27 @@ for name in ("kansai", "ardana-sardjono"):
 
 | | Kansai | Ardana & Sardjono |
 |---|---|---|
-| Time for GTV D90 = 20 Gy-Eq at 1 mA | 40.7 min | 35.1 min |
-| GTV mean / D98 | 32.3 / 16.7 Gy-Eq | 29.6 / 17.3 Gy-Eq |
-| PTV mean / D98 | 33.2 / 9.9 Gy-Eq | 31.3 / 11.9 Gy-Eq |
-| GTV boron / hydrogen / photon dose | 7.8 / 0.04 / 1.9 Gy | 7.1 / 0.07 / 1.8 Gy |
-| Normal brain, mean | 5.3 Gy-Eq | 5.6 Gy-Eq |
-| Scalp (skin of the head), mean | 3.3 Gy-Eq | 4.8 Gy-Eq |
-| Left eye lens (sensitive part), mean | 4.9 Gy-Eq | 6.2 Gy-Eq |
+| Time for GTV D90 = 20 Gy-Eq at 1 mA | 73.8 min | 35.1 min |
+| GTV mean / D98 | 31.6 / 16.5 Gy-Eq | 29.6 / 17.3 Gy-Eq |
+| PTV mean / D98 | 32.5 / 10.2 Gy-Eq | 31.3 / 11.9 Gy-Eq |
+| GTV boron / hydrogen / photon dose | 7.5 / 0.09 / 2.1 Gy | 7.1 / 0.07 / 1.8 Gy |
+| Normal brain, mean | 5.5 Gy-Eq | 5.6 Gy-Eq |
+| Scalp (skin of the head), mean | 3.6 Gy-Eq | 4.8 Gy-Eq |
+| Left eye lens (sensitive part), mean | 5.0 Gy-Eq | 6.2 Gy-Eq |
 | Oral mucosa (mouth floor), mean | 7.3 Gy-Eq | 13.3 Gy-Eq |
-| PHITS time (18 threads) | 46 min | 79 min |
+| PHITS time (18 threads) | 49 min | 79 min |
 
-The statistical errors are below 1 % for the targets and the brain, and up to 4 % for the small
+The statistical errors are below 1 % for the targets and the brain, and up to 5 % for the small
 eye structures. As in the ORNL phantom, the two beams give similar brain doses. The detailed
 phantom shows organs the ORNL phantom does not have: the oral mucosa and the eye are among the
 highest normal-tissue doses, and the oral mucosa gets about twice as much with the Ardana &
 Sardjono beam (its boron dose). Check these organs with `res.tolerance_check(proto)`.
 
-![Weighted dose rate in the MRCP-AM head, through the beam axis](../../../images/bnct_map_mrcp_cal.png)
+![Weighted dose rate in the MRCP-AM head, through the beam axis](../../../images/bnct_map_mrcp_cal141.png)
 
-![Dose-volume histograms of the GTV, CTV and PTV in MRCP-AM](../../../images/bnct_dvh_mrcp_cal.png)
+![Dose-volume histograms of the GTV, CTV and PTV in MRCP-AM](../../../images/bnct_dvh_mrcp_cal141.png)
 
-![Weighted dose of the organs with the highest dose in MRCP-AM](../../../images/bnct_organ_doses_mrcp_cal.png)
+![Weighted dose of the organs with the highest dose in MRCP-AM](../../../images/bnct_organ_doses_mrcp_cal141.png)
 
 PHITS loads the MRCP mesh in about a minute (phitskit 0.10.7 and later). The ICRP 110 voxel
 phantoms do not run on PHITS 3.370 yet.
