@@ -4,7 +4,6 @@
 
 - Notebook `06_BNCT_brain_tumor`: the BNCT workflow with both BSAs, from the dump spectra to
   the dose report of a brain tumor in the ORNL adult male.
-- The Ardana & Sardjono BSA model is named "Optimized" (American spelling) in printed output.
 
 ## 0.14.1 — 2026-12-19
 
