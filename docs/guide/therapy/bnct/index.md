@@ -48,3 +48,6 @@ hydrogen and photon dose of every organ and of a spherical tumor's GTV, CTV and 
 RBE/CBE weighting and DVHs (`pk.simulate_bnct`, `pk.TumorSphere`, `pk.BNCTProtocol`).
 [Normal-tissue tolerance](tolerance.md) compares the organ doses with published limits (BNCT
 trials, AAPM TG-101, QUANTEC, ICRP) and lists the organs over a limit and the effect to expect.
+
+The whole workflow, from the BSAs to the dose report of a brain tumor, is in the notebook
+[`06_BNCT_brain_tumor`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/06_BNCT_brain_tumor.ipynb).

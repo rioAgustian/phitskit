@@ -184,6 +184,10 @@ The links open the executed notebooks, with figures, on the `media` branch. The 
 - [`04_proton_bragg_peaks_and_SOBP.ipynb`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/04_proton_bragg_peaks_and_SOBP.ipynb): water
   cube, proton ranges vs NIST PSTAR, Bragg peaks, PHITS inputs and tally reading, SOBP design.
 - [`05_interactive_3d.ipynb`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/05_interactive_3d.ipynb): rotatable 3D phantoms.
+- [`06_BNCT_brain_tumor.ipynb`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/06_BNCT_brain_tumor.ipynb): BNCT
+  from the two BSAs (Kansai, optimized Ardana & Sardjono) and their dump spectra to a brain tumor
+  in the ORNL adult male: beam set-up preview, GTV/CTV/PTV doses and DVHs, dose maps, organ
+  peaks, normal-tissue limits, boron-protocol sensitivity and the dose report.
 
 ## Coordinates and conventions
 

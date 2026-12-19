@@ -811,7 +811,7 @@ class ArdanaSardjonoBSA:
                  + ("a margin over var_6" if self.reflector_is_margin else "the reflector radius"),
                  "outside and exit plane are vacuum, as in the authors' input"]
         # the name goes into the PHITS input title, which keys cached runs: kept as in <= 0.11.0
-        m = BSAModel(f"Optimised Ardana & Sardjono BSA ({self.design}), phitskit model", S,
+        m = BSAModel(f"Optimized Ardana & Sardjono BSA ({self.design}), phitskit model", S,
                      round(z6, 6), ra, round(zr + 0.5, 6), notes, surroundings="void")
         m.validate()
         return m
