@@ -137,7 +137,11 @@ def organ_mesh_fractions(phantom, edges, cache=None):
     """``(organ_id, bin, volume, total_volume)`` of a phantom on the mesh ``edges`` (see
     :class:`OrganMesh`). Each element (tetrahedron or voxel) counts in the bin of its center.
     ``cache``: an ``.npz`` file to reuse."""
-    key = hashlib.sha1(b"".join(np.asarray(e, float).tobytes() for e in edges)).hexdigest()
+    h = hashlib.sha1(b"".join(np.asarray(e, float).tobytes() for e in edges))
+    # the phantom too, so a run folder reused for another phantom does not mix them
+    h.update(f"{getattr(phantom, 'kind', '')}|{getattr(phantom, 'name', '')}|"
+             f"{getattr(phantom, 'sex', '')}|{len(getattr(phantom, 'organs', {}))}".encode())
+    key = h.hexdigest()
     if cache is not None and Path(cache).exists():
         z = np.load(cache)
         if str(z["key"]) == key:

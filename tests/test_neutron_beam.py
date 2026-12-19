@@ -69,3 +69,14 @@ def test_simulate_with_neutron_beam(phantom_dir, phantom, tmp_path, monkeypatch)
     # rates follow the intensity
     assert same.components("liver")["boron"][0] == pytest.approx(
         2 * res.components("liver")["boron"][0])
+
+
+def test_fingerprint_tells_spectrum_weights_apart():
+    edges = [1e-9, 1e-6, 1e-2]
+    a = pk.NeutronBeam(spectrum=(edges, [1.0, 3.0]), radius=5.0)
+    b = pk.NeutronBeam(spectrum=(edges, [3.0, 1.0]), radius=5.0)
+    c = pk.NeutronBeam(spectrum=(edges, [2.0, 6.0]), radius=5.0)    # same shape as a
+    assert a.fingerprint() != b.fingerprint()
+    assert a.fingerprint() == c.fingerprint()
+    # monoenergetic keys do not change, so their cached runs stay valid
+    assert pk.NeutronBeam(energy=1e-2, radius=5.0).fingerprint().count("|") == 6

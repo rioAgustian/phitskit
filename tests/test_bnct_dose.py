@@ -452,3 +452,25 @@ def test_fast_dump_reading_on_threads(phantom_dir, phantom, tmp_path, monkeypatc
         pk.simulate_bnct_mrcp(_dump(), "AM", (-10.0, 0.0, 0.0), "+x", threads=threads,
                               reproducible=rep, folder=f, **kw)
         assert ("idmpomp =   1" in (f / "run.inp").read_text()) == fast
+
+
+def test_mrcp_without_loaded_phantom(phantom_dir, tmp_path, monkeypatch):
+    """simulate_bnct_mrcp without phantom= reads the mesh once for the beam-path cut."""
+    monkeypatch.setenv("PHITSPATH", str(FAKE))
+    res = pk.simulate_bnct_mrcp(FakeSpectrum(), "AM", (-40.0, 0.0, 0.0), "+x",
+                                phantom_dir=phantom_dir, radius=3.0, histories=1000,
+                                folder=tmp_path / "nomesh", verbose=False)
+    assert set(res.organ_dose) == set(pk.BNCT_COMPONENTS)
+    assert "beam path cut" in (res.folder / "run.inp").read_text()
+
+
+def test_organ_mesh_cache_keyed_by_phantom(tmp_path):
+    from phitskit.organ_mesh import organ_mesh_fractions
+    a, b = pk.load_ornl("AGE05", verbose=False), pk.load_ornl("AGE10", verbose=False)
+    edges = [np.linspace(-6, 6, 7), np.linspace(-6, 6, 7), np.linspace(40, 52, 7)]
+    cache = tmp_path / "fr.npz"
+    ra = organ_mesh_fractions(a, edges, cache=cache)
+    rb = organ_mesh_fractions(b, edges, cache=cache)
+    fresh = organ_mesh_fractions(b, edges)
+    assert np.array_equal(rb[2], fresh[2]) and rb[3] == fresh[3]
+    assert ra[3] != rb[3]

@@ -831,8 +831,12 @@ def write_bnct_input(path, source: str, phantom, maxcas=100000, maxbch=10, boron
     kw = dict(mode="dose", source=source, maxcas=int(maxcas), maxbch=int(maxbch), title=title,
               material=f"infl:{{{mat_name}}}", parameters=params, tallies=tallies)
     if sp.kind == "mrcp":
+        mesh = sp.phantom
+        if mesh is None:              # simulate_bnct_mrcp without phantom: the cut needs the mesh
+            from .phantom import load_mrcp
+            mesh = load_mrcp(sp.name, phantom_dir=sp.files["cell"].parent, verbose=False)
         return write_mrcp_input(path, sp.name, sp.phantom, phantom_dir=sp.files["cell"].parent,
-                                beam_cut=_mrcp_beam_cut(sp.phantom, position, direction), **kw)
+                                beam_cut=_mrcp_beam_cut(mesh, position, direction), **kw)
     if sp.kind == "voxel":
         return write_voxel_input(path, sp.name, voxel_dir=sp.files["inp"].parent, **kw)
     return write_ornl_input(path, file=sp.files["inp"], **kw)
@@ -2021,8 +2025,9 @@ def simulate_bnct_mrcp(beam, sex="AM", position=None, direction="+y", histories:
                        batches: int = 10, phantom=None, phits_path=None, phantom_dir=None,
                        **kw) -> BNCTDoseResult:
     """:func:`simulate_bnct` on an MRCP phantom given by ``sex`` (``"AM"`` or ``"AF"``). The mesh
-    need not be loaded; with ``phantom`` its exact bounding box is used and the beam can be
-    aimed at a tumor. Other keywords as :func:`simulate_bnct`, such as ``angle`` and
+    need not be loaded beforehand (it is then read once to cut the beam path out of the mesh
+    container); with ``phantom`` its exact bounding box is used and the beam can be aimed at a
+    tumor. Other keywords as :func:`simulate_bnct`, such as ``angle`` and
     ``tilt``."""
     sp = _spec(phantom, sex, phits_path, phantom_dir)
     return simulate_bnct(beam, phantom, position, direction, histories=histories, batches=batches,
