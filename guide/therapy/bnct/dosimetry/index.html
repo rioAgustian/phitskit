@@ -1,0 +1,3541 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Python toolkit coupled with PHITS for the ICRP reference phantoms (ICRP 145 MRCP, ICRP 110 voxel), the ORNL stylized phantoms, proton beams and BNCT beam shaping assemblies.">
+      
+      
+        <meta name="author" content="Rio Agustian Gilang Fernando">
+      
+      
+        <link rel="canonical" href="https://rioagustian.github.io/phitskit/guide/therapy/bnct/dosimetry/">
+      
+      
+        <link rel="prev" href="../dumps/">
+      
+      
+        <link rel="next" href="../tolerance/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../../../assets/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Dosimetry in phantoms (organs, tumor) - phitskit</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../../../../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../../../../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("../../../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#bnct-dosimetry-in-phantoms" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../../../.." title="phitskit" class="md-header__button md-logo" aria-label="phitskit" data-md-component="logo">
+      
+  <img src="../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            phitskit
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Dosimetry in phantoms (organs, tumor)
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/rioAgustian/phitskit" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rioAgustian/phitskit
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../.." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../../installation/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Installation
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Getting started
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    
+    
+      <li class="md-tabs__item md-tabs__item--active">
+        <a href="../../../" class="md-tabs__link">
+          
+  
+  
+    
+  
+  User guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../../../../api/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../../data/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Data and citation
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../../../../changelog/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Changelog
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../../../.." title="phitskit" class="md-nav__button md-logo" aria-label="phitskit" data-md-component="logo">
+      
+  <img src="../../../../assets/logo.svg" alt="logo">
+
+    </a>
+    phitskit
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/rioAgustian/phitskit" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rioAgustian/phitskit
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User guide
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../phantoms/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phantoms
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_2" id="__nav_4_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Phantoms
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../phantoms/mrcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MRCP phantoms (ICRP 145)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../phantoms/voxel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voxel phantoms (ICRP 110)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../phantoms/ornl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ORNL stylized phantoms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../phantoms/plotting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plotting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../phantoms/interactive/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interactive 3D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../phantoms/organ-dose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Organ dose with PHITS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+          
+          
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Radiation therapy
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_3" id="__nav_4_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Radiation therapy
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../proton/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proton therapy
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_3_2" id="__nav_4_3_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proton therapy
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../proton/first-bragg-peak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial 1: a Bragg peak
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../proton/options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Beam, phantom and simulation options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../proton/results/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with results
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../proton/sobp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial 2: a spread-out Bragg peak
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../proton/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BNCT
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_3_3" id="__nav_4_3_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_3_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_4_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    BNCT
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../kansai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kansai BNCT Medical Center BSA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../ardana-sardjono/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optimized Ardana & Sardjono BSA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../interactive/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interactive 3D BSA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../dumps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dump sources and neutron spectra
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dosimetry in phantoms (organs, tumor)
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dosimetry in phantoms (organs, tumor)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#choices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-one-call" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In one call
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="In one call">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#run-length-and-cpu-threads" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run length and CPU threads
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#speed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Speed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-tumor-gtv-ctv-and-ptv" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The tumor: GTV, CTV and PTV
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#head-neck-and-brain-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Head, neck and brain examples
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#example-brain-tumor-in-the-ornl-adult-male" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example: brain tumor in the ORNL adult male
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#example-brain-tumor-in-the-mrcp-adult-male" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example: brain tumor in the MRCP adult male
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#weight-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Weight windows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-beam" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The beam
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#beam-angle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Beam angle
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#preview-the-beam-set-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Preview the beam set-up
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dose-components" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dose components
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#boron-uptake-and-weighting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Boron uptake and weighting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Figures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#outputs-and-units" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outputs and units
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../tolerance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Normal-tissue tolerance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../organ-dvh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Organ peaks, DVHs and dose report
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../conventions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../../../api/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phantoms
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Phantoms
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../api/phantoms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phantoms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../api/ornl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ORNL phantoms and CSG
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../api/plotting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plotting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../api/organs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Organs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../api/tetmesh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tetrahedral mesh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Radiation therapy
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Radiation therapy
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../api/proton/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proton beams and SOBP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../api/bnct/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BNCT beam shaping assemblies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../api/dump/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BNCT dump sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../api/bnct_dose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BNCT dosimetry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../api/tolerance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Normal-tissue tolerance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../api/organ_mesh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Organ dose mesh and report
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PHITS and utilities
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    PHITS and utilities
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../api/phits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PHITS coupling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../api/paths/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Paths
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data and citation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../../../changelog/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#choices" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Choices
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#in-one-call" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        In one call
+      
+    </span>
+  </a>
+  
+    <nav class="md-nav" aria-label="In one call">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#run-length-and-cpu-threads" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Run length and CPU threads
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
+  <a href="#speed" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Speed
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-tumor-gtv-ctv-and-ptv" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The tumor: GTV, CTV and PTV
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#head-neck-and-brain-examples" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Head, neck and brain examples
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#example-brain-tumor-in-the-ornl-adult-male" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example: brain tumor in the ORNL adult male
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#example-brain-tumor-in-the-mrcp-adult-male" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Example: brain tumor in the MRCP adult male
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#weight-windows" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Weight windows
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#the-beam" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The beam
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#beam-angle" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Beam angle
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#preview-the-beam-set-up" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Preview the beam set-up
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#dose-components" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Dose components
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#boron-uptake-and-weighting" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Boron uptake and weighting
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#figures" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Figures
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#outputs-and-units" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Outputs and units
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../../../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../../../" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    User guide
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../../" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Radiation therapy
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    BNCT
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="bnct-dosimetry-in-phantoms">BNCT dosimetry in phantoms<a class="headerlink" href="#bnct-dosimetry-in-phantoms" title="Permanent link">&para;</a></h1>
+<p><code>pk.simulate_bnct</code> puts the beam of either BSA (Kansai or the optimized Ardana &amp; Sardjono) on
+any phitskit phantom and scores the mean absorbed dose of every organ, split into the BNCT dose
+components. A spherical tumor with adjustable center, GTV size and CTV and PTV margins adds
+target doses and dose-volume histograms. RBE and CBE weighting is applied afterwards, so one
+PHITS run serves any boron concentration, tumor-to-blood ratio and weighting factor.</p>
+<p>The beam is best given as a ready-made dump of the BSA, <code>pk.load_dump("kansai")</code> or
+<code>pk.load_dump("ardana-sardjono")</code>: see <a href="../dumps/">dump sources and neutron spectra</a> for the
+files, their neutron spectra and their statistical errors. The <a href="#example-brain-tumor-in-the-ornl-adult-male">example below</a>
+was run with PHITS 3.370.</p>
+<div class="admonition warning">
+<p class="admonition-title">Check before clinical-style use</p>
+<p>The inputs follow the PHITS BNCT recommendation (2025) and have been run with PHITS in the
+ORNL phantom. The BSA models carry their own assumptions, and the numbers here have not been
+compared with published patient doses.</p>
+</div>
+<h2 id="choices">Choices<a class="headerlink" href="#choices" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Options</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Phantom</td>
+<td>MRCP (ICRP 145) <code>pk.load_mrcp("AM" / "AF")</code>, ICRP 110 voxel <code>pk.load_voxel("AM" / "AF")</code>, ORNL stylized <code>pk.load_ornl("NEWB" ... "AMALE")</code></td>
+</tr>
+<tr>
+<td>BSA</td>
+<td><code>pk.load_bsa("kansai")</code>, <code>pk.load_bsa("ardana-sardjono")</code>, or a dump of either</td>
+</tr>
+<tr>
+<td>Tumor</td>
+<td><code>pk.TumorSphere(center, gtv_radius, ctv_margin, ptv_margin)</code>, or <code>TumorSphere.at(phantom, "brain", ...)</code></td>
+</tr>
+<tr>
+<td>Protocol</td>
+<td><code>pk.BNCTProtocol(...)</code>: boron, ratios, CBE and RBE (all adjustable)</td>
+</tr>
+</tbody>
+</table>
+<h2 id="in-one-call">In one call<a class="headerlink" href="#in-one-call" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">phitskit</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pk</span>
+<a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">ph</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_mrcp</span><span class="p">(</span><span class="s2">"AF"</span><span class="p">)</span>                  <span class="c1"># or pk.load_voxel("AM"), pk.load_ornl("AFEMALE") ...</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">beam</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="s2">"ardana-sardjono"</span><span class="p">)</span>   <span class="c1"># or "kansai"; downloaded once, then cached</span>
+<a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="p">(</span><span class="n">center</span><span class="o">=</span><span class="p">(</span><span class="mf">4.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">160.0</span><span class="p">),</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">beam</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">direction</span><span class="o">=</span><span class="s2">"+x"</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>  <span class="c1"># port aimed at the tumor, 2 cm gap</span>
+<a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
+<a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="n">proto</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">BNCTProtocol</span><span class="p">()</span>                 <span class="c1"># 25 ppm blood, tumor/blood 3.5, CBE/RBE defaults</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="n">res</span><span class="o">.</span><span class="n">target_table</span><span class="p">(</span><span class="n">proto</span><span class="p">)</span>                   <span class="c1"># GTV, CTV, PTV: mean, min, max, D98 ... D2</span>
+<a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="n">t</span> <span class="o">=</span> <span class="n">res</span><span class="o">.</span><span class="n">prescription_time</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="s2">"GTV"</span><span class="p">,</span> <span class="s2">"D90"</span><span class="p">)</span>   <span class="c1"># minutes for GTV D90 = 20 Gy-Eq</span>
+<a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="n">res</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">minutes</span><span class="o">=</span><span class="n">t</span><span class="p">)</span>               <span class="c1"># organ doses for that irradiation</span>
+<a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_dvh</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">minutes</span><span class="o">=</span><span class="n">t</span><span class="p">)</span>
+<a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>          <span class="c1"># GTV/CTV/PTV outlined</span>
+</code></pre></div>
+<p>Without a tumor, give the beam port <code>position</code> (for example from <code>pk.aim_beam(ph, "brain",
+"+x", gap=2.0)</code>). <code>pk.simulate_bnct_mrcp(beam, "AM", ...)</code> does the same for an MRCP phantom
+without loading its mesh.</p>
+<h3 id="run-length-and-cpu-threads">Run length and CPU threads<a class="headerlink" href="#run-length-and-cpu-threads" title="Permanent link">&para;</a></h3>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">beam</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">direction</span><span class="o">=</span><span class="s2">"+x"</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">,</span> <span class="n">histories</span><span class="o">=</span><span class="mi">500_000</span><span class="p">,</span> <span class="n">threads</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>
+</code></pre></div>
+<ul>
+<li><code>histories</code>: with a dump, the whole dump is run by default (<code>beam.histories</code> source protons,
+  9 million for <code>"ardana-sardjono"</code>). A smaller number runs only the particles of the first
+  <code>histories</code> protons, in whole batches (fewer than one batch is taken exactly), for quick
+  tests. The doses stay correctly scaled, since they are per source proton; only the statistical
+  errors grow. With a spectrum beam, <code>histories</code> is the number of source neutrons and photons
+  (default 1,000,000).</li>
+<li><code>threads</code>: OpenMP threads of PHITS (<code>$OMP</code>). The default is every logical core but two
+  (<code>pk.default_threads()</code>, at least 1), so the computer stays usable during a run. 0 uses every
+  core and 1 is a single thread. The <code>PHITSKIT_THREADS</code> environment variable changes the default
+  for every run (e.g. <code>PHITSKIT_THREADS=4</code> on a shared office computer). It does not change the settings, so a finished run is reused whatever <code>threads</code> is.
+  <code>pk.simulate_dump</code>, <code>pk.simulate_bsa</code>, <code>pk.simulate_water</code> and <code>pk.simulate_sobp</code> take
+  <code>threads</code> too.</li>
+<li><code>reproducible</code>: with a dump on several threads, PHITS by default hands every thread its
+  histories from one copy of the dump in memory (<code>idmpomp = 0</code>), and the threads mostly wait.
+  phitskit therefore sets <code>idmpomp = 1</code> (<code>reproducible=False</code>, the default) when <code>threads</code> is not</li>
+<li>Repeated runs then differ within their statistical errors. <code>reproducible=True</code> gives the
+  same numbers whatever the thread count, but extra threads then gain little.</li>
+</ul>
+<h3 id="speed">Speed<a class="headerlink" href="#speed" title="Permanent link">&para;</a></h3>
+<p>Measured with PHITS 3.370 on a 14-core laptop (ORNL adult male, Ardana &amp; Sardjono dump,
+angle 60, tilt 20, brain tumor, 500,000 source protons):</p>
+<table>
+<thead>
+<tr>
+<th>Settings</th>
+<th>PHITS time</th>
+<th>Results</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>threads=1</code></td>
+<td>126 s</td>
+<td>reference</td>
+</tr>
+<tr>
+<td><code>threads=0, reproducible=True</code></td>
+<td>95 s</td>
+<td>identical to <code>threads=1</code></td>
+</tr>
+<tr>
+<td><code>threads=8</code></td>
+<td>31 s</td>
+<td>same within statistical errors</td>
+</tr>
+<tr>
+<td><code>threads=0</code></td>
+<td>22 s</td>
+<td>same within statistical errors</td>
+</tr>
+<tr>
+<td><code>threads=1, outfield_keep=0.1</code></td>
+<td>41 s</td>
+<td>means within ~1 %, errors twice as large, tumor DVH noisy</td>
+</tr>
+<tr>
+<td><code>threads=1, outfield_keep=0.1, outfield_radius=20</code></td>
+<td>69 s</td>
+<td>tumor means within ~3 %, D98 still noisier</td>
+</tr>
+</tbody>
+</table>
+<ul>
+<li>All cores but two is the default; <code>threads=0</code> takes every core.</li>
+<li><code>outfield_keep</code> (with <code>outfield_radius</code>) plays Russian roulette with the dump particles that
+  leave the BSA face outside the aperture: 96 % of the <code>"ardana-sardjono"</code> particles. The
+  expected doses do not change, but their errors grow, and the tumor DVH (D98, D2) needs the
+  particles just outside the aperture. Use it for quick scans of organ means, not for final DVHs.</li>
+<li>A dump is written once into <code>phitskit_runs/_dumps/</code> and shared by every run that uses it.</li>
+<li>The dose map and tumor tallies cost about 10 % of the run time.</li>
+</ul>
+<h2 id="the-tumor-gtv-ctv-and-ptv">The tumor: GTV, CTV and PTV<a class="headerlink" href="#the-tumor-gtv-ctv-and-ptv" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th>Volume</th>
+<th>Radius</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>GTV</td>
+<td><code>gtv_radius</code></td>
+<td>gross tumor volume</td>
+</tr>
+<tr>
+<td>CTV</td>
+<td><code>gtv_radius + ctv_margin</code></td>
+<td>GTV plus microscopic spread</td>
+</tr>
+<tr>
+<td>PTV</td>
+<td><code>gtv_radius + ctv_margin + ptv_margin</code></td>
+<td>CTV plus set-up and motion margin</td>
+</tr>
+</tbody>
+</table>
+<p>Defaults: GTV radius 1.5 cm, CTV margin 0.5 cm and PTV margin 0.3 cm. Every value can be set:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="p">((</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">5.0</span><span class="p">,</span> <span class="mf">75.0</span><span class="p">),</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"parotid"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">offset</span><span class="o">=</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span>
+<a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">tum</span><span class="o">.</span><span class="n">radii</span><span class="p">,</span> <span class="n">tum</span><span class="o">.</span><span class="n">volumes</span>                  <span class="c1"># cm and cm3</span>
+</code></pre></div>
+<p>The sphere is a scoring volume, as on a planning CT: the phantom's tissues stay as they are, and
+PHITS scores a fine dose mesh (0.25 cm bins by default, <code>tumor_resolution</code>) around the PTV.
+Each bin counts by the part of it inside each volume. The tumor boron concentration
+(<code>tumor_to_blood x blood_ppm</code>) and <code>cbe_tumor</code> apply to the GTV, CTV and PTV. Mesh bins
+outside the body are left out, and <code>target_table</code> reports the part of each volume that lies in
+the body (<code>in_body</code>), so keep the PTV inside the body.</p>
+<h2 id="head-neck-and-brain-examples">Head, neck and brain examples<a class="headerlink" href="#head-neck-and-brain-examples" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">phitskit</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pk</span>
+<a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">ph</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_mrcp</span><span class="p">(</span><span class="s2">"AM"</span><span class="p">)</span>                           <span class="c1"># any phantom</span>
+<a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">bsa</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="s2">"kansai"</span><span class="p">)</span>                      <span class="c1"># either BSA</span>
+<a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">proto</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">BNCTProtocol</span><span class="p">()</span>
+<a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># Brain tumor, lateral field</span>
+<a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"brain"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="n">brain</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">bsa</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">direction</span><span class="o">=</span><span class="s2">"+x"</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>
+<a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="n">t</span> <span class="o">=</span> <span class="n">brain</span><span class="o">.</span><span class="n">prescription_time</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="s2">"GTV"</span><span class="p">,</span> <span class="s2">"D90"</span><span class="p">)</span>
+<a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="n">brain</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">minutes</span><span class="o">=</span><span class="n">t</span><span class="p">)</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>              <span class="c1"># check the skin and normal brain doses</span>
+<a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="n">brain</span><span class="o">.</span><span class="n">plot_organs</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">organs</span><span class="o">=</span><span class="p">[</span><span class="s2">"brain"</span><span class="p">,</span> <span class="s2">"skin"</span><span class="p">,</span> <span class="s2">"eye"</span><span class="p">,</span> <span class="s2">"lens"</span><span class="p">,</span> <span class="s2">"spinal_cord"</span><span class="p">],</span> <span class="n">minutes</span><span class="o">=</span><span class="n">t</span><span class="p">)</span>
+<a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="c1"># Head and neck (e.g. parotid tumor), lateral field</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"parotid"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="n">hn</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">bsa</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">direction</span><span class="o">=</span><span class="s2">"-x"</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>
+<a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="n">t</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">hn</span><span class="o">.</span><span class="n">prescription_time</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="s2">"GTV"</span><span class="p">,</span> <span class="s2">"D90"</span><span class="p">),</span>
+<a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>        <span class="n">hn</span><span class="o">.</span><span class="n">treatment_time</span><span class="p">(</span><span class="n">limit</span><span class="o">=</span><span class="mf">12.0</span><span class="p">,</span> <span class="n">organ</span><span class="o">=</span><span class="s2">"mucosa"</span><span class="p">,</span> <span class="n">protocol</span><span class="o">=</span><span class="n">proto</span><span class="p">))</span>   <span class="c1"># mucosa constraint</span>
+<a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="n">hn</span><span class="o">.</span><span class="n">target_table</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">minutes</span><span class="o">=</span><span class="n">t</span><span class="p">)</span>
+<a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="n">hn</span><span class="o">.</span><span class="n">plot_dvh</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">minutes</span><span class="o">=</span><span class="n">t</span><span class="p">)</span>
+</code></pre></div>
+<p>Organ names are those of each phantom in the phitskit naming convention; <code>ph.find("parotid")</code>
+lists matching organs. Mean organ doses understate peak doses, so check small organs (lens,
+mucosa) and the dose map as well.</p>
+<h2 id="example-brain-tumor-in-the-ornl-adult-male">Example: brain tumor in the ORNL adult male<a class="headerlink" href="#example-brain-tumor-in-the-ornl-adult-male" title="Permanent link">&para;</a></h2>
+<p>Both BSAs, the whole dump of each, a brain tumor with the default protocol. The beam comes from
+above the side of the head (<code>angle=60, tilt=20</code>, 0.9 cm between the BSA and the skin); a lateral
+beam (<code>direction="+x"</code>) is refused because the BSA would cut into the shoulder (see
+<a href="#preview-the-beam-set-up">the collision check</a>). The irradiation time is set so that 90 % of
+the GTV gets 20 Gy-Eq (GTV D90), at 1 mA. The Kansai beam is the calibrated one of phitskit
+0.14.1 (see <a href="../kansai/#calibrated-beam">Kansai: calibrated beam</a>).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">phitskit</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pk</span>
+<a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a>
+<a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">ph</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_ornl</span><span class="p">(</span><span class="s2">"AMALE"</span><span class="p">)</span>
+<a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"brain"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+<a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">proto</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">BNCTProtocol</span><span class="p">()</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"kansai"</span><span class="p">,</span> <span class="s2">"ardana-sardjono"</span><span class="p">):</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="n">t</span> <span class="o">=</span> <span class="n">res</span><span class="o">.</span><span class="n">prescription_time</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="s2">"GTV"</span><span class="p">,</span> <span class="s2">"D90"</span><span class="p">)</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">target_table</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">minutes</span><span class="o">=</span><span class="n">t</span><span class="p">))</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Kansai</th>
+<th>Ardana &amp; Sardjono</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Time for GTV D90 = 20 Gy-Eq at 1 mA</td>
+<td>83.0 min</td>
+<td>35.0 min</td>
+</tr>
+<tr>
+<td>GTV mean / D98</td>
+<td>29.5 / 16.5 Gy-Eq</td>
+<td>27.4 / 17.8 Gy-Eq</td>
+</tr>
+<tr>
+<td>PTV mean / D98</td>
+<td>29.6 / 11.4 Gy-Eq</td>
+<td>28.2 / 13.2 Gy-Eq</td>
+</tr>
+<tr>
+<td>GTV boron / hydrogen / photon dose</td>
+<td>7.0 / 0.09 / 2.0 Gy</td>
+<td>6.6 / 0.08 / 1.5 Gy</td>
+</tr>
+<tr>
+<td>Normal brain, mean</td>
+<td>5.1 Gy-Eq</td>
+<td>4.8 Gy-Eq</td>
+</tr>
+<tr>
+<td>Skin, mean</td>
+<td>0.8 Gy-Eq</td>
+<td>1.0 Gy-Eq</td>
+</tr>
+<tr>
+<td>Facial skeleton, mean</td>
+<td>6.7 Gy-Eq</td>
+<td>6.9 Gy-Eq</td>
+</tr>
+<tr>
+<td>Right lung, mean</td>
+<td>0.5 Gy-Eq</td>
+<td>0.6 Gy-Eq</td>
+</tr>
+<tr>
+<td>PHITS time (18 threads)</td>
+<td>5 min</td>
+<td>8 min</td>
+</tr>
+</tbody>
+</table>
+<p>The statistical errors of these values are below 1 %. With the calibrated Kansai beam the two
+BSAs give similar doses for the same tumor dose, and the Ardana &amp; Sardjono beam is more than
+twice as fast. The Kansai time follows from its thermal flux, calibrated to the measurement in
+water at 1 mA. (With the uncalibrated Kansai model of phitskit 0.13 and earlier, the Kansai beam
+looked faster and gave the normal brain twice the dose; both came from its excess fast neutrons
+and thermal flux.)</p>
+<p><img alt="Weighted dose rate through the beam axis, as if tumor were at every point" src="../../../../images/bnct_map_ornl_cal141.png" /></p>
+<p><img alt="Dose-volume histograms of the GTV, CTV and PTV" src="../../../../images/bnct_dvh_ornl_cal141.png" /></p>
+<p><img alt="Weighted dose of the organs with the highest dose" src="../../../../images/bnct_organ_doses_ornl_cal141.png" /></p>
+<p>Things to know when reading these results:</p>
+<ul>
+<li>Organs outside the head (clavicles, thymus, lungs) still get up to a few Gy-Eq with the
+  Ardana &amp; Sardjono beam. The dump holds everything that leaves the exit face of the BSA,
+  including what leaks around the port. See
+  <a href="../dumps/#dose-in-a-patient-phantom">leakage around the port</a>.</li>
+<li>The facial skeleton and skull doses are less reliable: in this phantom the volumes PHITS uses
+  for them differ from the geometry by up to 60 % (<code>ph.volume_check()</code>), and the organ dose is
+  energy divided by that volume.</li>
+<li>Mean organ doses hide peaks. Use the dose map, and the DVH for the tumor.</li>
+</ul>
+<h2 id="example-brain-tumor-in-the-mrcp-adult-male">Example: brain tumor in the MRCP adult male<a class="headerlink" href="#example-brain-tumor-in-the-mrcp-adult-male" title="Permanent link">&para;</a></h2>
+<p>The same tumor, protocol, beam angle and prescription in the ICRP 145 mesh phantom MRCP-AM,
+with the whole dump of each BSA (0.4 cm between the BSA and the skin).</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">ph</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_mrcp</span><span class="p">(</span><span class="s2">"AM"</span><span class="p">)</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"brain"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"kansai"</span><span class="p">,</span> <span class="s2">"ardana-sardjono"</span><span class="p">):</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">t</span> <span class="o">=</span> <span class="n">res</span><span class="o">.</span><span class="n">prescription_time</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="s2">"GTV"</span><span class="p">,</span> <span class="s2">"D90"</span><span class="p">)</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">target_table</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">minutes</span><span class="o">=</span><span class="n">t</span><span class="p">))</span>
+</code></pre></div>
+<table>
+<thead>
+<tr>
+<th></th>
+<th>Kansai</th>
+<th>Ardana &amp; Sardjono</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Time for GTV D90 = 20 Gy-Eq at 1 mA</td>
+<td>73.8 min</td>
+<td>35.1 min</td>
+</tr>
+<tr>
+<td>GTV mean / D98</td>
+<td>31.6 / 16.5 Gy-Eq</td>
+<td>29.6 / 17.3 Gy-Eq</td>
+</tr>
+<tr>
+<td>PTV mean / D98</td>
+<td>32.5 / 10.2 Gy-Eq</td>
+<td>31.3 / 11.9 Gy-Eq</td>
+</tr>
+<tr>
+<td>GTV boron / hydrogen / photon dose</td>
+<td>7.5 / 0.09 / 2.1 Gy</td>
+<td>7.1 / 0.07 / 1.8 Gy</td>
+</tr>
+<tr>
+<td>Normal brain, mean</td>
+<td>5.5 Gy-Eq</td>
+<td>5.6 Gy-Eq</td>
+</tr>
+<tr>
+<td>Scalp (skin of the head), mean</td>
+<td>3.6 Gy-Eq</td>
+<td>4.8 Gy-Eq</td>
+</tr>
+<tr>
+<td>Left eye lens (sensitive part), mean</td>
+<td>5.0 Gy-Eq</td>
+<td>6.2 Gy-Eq</td>
+</tr>
+<tr>
+<td>Oral mucosa (mouth floor), mean</td>
+<td>7.3 Gy-Eq</td>
+<td>13.3 Gy-Eq</td>
+</tr>
+<tr>
+<td>PHITS time (18 threads)</td>
+<td>49 min</td>
+<td>79 min</td>
+</tr>
+</tbody>
+</table>
+<p>The statistical errors are below 1 % for the targets and the brain, and up to 5 % for the small
+eye structures. As in the ORNL phantom, the two beams give similar brain doses. The detailed
+phantom shows organs the ORNL phantom does not have: the oral mucosa and the eye are among the
+highest normal-tissue doses, and the oral mucosa gets about twice as much with the Ardana &amp;
+Sardjono beam (its boron dose). Check these organs with <code>res.tolerance_check(proto)</code>.</p>
+<p><img alt="Weighted dose rate in the MRCP-AM head, through the beam axis" src="../../../../images/bnct_map_mrcp_cal141.png" /></p>
+<p><img alt="Dose-volume histograms of the GTV, CTV and PTV in MRCP-AM" src="../../../../images/bnct_dvh_mrcp_cal141.png" /></p>
+<p><img alt="Weighted dose of the organs with the highest dose in MRCP-AM" src="../../../../images/bnct_organ_doses_mrcp_cal141.png" /></p>
+<p>PHITS loads the MRCP mesh in about a minute (phitskit 0.10.7 and later). The ICRP 110 voxel
+phantoms do not run on PHITS 3.370 yet.</p>
+<h2 id="weight-windows">Weight windows<a class="headerlink" href="#weight-windows" title="Permanent link">&para;</a></h2>
+<p><code>pk.simulate_bnct</code> runs without variance reduction. The automatic <code>[T-WWG]</code> weight windows of
+<code>pk.simulate_dump</code> (tissue cylinder only) halve the error of the fast-neutron dose at depth but
+make the boron and photon doses noisier: see the
+<a href="../dumps/#weight-windows-in-the-phantom-optional">measured errors</a>.</p>
+<h2 id="the-beam">The beam<a class="headerlink" href="#the-beam" title="Permanent link">&para;</a></h2>
+<table>
+<thead>
+<tr>
+<th><code>beam=</code></th>
+<th>What is used</th>
+<th>When</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>a dump (<code>pk.load_dump("kansai")</code>, any <code>pk.BeamDump</code>, or a saved <code>.npz</code>; see <a href="../dumps/">dump sources</a>)</td>
+<td>every neutron and photon leaving the BSA, restarted with <code>s-type = 17</code></td>
+<td>the accurate option; tallies are per source proton</td>
+</tr>
+<tr>
+<td>a <code>BSAResult</code> (from <code>pk.simulate_bsa</code>)</td>
+<td>the port neutron and photon spectra as a parallel disc beam of the aperture radius</td>
+<td>set-up, relative comparisons</td>
+</tr>
+<tr>
+<td>a BSA model (<code>pk.load_bsa(...)</code>)</td>
+<td><code>pk.simulate_bsa</code> first (cached), then its spectra as above</td>
+<td>same as the row above</td>
+</tr>
+<tr>
+<td><code>pk.NeutronBeam(energy=..., radius=...)</code> or <code>pk.NeutronBeam(spectrum=(edges, weights), radius=...)</code></td>
+<td>an idealized parallel disc of monoenergetic neutrons or of a given spectrum, no BSA</td>
+<td>benchmarks against published studies; tallies are per source neutron</td>
+</tr>
+</tbody>
+</table>
+<p>Any object with a <code>source(path, position=, direction=)</code> method that writes the PHITS dump files
+and returns the <code>[Source]</code> lines works as a dump, so dumps made on another computer plug in
+directly. Both BSAs work the same way. The parallel beam ignores the beam divergence (<code>J/phi</code> is about 0.7 to 0.8, not 1)
+and neutrons scattered back by the collimator, so it overestimates the dose at depth.</p>
+<p>Benchmark papers often irradiate a head with an idealized beam and tabulate doses per source
+neutron. <code>pk.NeutronBeam</code> reproduces such a beam, and <code>res.per_source(organ, protocol)</code> gives the
+components in the same unit:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-6-1" name="__codelineno-6-1" href="#__codelineno-6-1"></a><span class="n">beam</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">NeutronBeam</span><span class="p">(</span><span class="n">energy</span><span class="o">=</span><span class="mf">1e-2</span><span class="p">,</span> <span class="n">radius</span><span class="o">=</span><span class="mf">10.5</span><span class="p">)</span>        <span class="c1"># 10 keV neutrons, 21 cm disc</span>
+<a id="__codelineno-6-2" name="__codelineno-6-2" href="#__codelineno-6-2"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">beam</span><span class="p">,</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_ornl</span><span class="p">(</span><span class="s2">"AMALE"</span><span class="p">),</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tumor</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">90</span><span class="p">)</span>
+<a id="__codelineno-6-3" name="__codelineno-6-3" href="#__codelineno-6-3"></a><span class="n">res</span><span class="o">.</span><span class="n">per_source</span><span class="p">(</span><span class="s2">"brain"</span><span class="p">,</span> <span class="n">pk</span><span class="o">.</span><span class="n">BNCTProtocol</span><span class="p">(</span><span class="n">blood_ppm</span><span class="o">=</span><span class="mi">15</span><span class="p">))</span>  <span class="c1"># Gy per source neutron</span>
+</code></pre></div>
+<p><code>intensity=</code> (neutrons per second, default 1e9) only sets the rates of <code>res.table()</code>; runs that
+differ only in intensity are the same cached run. The repository's
+<code>validation/brain_bnct/campaign.py</code> uses it to reproduce published brain BNCT studies.</p>
+<p><code>position</code> is the center of the beam port in phantom coordinates and <code>direction</code> the beam
+direction (<code>"+x"</code> ... <code>"-z"</code>, or a vector), or use <code>angle</code> and <code>tilt</code> (<a href="#beam-angle">beam angle</a>). <code>pk.aim_beam</code> finds a position so that the beam axis
+passes through an organ (its volume-weighted centroid) or a point, with an air gap to the skin.
+The phantom is in vacuum, as in the PHITS phantom samples.</p>
+<h2 id="beam-angle">Beam angle<a class="headerlink" href="#beam-angle" title="Permanent link">&para;</a></h2>
+<p>Instead of <code>direction</code>, give the beam <code>angle</code> (and, for a non-coplanar beam, <code>tilt</code>) in degrees.
+Every phitskit phantom uses the ICRP axes: +x towards the phantom's left, +y towards its back
+and +z towards the head.</p>
+<table>
+<thead>
+<tr>
+<th><code>angle=</code></th>
+<th>The beam comes from</th>
+<th>It travels along</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>0</td>
+<td>the front (anterior)</td>
+<td>+y</td>
+</tr>
+<tr>
+<td>90</td>
+<td>the phantom's left</td>
+<td>-x</td>
+</tr>
+<tr>
+<td>180</td>
+<td>the back (posterior)</td>
+<td>-y</td>
+</tr>
+<tr>
+<td>270</td>
+<td>the phantom's right</td>
+<td>+x</td>
+</tr>
+</tbody>
+</table>
+<p>Any value in between works (30, 135, -45 ...), like a gantry angle. <code>tilt</code> raises the beam
+source towards the head, out of the axial plane: 0 keeps it in the axial plane, 90 is a vertex
+beam from above the head (traveling along -z), negative values come from below.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">phitskit</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pk</span>
+<a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
+<a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">ph</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_mrcp</span><span class="p">(</span><span class="s2">"AM"</span><span class="p">)</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">bsa</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="s2">"ardana-sardjono"</span><span class="p">)</span>
+<a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"brain"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+<a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">proto</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">BNCTProtocol</span><span class="p">()</span>
+<a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">bsa</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>            <span class="c1"># oblique, from front-left</span>
+<a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">bsa</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">90</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>   <span class="c1"># left, raised 30 degrees</span>
+<a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="c1"># Scan the beam angle as a variable: the port is aimed at the tumor every time</span>
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="k">for</span> <span class="n">angle</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">360</span><span class="p">,</span> <span class="mi">30</span><span class="p">):</span>
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>    <span class="n">r</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">bsa</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="n">angle</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>
+<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>    <span class="n">t</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">prescription_time</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="s2">"GTV"</span><span class="p">,</span> <span class="s2">"D90"</span><span class="p">)</span>          <span class="c1"># minutes for GTV D90 = 20 Gy-Eq</span>
+<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>    <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"angle"</span><span class="p">:</span> <span class="n">angle</span><span class="p">,</span> <span class="s2">"minutes"</span><span class="p">:</span> <span class="n">t</span><span class="p">,</span>
+<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>                 <span class="s2">"skin_GyEq"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">weighted_rate</span><span class="p">(</span><span class="s2">"skin"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span> <span class="o">*</span> <span class="n">t</span><span class="p">,</span>
+<a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>                 <span class="s2">"brain_GyEq"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">weighted_rate</span><span class="p">(</span><span class="s2">"brain"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span> <span class="o">*</span> <span class="n">t</span><span class="p">})</span>
+<a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a><span class="n">scan</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>                 <span class="c1"># pick the angle with the lowest skin or brain dose</span>
+</code></pre></div>
+<p><code>pk.beam_direction(angle, tilt)</code> gives the unit vector, for <code>direction=</code> anywhere a direction is
+taken (for example <code>pk.aim_beam</code> or <code>dump.source</code>), and <code>pk.beam_angles(direction)</code> turns a
+direction back into <code>(angle, tilt)</code>. <code>res.angle</code> and <code>res.tilt</code> keep the angles of a run, and
+each angle is a separate, cached run. For coplanar beams (<code>tilt=0</code>) the dose map
+(<code>map_plane="auto"</code>) is the axial plane through the beam axis, so the maps of an angle scan can
+be compared side by side; give <code>map_plane=</code> to choose another plane.</p>
+<p>To see where a beam goes before running it, use the <a href="#preview-the-beam-set-up">set-up preview</a>.</p>
+<h2 id="preview-the-beam-set-up">Preview the beam set-up<a class="headerlink" href="#preview-the-beam-set-up" title="Permanent link">&para;</a></h2>
+<p>Before an irradiation, check where the beam will go. <code>pk.beam_setup</code> takes the same beam,
+phantom and aiming arguments as <code>simulate_bnct</code>, places the port the same way, and runs no
+PHITS:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-8-1" name="__codelineno-8-1" href="#__codelineno-8-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">phitskit</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pk</span>
+<a id="__codelineno-8-2" name="__codelineno-8-2" href="#__codelineno-8-2"></a>
+<a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">ph</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_ornl</span><span class="p">(</span><span class="s2">"AMALE"</span><span class="p">)</span>                     <span class="c1"># any phantom</span>
+<a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"brain"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+<a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="n">setup</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">beam_setup</span><span class="p">(</span><span class="s2">"ardana-sardjono"</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>
+<a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">setup</span><span class="p">)</span>
+<a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="n">setup</span><span class="o">.</span><span class="n">plot</span><span class="p">()</span>                                   <span class="c1"># axial cut through the tumor, front and side views</span>
+<a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="n">setup</span><span class="o">.</span><span class="n">plot_3d</span><span class="p">()</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>                         <span class="c1"># interactive 3D</span>
+<a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>
+<a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="c1"># Happy with it? Run the same set-up</span>
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="s2">"ardana-sardjono"</span><span class="p">),</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>
+</code></pre></div>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>BeamSetup: angle 60 deg, tilt 20 deg (direction -0.814, 0.470, -0.342)
+<a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>  beam port center (8.6, -4.9, 95.0) cm, beam radius 5 cm
+<a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>  target (0.0, 0.0, 91.4) cm, 10.5 cm from the port, 8.5 cm below the skin
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>  BSA Optimized Ardana &amp; Sardjono BSA (R-0223), phitskit model (envelope r = 66.638 cm): clear of the body by 0.9 cm
+</code></pre></div>
+<p><img alt="Beam set-up preview: axial cut, front and side views" src="../../../../images/beam_setup_preview.png" /></p>
+<p>The beam (red band, dashed axis, arrow), the beam port (red ring) and the GTV, CTV and PTV
+are drawn over the phantom. The BSA (gray, dash-dot outline) is drawn where the plane through
+the target, parallel to each view, crosses its envelope cylinder; a set-up where it cuts into
+the body gets a red "BSA cuts ... cm into the body" label. <code>beam</code> can be the BSA name,
+a dump, a BSA model or a <code>BSAResult</code>; it sets the beam radius and the BSA drawn.</p>
+<table>
+<thead>
+<tr>
+<th>Option</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>views=</code></td>
+<td>any of <code>"axial"</code>, <code>"coronal"</code>, <code>"sagittal"</code> (cuts through the target), <code>"front"</code>, <code>"back"</code>, <code>"left"</code>, <code>"right"</code> and <code>"side"</code> (the side the beam comes from); default <code>("axial", "front", "side")</code></td>
+</tr>
+<tr>
+<td><code>window=</code></td>
+<td>half-width in cm of the region around the target (default 35); <code>None</code> shows the whole phantom and BSA</td>
+</tr>
+<tr>
+<td><code>show_bsa=</code></td>
+<td>draw the BSA envelope (default <code>True</code>)</td>
+</tr>
+<tr>
+<td><code>exclude_groups=</code> ...</td>
+<td>tissue selection, as in <code>plot_slice</code> and <code>plot_projection</code></td>
+</tr>
+</tbody>
+</table>
+<p><img alt="Whole phantom and BSA" src="../../../../images/beam_setup_whole.png" /></p>
+<p>Scanning angles is quick, because nothing is simulated:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-10-1" name="__codelineno-10-1" href="#__codelineno-10-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">matplotlib.pyplot</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">plt</span>
+<a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
+<a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">17</span><span class="p">,</span> <span class="mf">4.8</span><span class="p">))</span>
+<a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">angle</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">90</span><span class="p">,</span> <span class="mi">135</span><span class="p">,</span> <span class="mi">270</span><span class="p">)):</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>    <span class="n">pk</span><span class="o">.</span><span class="n">beam_setup</span><span class="p">(</span><span class="s2">"ardana-sardjono"</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="n">angle</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
+<a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>        <span class="n">views</span><span class="o">=</span><span class="s2">"axial"</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">[</span><span class="n">ax</span><span class="p">],</span> <span class="n">legend</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
+</code></pre></div>
+<p><img alt="Axial previews of four beam angles" src="../../../../images/beam_setup_angles.png" /></p>
+<p><code>setup.plot_3d()</code> shows the body see-through (<code>opacity=0.3</code>), the tumor volumes, the beam and
+the real BSA layers mounted at the port, with a cut-away (<code>cutaway=90</code> degrees) to show them.
+Drag to rotate, scroll to zoom, click a legend entry to hide it. It needs
+<code>pip install "phitskit[interactive]"</code>.</p>
+<p><img alt="Interactive 3D beam set-up" src="../../../../images/beam_setup_3d.png" /></p>
+<p>What the preview reports:</p>
+<table>
+<thead>
+<tr>
+<th>Attribute</th>
+<th>Meaning</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>setup.position</code>, <code>setup.direction</code></td>
+<td>beam port center and beam direction, as <code>simulate_bnct</code> will use them (<code>setup.simulate_kwargs()</code>)</td>
+</tr>
+<tr>
+<td><code>setup.angle</code>, <code>setup.tilt</code></td>
+<td>the direction in degrees</td>
+</tr>
+<tr>
+<td><code>setup.depth</code></td>
+<td>depth of the target below the skin along the beam axis [cm]</td>
+</tr>
+<tr>
+<td><code>setup.clearance</code></td>
+<td>smallest gap [cm] between the BSA envelope cylinder and the body; negative (<code>setup.collides</code>) when the BSA would cut into the body</td>
+</tr>
+<tr>
+<td><code>setup.port_in_body</code></td>
+<td>the port center is inside the body (<code>simulate_bnct</code> refuses this)</td>
+</tr>
+</tbody>
+</table>
+<p>The clearance uses the outer cylinder of the phitskit BSA model, with its flat front face at
+the beam port. A real treatment cannot put the assembly into the patient. When the clearance
+is negative (lateral head beams often hit the shoulder), change the angle or tilt, or increase
+<code>gap</code>. A larger gap also changes the beam that reaches the tumor.</p>
+<p><code>beam_setup</code> warns (<code>pk.BeamSetupWarning</code>) about such a set-up, and <code>simulate_bnct</code> refuses it
+with <code>pk.BSACollisionError</code> before PHITS starts. Pass <code>allow_collision=True</code> to run it anyway,
+for example to study a beam that a collimator extension would deliver. The check works the same
+in every phantom: all tetrahedron vertices of an MRCP (<code>pk.beam_setup(bsa, "AM", ...)</code> loads
+it), all voxel corners of an ICRP 110 phantom and the voxelized ORNL body. It needs the loaded
+phantom, so <code>simulate_bnct_mrcp</code> without <code>phantom=</code> skips it.</p>
+<h2 id="dose-components">Dose components<a class="headerlink" href="#dose-components" title="Permanent link">&para;</a></h2>
+<p>PHITS <code>[T-Deposit]</code> with the <code>mother</code> parameter and the kerma approximation (<code>negs = -1</code>):</p>
+<table>
+<thead>
+<tr>
+<th>Component</th>
+<th>Scored as</th>
+<th>Default weighting</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>boron</code></td>
+<td>neutron kerma of B: 10B(n,α)7Li, per ppm of 10B</td>
+<td>CBE x concentration</td>
+</tr>
+<tr>
+<td><code>nitrogen</code></td>
+<td>neutron kerma of N: 14N(n,p)14C</td>
+<td><code>rbe_nitrogen</code> = 3.2</td>
+</tr>
+<tr>
+<td><code>hydrogen</code></td>
+<td>neutron kerma of H: recoil protons</td>
+<td><code>rbe_hydrogen</code> = 3.2</td>
+</tr>
+<tr>
+<td><code>other</code></td>
+<td>neutron kerma of all other nuclei (O, C, P, Ca ...)</td>
+<td><code>rbe_hydrogen</code></td>
+</tr>
+<tr>
+<td><code>photon</code></td>
+<td>photon kerma: beam photons and capture gamma rays</td>
+<td><code>rbe_photon</code> = 1.0</td>
+</tr>
+</tbody>
+</table>
+<p>Every organ material given by mass fractions gets 1 ppm of 10B (<code>boron_ref_ppm</code>), too little
+to change the neutron field, and the boron dose is scaled to each organ's concentration
+afterwards. Materials given by atom fractions (air, the source cell of the ORNL inputs) are
+left as they are.</p>
+<h2 id="boron-uptake-and-weighting">Boron uptake and weighting<a class="headerlink" href="#boron-uptake-and-weighting" title="Permanent link">&para;</a></h2>
+<p><code>pk.BNCTProtocol</code> holds the blood concentration, tissue-to-blood ratios, CBE and RBE factors.
+The defaults are common values for BPA in head-and-neck and brain BNCT. Every value is
+adjustable, so researchers can set their own protocol.</p>
+<table>
+<thead>
+<tr>
+<th>Parameter</th>
+<th>Default (BPA)</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>blood_ppm</code></td>
+<td>25</td>
+</tr>
+<tr>
+<td><code>tissue_to_blood</code></td>
+<td>skin 1.5, others 1.0 (<code>default_ratio</code>)</td>
+</tr>
+<tr>
+<td><code>cbe</code></td>
+<td>normal tissue 1.3 (<code>default_cbe</code>), skin 2.5, mucosa 4.9</td>
+</tr>
+<tr>
+<td><code>tumor_to_blood</code>, <code>cbe_tumor</code></td>
+<td>3.5, 3.8</td>
+</tr>
+<tr>
+<td><code>rbe_hydrogen</code>, <code>rbe_nitrogen</code>, <code>rbe_photon</code></td>
+<td>3.2, 3.2, 1.0 (the PHITS BNCT sample uses 2.5 for neutrons)</td>
+</tr>
+</tbody>
+</table>
+<p>Keys of <code>tissue_to_blood</code> and <code>cbe</code> can be an organ ID, an organ name (<code>"skin_head"</code>), a part of
+a name (<code>"mucosa"</code>) or a tissue group (<code>"brain/CNS"</code>), following the
+<a href="../../../conventions/">naming convention</a>.</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">proto</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">BNCTProtocol</span><span class="p">(</span><span class="n">blood_ppm</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">tumor_to_blood</span><span class="o">=</span><span class="mf">4.0</span><span class="p">,</span> <span class="n">rbe_hydrogen</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span> <span class="n">rbe_nitrogen</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>                        <span class="n">cbe</span><span class="o">=</span><span class="p">{</span><span class="s2">"skin"</span><span class="p">:</span> <span class="mf">2.5</span><span class="p">,</span> <span class="s2">"mucosa"</span><span class="p">:</span> <span class="mf">4.9</span><span class="p">,</span> <span class="s2">"brain/CNS"</span><span class="p">:</span> <span class="mf">1.35</span><span class="p">})</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="n">res</span><span class="o">.</span><span class="n">components</span><span class="p">(</span><span class="s2">"brain"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>        <span class="c1"># Gy/min of each component, and the weighted ones</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="n">res</span><span class="o">.</span><span class="n">tumor</span><span class="p">(</span><span class="s2">"brain"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>            <span class="c1"># a tumor in the brain: tumor boron and CBE</span>
+</code></pre></div>
+<p>The MRCP has no tumor, so <code>res.tumor(host, protocol)</code> uses the physical doses of the host
+organ with the tumor's boron concentration and CBE, as a treatment planning system does.</p>
+<h2 id="figures">Figures<a class="headerlink" href="#figures" title="Permanent link">&para;</a></h2>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_organs</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>                  <span class="c1"># stacked weighted dose of each component</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>               <span class="c1"># map through the beam axis (normal tissue)</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># as if tumor were at every point</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"boron"</span><span class="p">,</span> <span class="n">log</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>               <span class="c1"># one component, per ppm</span>
+<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_slice</span><span class="p">(</span><span class="n">am</span><span class="p">,</span> <span class="s2">"z"</span><span class="p">,</span> <span class="mf">80.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>          <span class="c1"># organs colored by their weighted dose</span>
+</code></pre></div>
+<p>Both maps outline the phantom's regions (organ boundaries in thin white lines with a dark
+edge, readable on every color of <code>jet</code>) so you can see
+which organ each part of the dose falls in. Choose the boundaries with <code>outlines=</code>:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>                      <span class="c1"># every organ boundary (default)</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">outlines</span><span class="o">=</span><span class="s2">"group"</span><span class="p">)</span>    <span class="c1"># only between tissue groups</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">outlines</span><span class="o">=</span><span class="s2">"body"</span><span class="p">)</span>     <span class="c1"># skin outline only</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">outlines</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>       <span class="c1"># no outlines</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">outline_style</span><span class="o">=</span><span class="p">{</span><span class="s2">"color"</span><span class="p">:</span> <span class="s2">"black"</span><span class="p">,</span> <span class="s2">"halo"</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+</code></pre></div>
+<p>The outlines are drawn in the middle plane of the map slab. For an MRCP phantom they are the
+exact edges of the cut tetrahedra; for voxel and ORNL phantoms they follow the voxels (or a
+0.1 cm grid). The phantom comes with the result; an MRCP run made without loading the mesh
+(<code>pk.simulate_bnct_mrcp(beam, "AM")</code>) loads it the first time a map is drawn. Any phantom cut
+can get the same outlines: <code>pk.plot_outlines(ph, "z", 80.0, ax)</code> or
+<code>am.plot_slice("z", 80.0, outlines=True)</code>.</p>
+<p>The figures of the <a href="#example-brain-tumor-in-the-ornl-adult-male">example</a> were drawn with
+these methods.</p>
+<p>The dose map is a <code>[T-Deposit] mesh = xyz</code> slab (2 cm thick, 0.5 cm bins) through the beam
+axis, in the plane that holds the beam and the body axis (<code>map_plane="auto"</code>); set
+<code>map_plane=None</code> to skip it.</p>
+<h2 id="outputs-and-units">Outputs and units<a class="headerlink" href="#outputs-and-units" title="Permanent link">&para;</a></h2>
+<p>Each run folder (<code>phitskit_runs/bnct_&lt;bsa&gt;_&lt;phantom&gt;_&lt;id&gt;</code>) holds <code>run.inp</code>, the boron-loaded
+materials <code>&lt;phantom&gt;_B10.material</code>, and for each component <code>run_&lt;component&gt;_reg.out</code> (organ
+doses), <code>run_&lt;component&gt;_map.out</code> and, with a tumor, <code>run_&lt;component&gt;_tumor.out</code> (<code>_tumour.out</code> in runs
+made by phitskit 0.11.0 and earlier, which still load). Raw values are Gy per source proton; <code>res.to_dataframe()</code>
+returns them. Rates use the BSA's proton current (<code>current_mA</code>). A run with the same settings
+is loaded again unless <code>rerun=True</code>.</p>
+<p>The organ dose of <code>res.table</code> is a mean over the organ. Peak doses (for example the 12 Gy-Eq
+limit of the mucosa) and DVHs of each organ come from the organ dose mesh
+(<code>run_&lt;component&gt;_organs.out</code>): see <a href="../organ-dvh/">Organ peaks, DVHs and dose report</a>. To
+compare organ doses with published limits and see the expected effects, use
+<a href="../tolerance/"><code>res.tolerance_check</code></a>; <code>res.report(proto)</code> writes a full dose report.</p>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../dumps/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Dump sources and neutron spectra">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Dump sources and neutron spectra
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../tolerance/" class="md-footer__link md-footer__link--next" aria-label="Next: Normal-tissue tolerance">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Normal-tissue tolerance
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 Rio Agustian Gilang Fernando — MIT License. ICRP phantom data are not included.
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../../../..", "features": ["navigation.tabs", "navigation.sections", "navigation.expanded", "navigation.indexes", "navigation.path", "navigation.top", "navigation.footer", "toc.follow", "search.highlight", "content.code.copy"], "search": "../../../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>

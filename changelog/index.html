@@ -1,0 +1,3447 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+        <meta name="description" content="Python toolkit coupled with PHITS for the ICRP reference phantoms (ICRP 145 MRCP, ICRP 110 voxel), the ORNL stylized phantoms, proton beams and BNCT beam shaping assemblies.">
+      
+      
+        <meta name="author" content="Rio Agustian Gilang Fernando">
+      
+      
+        <link rel="canonical" href="https://rioagustian.github.io/phitskit/changelog/">
+      
+      
+        <link rel="prev" href="../data/">
+      
+      
+      
+        
+      
+      
+      <link rel="icon" href="../assets/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Changelog - phitskit</title>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+      <link rel="stylesheet" href="../assets/_mkdocstrings.css">
+    
+      <link rel="stylesheet" href="../stylesheets/extra.css">
+    
+    <script>__md_scope=new URL("..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+      
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#changelog" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+<header class="md-header" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href=".." title="phitskit" class="md-header__button md-logo" aria-label="phitskit" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="logo">
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            phitskit
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Changelog
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+        <form class="md-header__option" data-md-component="palette">
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: light)" data-md-color-scheme="default" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Dark mode"  type="radio" name="__palette" id="__palette_0">
+    
+      <label class="md-header__button md-icon" title="Dark mode" for="__palette_1" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="m17.75 4.09-2.53 1.94.91 3.06-2.63-1.81-2.63 1.81.91-3.06-2.53-1.94L12.44 4l1.06-3 1.06 3zm3.5 6.91-1.64 1.25.59 1.98-1.7-1.17-1.7 1.17.59-1.98L15.75 11l2.06-.05L18.5 9l.69 1.95zm-2.28 4.95c.83-.08 1.72 1.1 1.19 1.85-.32.45-.66.87-1.08 1.27C15.17 23 8.84 23 4.94 19.07c-3.91-3.9-3.91-10.24 0-14.14.4-.4.82-.76 1.27-1.08.75-.53 1.93.36 1.85 1.19-.27 2.86.69 5.83 2.89 8.02a9.96 9.96 0 0 0 8.02 2.89m-1.64 2.02a12.08 12.08 0 0 1-7.8-3.47c-2.17-2.19-3.33-5-3.49-7.82-2.81 3.14-2.7 7.96.31 10.98 3.02 3.01 7.84 3.12 10.98.31"/></svg>
+      </label>
+    
+  
+    
+    
+    
+    <input class="md-option" data-md-color-media="(prefers-color-scheme: dark)" data-md-color-scheme="slate" data-md-color-primary="custom" data-md-color-accent="custom"  aria-label="Light mode"  type="radio" name="__palette" id="__palette_1">
+    
+      <label class="md-header__button md-icon" title="Light mode" for="__palette_0" hidden>
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 7a5 5 0 0 1 5 5 5 5 0 0 1-5 5 5 5 0 0 1-5-5 5 5 0 0 1 5-5m0 2a3 3 0 0 0-3 3 3 3 0 0 0 3 3 3 3 0 0 0 3-3 3 3 0 0 0-3-3m0-7 2.39 3.42C13.65 5.15 12.84 5 12 5s-1.65.15-2.39.42zM3.34 7l4.16-.35A7.2 7.2 0 0 0 5.94 8.5c-.44.74-.69 1.5-.83 2.29zm.02 10 1.76-3.77a7.131 7.131 0 0 0 2.38 4.14zM20.65 7l-1.77 3.79a7.02 7.02 0 0 0-2.38-4.15zm-.01 10-4.14.36c.59-.51 1.12-1.14 1.54-1.86.42-.73.69-1.5.83-2.29zM12 22l-2.41-3.44c.74.27 1.55.44 2.41.44.82 0 1.63-.17 2.37-.44z"/></svg>
+      </label>
+    
+  
+</form>
+      
+    
+    
+      <script>var palette=__md_get("__palette");if(palette&&palette.color){if("(prefers-color-scheme)"===palette.color.media){var media=matchMedia("(prefers-color-scheme: light)"),input=document.querySelector(media.matches?"[data-md-color-media='(prefers-color-scheme: light)']":"[data-md-color-media='(prefers-color-scheme: dark)']");palette.color.media=input.getAttribute("data-md-color-media"),palette.color.scheme=input.getAttribute("data-md-color-scheme"),palette.color.primary=input.getAttribute("data-md-color-primary"),palette.color.accent=input.getAttribute("data-md-color-accent")}for(var[key,value]of Object.entries(palette.color))document.body.setAttribute("data-md-color-"+key,value)}</script>
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+      <div class="md-header__source">
+        <a href="https://github.com/rioAgustian/phitskit" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rioAgustian/phitskit
+  </div>
+</a>
+      </div>
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+            
+<nav class="md-tabs" aria-label="Tabs" data-md-component="tabs">
+  <div class="md-grid">
+    <ul class="md-tabs__list">
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href=".." class="md-tabs__link">
+        
+  
+  
+    
+  
+  Home
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../installation/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Installation
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../getting-started/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Getting started
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../guide/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  User guide
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    
+    
+      <li class="md-tabs__item">
+        <a href="../api/" class="md-tabs__link">
+          
+  
+  
+    
+  
+  API reference
+
+        </a>
+      </li>
+    
+  
+
+      
+        
+  
+  
+  
+  
+    <li class="md-tabs__item">
+      <a href="../data/" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Data and citation
+
+      </a>
+    </li>
+  
+
+      
+        
+  
+  
+  
+    
+  
+  
+    <li class="md-tabs__item md-tabs__item--active">
+      <a href="./" class="md-tabs__link">
+        
+  
+  
+    
+  
+  Changelog
+
+      </a>
+    </li>
+  
+
+      
+    </ul>
+  </div>
+</nav>
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+  
+
+
+<nav class="md-nav md-nav--primary md-nav--lifted" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href=".." title="phitskit" class="md-nav__button md-logo" aria-label="phitskit" data-md-component="logo">
+      
+  <img src="../assets/logo.svg" alt="logo">
+
+    </a>
+    phitskit
+  </label>
+  
+    <div class="md-nav__source">
+      <a href="https://github.com/rioAgustian/phitskit" title="Go to repository" class="md-source" data-md-component="source">
+  <div class="md-source__icon md-icon">
+    
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512"><!--! Font Awesome Free 7.1.0 by @fontawesome - https://fontawesome.com License - https://fontawesome.com/license/free (Icons: CC BY 4.0, Fonts: SIL OFL 1.1, Code: MIT License) Copyright 2025 Fonticons, Inc.--><path d="M173.9 397.4c0 2-2.3 3.6-5.2 3.6-3.3.3-5.6-1.3-5.6-3.6 0-2 2.3-3.6 5.2-3.6 3-.3 5.6 1.3 5.6 3.6m-31.1-4.5c-.7 2 1.3 4.3 4.3 4.9 2.6 1 5.6 0 6.2-2s-1.3-4.3-4.3-5.2c-2.6-.7-5.5.3-6.2 2.3m44.2-1.7c-2.9.7-4.9 2.6-4.6 4.9.3 2 2.9 3.3 5.9 2.6 2.9-.7 4.9-2.6 4.6-4.6-.3-1.9-3-3.2-5.9-2.9M252.8 8C114.1 8 8 113.3 8 252c0 110.9 69.8 205.8 169.5 239.2 12.8 2.3 17.3-5.6 17.3-12.1 0-6.2-.3-40.4-.3-61.4 0 0-70 15-84.7-29.8 0 0-11.4-29.1-27.8-36.6 0 0-22.9-15.7 1.6-15.4 0 0 24.9 2 38.6 25.8 21.9 38.6 58.6 27.5 72.9 20.9 2.3-16 8.8-27.1 16-33.7-55.9-6.2-112.3-14.3-112.3-110.5 0-27.5 7.6-41.3 23.6-58.9-2.6-6.5-11.1-33.3 2.6-67.9 20.9-6.5 69 27 69 27 20-5.6 41.5-8.5 62.8-8.5s42.8 2.9 62.8 8.5c0 0 48.1-33.6 69-27 13.7 34.7 5.2 61.4 2.6 67.9 16 17.7 25.8 31.5 25.8 58.9 0 96.5-58.9 104.2-114.8 110.5 9.2 7.9 17 22.9 17 46.4 0 33.7-.3 75.4-.3 83.6 0 6.5 4.6 14.4 17.3 12.1C436.2 457.8 504 362.9 504 252 504 113.3 391.5 8 252.8 8M105.2 352.9c-1.3 1-1 3.3.7 5.2 1.6 1.6 3.9 2.3 5.2 1 1.3-1 1-3.3-.7-5.2-1.6-1.6-3.9-2.3-5.2-1m-10.8-8.1c-.7 1.3.3 2.9 2.3 3.9 1.6 1 3.6.7 4.3-.7.7-1.3-.3-2.9-2.3-3.9-2-.6-3.6-.3-4.3.7m32.4 35.6c-1.6 1.3-1 4.3 1.3 6.2 2.3 2.3 5.2 2.6 6.5 1 1.3-1.3.7-4.3-1.3-6.2-2.2-2.3-5.2-2.6-6.5-1m-11.4-14.7c-1.6 1-1.6 3.6 0 5.9s4.3 3.3 5.6 2.3c1.6-1.3 1.6-3.9 0-6.2-1.4-2.3-4-3.3-5.6-2"/></svg>
+  </div>
+  <div class="md-source__repository">
+    rioAgustian/phitskit
+  </div>
+</a>
+    </div>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href=".." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../installation/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Installation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../getting-started/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Getting started
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../guide/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User guide
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4" id="__nav_4_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User guide
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../guide/phantoms/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phantoms
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_2" id="__nav_4_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Phantoms
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/phantoms/mrcp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    MRCP phantoms (ICRP 145)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/phantoms/voxel/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Voxel phantoms (ICRP 110)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/phantoms/ornl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ORNL stylized phantoms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/phantoms/plotting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plotting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/phantoms/interactive/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interactive 3D
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/phantoms/organ-dose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Organ dose with PHITS
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../guide/therapy/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Radiation therapy
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_3" id="__nav_4_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_4_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Radiation therapy
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../guide/therapy/proton/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proton therapy
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_3_2" id="__nav_4_3_2_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_3_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_3_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Proton therapy
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/therapy/proton/first-bragg-peak/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial 1: a Bragg peak
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/therapy/proton/options/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Beam, phantom and simulation options
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/therapy/proton/results/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Working with results
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/therapy/proton/sobp/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tutorial 2: a spread-out Bragg peak
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/therapy/proton/troubleshooting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Troubleshooting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_4_3_3" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../guide/therapy/bnct/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BNCT
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_4_3_3" id="__nav_4_3_3_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="3" aria-labelledby="__nav_4_3_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_4_3_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    BNCT
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/therapy/bnct/kansai/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Kansai BNCT Medical Center BSA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/therapy/bnct/ardana-sardjono/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Optimized Ardana & Sardjono BSA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/therapy/bnct/interactive/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Interactive 3D BSA
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/therapy/bnct/dumps/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dump sources and neutron spectra
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/therapy/bnct/dosimetry/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Dosimetry in phantoms (organs, tumor)
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/therapy/bnct/tolerance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Normal-tissue tolerance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/therapy/bnct/organ-dvh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Organ peaks, DVHs and dose report
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../guide/conventions/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Conventions
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../api/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    API reference
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_5" id="__nav_5_label" tabindex="0">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_5_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    API reference
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_2" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_2" id="__nav_5_2_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phantoms
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Phantoms
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/phantoms/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Phantoms
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/ornl/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    ORNL phantoms and CSG
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/plotting/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Plotting
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/organs/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Organs
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/tetmesh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Tetrahedral mesh
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_3" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_3" id="__nav_5_3_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Radiation therapy
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_3_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Radiation therapy
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/proton/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Proton beams and SOBP
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/bnct/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BNCT beam shaping assemblies
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/dump/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BNCT dump sources
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/bnct_dose/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    BNCT dosimetry
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/tolerance/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Normal-tissue tolerance
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/organ_mesh/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Organ dose mesh and report
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    
+    
+      
+        
+      
+        
+      
+    
+    
+    
+      
+      
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_5_4" >
+        
+          
+          <label class="md-nav__link" for="__nav_5_4" id="__nav_5_4_label" tabindex="0">
+            
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PHITS and utilities
+  
+
+    
+  </span>
+  
+  
+
+            <span class="md-nav__icon md-icon"></span>
+          </label>
+        
+        <nav class="md-nav" data-md-level="2" aria-labelledby="__nav_5_4_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_5_4">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    PHITS and utilities
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/phits/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    PHITS coupling
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../api/paths/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Paths
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../data/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Data and citation
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+        <label class="md-nav__link md-nav__link--active" for="__toc">
+          
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+          <span class="md-nav__icon md-icon"></span>
+        </label>
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Changelog
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+        
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#0142-2026-12-19" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.14.2 — 2026-12-19
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0141-2026-12-19" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.14.1 — 2026-12-19
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0140-2026-12-18" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.14.0 — 2026-12-18
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0130-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.13.0 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0122-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.12.2 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0121-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.12.1 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0120-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.12.0 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0110-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.11.0 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0107-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.10.7 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0106-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.10.6 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0105-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.10.5 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0104-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.10.4 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0103-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.10.3 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0102-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.10.2 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0101-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.10.1 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#documentation-update-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation update — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0100-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.10.0 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#090-2026-12-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.9.0 — 2026-12-16
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#080-2026-12-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.8.0 — 2026-12-16
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#070-2026-12-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.7.0 — 2026-12-16
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#060-2026-12-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.6.0 — 2026-12-16
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#050-2026-12-15" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.5.0 — 2026-12-15
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#documentation-update-2026-12-15" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation update — 2026-12-15
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#040-2026-12-15" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.4.0 — 2026-12-15
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#030-2026-12-15" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.3.0 — 2026-12-15
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#020-2026-12-15" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.2.0 — 2026-12-15
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#010-2026-12-15" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.0 — 2026-12-15
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+              
+              <div class="md-sidebar md-sidebar--secondary" data-md-component="sidebar" data-md-type="toc" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+<nav class="md-nav md-nav--secondary" aria-label="Table of contents">
+  
+  
+  
+    
+  
+  
+    <label class="md-nav__title" for="__toc">
+      <span class="md-nav__icon md-icon"></span>
+      Table of contents
+    </label>
+    <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
+      
+        <li class="md-nav__item">
+  <a href="#0142-2026-12-19" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.14.2 — 2026-12-19
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0141-2026-12-19" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.14.1 — 2026-12-19
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0140-2026-12-18" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.14.0 — 2026-12-18
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0130-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.13.0 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0122-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.12.2 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0121-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.12.1 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0120-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.12.0 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0110-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.11.0 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0107-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.10.7 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0106-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.10.6 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0105-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.10.5 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0104-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.10.4 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0103-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.10.3 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0102-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.10.2 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0101-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.10.1 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#documentation-update-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation update — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0100-2026-12-17" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.10.0 — 2026-12-17
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#090-2026-12-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.9.0 — 2026-12-16
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#080-2026-12-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.8.0 — 2026-12-16
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#070-2026-12-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.7.0 — 2026-12-16
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#060-2026-12-16" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.6.0 — 2026-12-16
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#050-2026-12-15" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.5.0 — 2026-12-15
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#documentation-update-2026-12-15" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Documentation update — 2026-12-15
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#040-2026-12-15" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.4.0 — 2026-12-15
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#030-2026-12-15" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.3.0 — 2026-12-15
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#020-2026-12-15" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.2.0 — 2026-12-15
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#010-2026-12-15" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.1.0 — 2026-12-15
+      
+    </span>
+  </a>
+  
+</li>
+      
+    </ul>
+  
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+  
+  
+
+
+<h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
+<h2 id="0142-2026-12-19">0.14.2 — 2026-12-19<a class="headerlink" href="#0142-2026-12-19" title="Permanent link">&para;</a></h2>
+<p><strong>Run-cache and MRCP fixes</strong></p>
+<ul>
+<li><code>pk.NeutronBeam(spectrum=...)</code>: the run cache now tells spectra with the same energy bins but
+  different weights apart. Before, such a beam could load the run of another spectrum.
+  Monoenergetic beams keep their cache keys.</li>
+<li><code>pk.simulate_bnct_mrcp(beam, "AM", position=...)</code> without <code>phantom=</code> no longer fails with
+  <code>AttributeError</code>: the mesh is read once to cut the beam path out of the mesh container.</li>
+<li>The organ dose mesh fractions cached in a run folder are keyed by the phantom too, so a
+  <code>folder=</code> reused for another phantom does not mix their organs. Existing runs recompute the
+  fractions once (no PHITS rerun).</li>
+<li>Cached BNCT dump runs are unchanged.</li>
+</ul>
+<h2 id="0141-2026-12-19">0.14.1 — 2026-12-19<a class="headerlink" href="#0141-2026-12-19" title="Permanent link">&para;</a></h2>
+<p><strong>The Kansai beam is also calibrated to the measured thermal flux in water</strong></p>
+<ul>
+<li>With the 0.14.0 calibration, the Kansai dump gave 1.9 times the thermal-neutron flux in water
+  measured by Hu et al. (Radiat. Oncol. 16, 243, 2021) for the 12 cm collimator at 1 mA. This
+  was the cause of the common factor of about 1.6 between the brain benchmark of that paper and
+  phitskit. <code>pk.load_dump("kansai")</code> now also scales neutrons below 40 keV by 0.53
+  (<code>slow_neutron_factor</code> in <code>pk.DUMP_CALIBRATION</code>), which brings the thermal flux in water to
+  1.33 / 1.08 × 10⁹ cm⁻² s⁻¹ at 2 / 4 cm (measured 1.33 / 1.05; checked with PHITS 3.370). The
+  fast-neutron and photon factors are unchanged. Absolute Kansai doses from boron, nitrogen and photons fall by about
+  half; irradiation times for a prescribed dose roughly double.</li>
+<li>The free-air epithermal flux of the calibrated Kansai dump is now 0.56 × 10⁹ cm⁻² s⁻¹, half
+  the published 1.2 × 10⁹; per epithermal neutron the fast-neutron kerma is 7.4e-13 Gy cm² and
+  the gamma kerma 3.8e-13: see <a href="../guide/therapy/bnct/kansai/#calibrated-beam">Calibrated beam</a>.</li>
+</ul>
+<h2 id="0140-2026-12-18">0.14.0 — 2026-12-18<a class="headerlink" href="#0140-2026-12-18" title="Permanent link">&para;</a></h2>
+<p><strong>The Kansai beam is calibrated to the published NeuCure beam quality</strong></p>
+<ul>
+<li>The modeled Kansai BSA uses estimated dimensions (the drawings are not published). Its free
+  beam has the measured epithermal flux, but about 6 times the fast-neutron and gamma kerma
+  per epithermal neutron of the real NeuCure beam: D_f/phi_epi = 4.2e-12 Gy cm² against
+  6.6e-13 (IAEA CRCP-BOR-002), D_g/phi_epi = 1.2e-12 against the IAEA limit of 2e-13. No
+  change of the estimated layer thicknesses reaches both the fast-neutron figure and the flux.
+  <code>pk.load_dump("kansai")</code> now scales the weights of neutrons above 40 keV (× 0.0251) and of
+  photons (× 0.164) so that the free beam matches 6.6e-13 and 2.0e-13 Gy cm² (checked with
+  PHITS: 6.61e-13 and 2.0e-13). The epithermal and thermal neutrons are not changed.
+  <code>pk.load_dump("kansai", calibrated=False)</code> gives the dump of the modeled geometry as before.
+  The factors are in <code>pk.DUMP_CALIBRATION</code>.</li>
+<li>Kansai results change: in the brain benchmark of Hu et al. (2021) the normal-brain dose falls
+  from 19 to about 7 Gy-Eq per hour and the tumor-to-brain ratio rises from 7 to 15, as in the
+  reference. Kansai examples in these docs made with earlier versions overestimate the
+  normal-tissue doses.</li>
+<li><code>BeamDump.scale(factor, particle, emin, emax)</code> and <code>BeamDump.calibrate(calibration)</code>.</li>
+</ul>
+<h2 id="0130-2026-12-17">0.13.0 — 2026-12-17<a class="headerlink" href="#0130-2026-12-17" title="Permanent link">&para;</a></h2>
+<p><strong>Idealized neutron beams for benchmarks</strong></p>
+<ul>
+<li><code>pk.NeutronBeam(energy=... | spectrum=(edges, weights), radius=...)</code>: a parallel disc of
+  monoenergetic neutrons or of a given spectrum, with no BSA behind it, for reproducing
+  published BNCT benchmarks (for example the 10 eV - 10 keV beams of Hervé et al.). It goes
+  wherever <code>simulate_bnct</code> takes a beam. <code>intensity=</code> (neutrons/s, default 1e9) sets the rates
+  of the result tables only; optional <code>photon_fraction</code>/<code>photon_energy</code> add photons.</li>
+<li><code>res.per_source(organ, protocol=None)</code>: dose components (and weighted doses) per source
+  particle, the unit benchmark papers tabulate.</li>
+<li><code>validation/brain_bnct/campaign.py</code>: the brain BNCT validation campaign (three published
+  studies), made of short cached runs that can be paused (<code>--pause</code>, or Ctrl+C) and resumed.</li>
+</ul>
+<h2 id="0122-2026-12-17">0.12.2 — 2026-12-17<a class="headerlink" href="#0122-2026-12-17" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>res.plot_organ_dvh(..., targets=)</code> draws the tumor target volumes in the same DVH or dose
+  histogram as the organs (thick dashed lines, tumor boron and CBE): <code>"auto"</code> (default) adds
+  the GTV when the run has a tumor, <code>("GTV", "CTV", "PTV")</code> adds all three, <code>None</code> shows the
+  organs only.</li>
+</ul>
+<h2 id="0121-2026-12-17">0.12.1 — 2026-12-17<a class="headerlink" href="#0121-2026-12-17" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Region outlines on dose maps are now white with a thin dark edge, so they are visible on
+  every color of <code>jet</code> (the black lines of 0.12.0 disappeared in the dark blue).
+  <code>outline_style={"color": "black", "halo": False}</code> gives the old look;
+  <code>pk.plot_outlines(..., halo=False)</code> drops the edge.</li>
+</ul>
+<h2 id="0120-2026-12-17">0.12.0 — 2026-12-17<a class="headerlink" href="#0120-2026-12-17" title="Permanent link">&para;</a></h2>
+<p><strong>American spelling, and region outlines on dose maps</strong></p>
+<ul>
+<li>phitskit now uses American spelling throughout: API, messages and documentation
+  (<code>tumor</code>, <code>center</code>, <code>color</code>, <code>optimized</code>, <code>stylized</code> ...). The British names of 0.11.0 keep
+  working for now and raise a <code>DeprecationWarning</code>:
+  <code>pk.TumourSphere</code> → <code>pk.TumorSphere</code>, <code>centre=</code> → <code>center=</code>, <code>tumour=</code> → <code>tumor=</code>,
+  <code>tumour_resolution=</code> → <code>tumor_resolution=</code>, <code>tumour_to_blood</code> / <code>cbe_tumour</code> →
+  <code>tumor_to_blood</code> / <code>cbe_tumor</code>, <code>res.tumour_dose</code> / <code>res.tumour_edges</code> / <code>res.tumour()</code> →
+  <code>res.tumor_dose</code> / <code>res.tumor_edges</code> / <code>res.tumor()</code>, <code>let_centre=</code> → <code>let_center=</code>,
+  <code>beam_setup(tumour=)</code> → <code>beam_setup(tumor=)</code>.</li>
+<li>Finished BNCT runs of 0.11.0 are still found and loaded without running PHITS again: the
+  cache key is unchanged and the old <code>run_&lt;component&gt;_tumour.out</code> files are read. New runs
+  write <code>run_&lt;component&gt;_tumor.out</code>. ICRP organ names (for example <code>oesophagus</code>) keep the
+  spelling of the ICRP data files.</li>
+<li><code>res.plot_map</code> outlines the phantom's regions over the dose map: <code>outlines="organ"</code>
+  (default), <code>"group"</code>, <code>"body"</code> or <code>None</code>, and <code>outline_style=</code> for the lines. <code>res.plot_slice</code>
+  outlines them too; its <code>phantom</code> is now optional (the irradiated phantom).</li>
+<li><code>BNCTDoseResult.phantom</code> keeps the irradiated phantom; an MRCP run made without loading the
+  mesh loads it the first time a map is drawn.</li>
+<li>New <code>pk.plot_outlines(ph, axis, value, ax)</code> and <code>pk.slice_outlines</code> (exact for MRCP, voxel
+  edges for ICRP 110 and ORNL); <code>plot_slice(..., outlines=True)</code> on any phantom cut (on by
+  default for <code>color_by="value"</code>).</li>
+</ul>
+<p><strong>Organ peak doses and DVHs, IsoE labels and a BNCT dose report</strong></p>
+<ul>
+<li>Every <code>pk.simulate_bnct</code> run scores an <strong>organ dose mesh</strong> (24 cm cube, 0.5 cm bins, around
+  the tumor or the beam entry; <code>organ_mesh=</code>, <code>organ_mesh_size=</code>, <code>organ_mesh_resolution=</code>).
+  New: <code>res.organ_dvh_table(proto, minutes)</code> (max, D0.1cc, D1cc, D2, D50, D98, mean,
+  coverage per organ), <code>res.organ_dvh(organ, proto)</code>, <code>res.organ_peak(organ, proto)</code> and
+  <code>res.plot_organ_dvh(proto)</code> (cumulative DVH or, <code>cumulative=False</code>, the dose histogram of each
+  organ).</li>
+<li><code>res.tolerance_check</code>, <code>tolerance_report</code> and <code>max_irradiation_time</code> compare <code>max</code> limits
+  with the organ peak from the mesh (column <code>basis</code>; <code>peak="D0.1cc"</code> etc.) instead of the organ
+  mean.</li>
+<li><code>proto.isoe_label()</code> gives the dose unit with its factors, e.g. <code>Gy (IsoE; RBE_H = 3.2,
+  RBE_N = 3.2, RBE_gamma = 1, CBE = 3.8)</code>, as the IAEA asks; <code>proto.describe()</code>.</li>
+<li><code>res.report(proto, minutes=None, path=None)</code>: Markdown dose report with the items asked for
+  by the IAEA (2023, section 12.6) and ICRU 83: set-up and proton charge, boron and weighting,
+  tumor D98/D90/D50/D2, organ peaks, limits, dose components, Monte Carlo details and
+  uncertainty. <code>res.meta</code> holds the set-up and calculation details.</li>
+<li>Runs finished by older versions load as before (without the mesh); <code>rerun=True</code> adds it.</li>
+<li>New guide page: BNCT → Organ peaks, DVHs and dose report.</li>
+</ul>
+<h2 id="0110-2026-12-17">0.11.0 — 2026-12-17<a class="headerlink" href="#0110-2026-12-17" title="Permanent link">&para;</a></h2>
+<p><strong>Normal-tissue tolerance check for BNCT</strong></p>
+<ul>
+<li><code>res.tolerance_check(protocol, minutes)</code> compares the weighted organ doses of a
+  <code>pk.simulate_bnct</code> run with 45 published limits and returns, worst first, the dose, the
+  limit, the ratio, a status (<code>exceeded</code>, <code>near</code>, <code>ok</code>), the minutes until the limit is reached
+  and the <strong>effect to expect</strong> (radiation necrosis, mucositis, alopecia, xerostomia, myelitis,
+  cataract ...), with the endpoint and the reference.</li>
+<li>Four sets of single-session limits: <code>"bnct"</code> (normal brain, IAEA 2023; oral mucosa 12 Gy-Eq,
+  JHN002; scalp skin 8.5 Gy-Eq, JG002), <code>"tg101"</code> (AAPM TG-101, one fraction), <code>"conventional"</code>
+  (QUANTEC, Emami, AIRO 2014, thyroid 2022, converted from EQD2 with the linear-quadratic model)
+  and <code>"icrp118"</code> (lens, gonads, red bone marrow thresholds).</li>
+<li><code>res.tolerance_report(protocol, minutes)</code>: text summary of the exceeded and near limits.</li>
+<li><code>res.max_irradiation_time(protocol)</code>: minutes until the first BNCT or TG-101 limit, and the
+  dose-limiting organ.</li>
+<li><code>pk.tolerance_table()</code>, <code>pk.ToleranceLimit</code> (your own limits), <code>pk.eqd2</code>,
+  <code>pk.single_fraction_dose</code>.</li>
+<li>New guide page: BNCT → Normal-tissue tolerance, with the full table of limits, effects and
+  sources, and the side effects reported in the JHN002 and JG002 trials.</li>
+</ul>
+<h2 id="0107-2026-12-17">0.10.7 — 2026-12-17<a class="headerlink" href="#0107-2026-12-17" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Default threads of every <code>simulate_*</code> (<code>pk.simulate_bnct</code>, <code>pk.simulate_bnct_mrcp</code>,
+  <code>pk.simulate_dump</code>, <code>pk.simulate_bsa</code>, <code>pk.simulate_water</code>, <code>pk.run_bragg_library</code>,
+  <code>pk.simulate_sobp</code>): all logical cores but two, at least 1 (<code>pk.default_threads()</code>), instead
+  of all cores, so the computer stays usable. <code>threads=0</code> still takes every core. The
+  <code>PHITSKIT_THREADS</code> environment variable sets the default for every run.</li>
+<li>MRCP phantoms run again on Windows: PHITS 3.370 hung for hours after reading the mesh when
+  <code>tfile</code> held a long path, as phitskit wrote it. The <code>.ele</code> and <code>.node</code> files are now linked
+  into the run folder (a hard link, or a copy on another drive) and <code>tfile</code> is just their name.
+  A short MRCP BNCT run now starts in under a minute; the PHITS MRCP sample runs in 5 minutes.</li>
+<li>MRCP BNCT runs no longer lose particles: the beam port usually lies inside the mesh
+  container's box, where PHITS loses particles that start outside every tetrahedron. The
+  beam path upstream of the port is now cut out of the container (a cylinder that stops short
+  of the body), so the beam starts in empty space.</li>
+</ul>
+<h2 id="0106-2026-12-17">0.10.6 — 2026-12-17<a class="headerlink" href="#0106-2026-12-17" title="Permanent link">&para;</a></h2>
+<p><strong>Faster BNCT runs in phantoms</strong></p>
+<ul>
+<li>Dump beams on several OpenMP threads now use PHITS's fast dump reading (<code>idmpomp = 1</code>):
+  <code>threads=0</code> went from 95 s to 22 s (5.7x faster than one thread instead of 1.3x) on a 14-core
+  laptop. Results agree with single-thread runs within their statistical errors but are not
+  bit-reproducible; <code>reproducible=True</code> in <code>pk.simulate_bnct</code>, <code>pk.simulate_bnct_mrcp</code>,
+  <code>pk.simulate_dump</code> and <code>BeamDump.source</code> restores the old behavior.</li>
+<li><strong>All cores by default:</strong> <code>threads=0</code> is now the default of <code>pk.simulate_bnct</code>,
+  <code>pk.simulate_bnct_mrcp</code>, <code>pk.simulate_dump</code>, <code>pk.simulate_bsa</code>, <code>pk.simulate_water</code>,
+  <code>pk.run_bragg_library</code> and <code>pk.simulate_sobp</code> (was 1). Pass <code>threads=1</code> for a single thread.</li>
+<li><code>outfield_radius=</code> sets where the roulette below starts (default: the aperture radius).</li>
+<li><code>outfield_keep=</code> in <code>pk.simulate_bnct</code> and <code>pk.simulate_bnct_mrcp</code> (dump beams): Russian
+  roulette on the dump particles that leave the BSA face outside the beam aperture. About 96 %
+  of the <code>"ardana-sardjono"</code> dump particles (97 % of its neutron weight) leave outside the 5 cm
+  aperture, so they take most of the run time. <code>outfield_keep=0.1</code> transports one in ten of
+  them with ten times the weight: expected doses unchanged, larger errors for doses that come
+  from the leakage. Default 1 (all particles, as before). Also <code>BeamDump.roulette(keep)</code>.</li>
+<li>A dump is written once into <code>_dumps/</code> next to the run folders and reused by every run with
+  the same particles, instead of a fresh copy (1.2 GB for the whole <code>"ardana-sardjono"</code> dump) in
+  each run folder. Copies left in old run folders are removed when that run is repeated; old
+  run folders can be deleted by hand.</li>
+<li>The BSA collision check scans only the body's surface voxels of ORNL and ICRP 110 phantoms
+  (same result, about 5 times faster: 10 s to 2 s per run for the ORNL adult male).</li>
+<li>ORNL phantoms: with any source other than the sample's own, its 1 cm cesium source sphere
+  (cell 1, 100 cm in front of the body) is now air. Before, it stayed in the geometry.</li>
+</ul>
+<h2 id="0105-2026-12-17">0.10.5 — 2026-12-17<a class="headerlink" href="#0105-2026-12-17" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>histories=</code> now limits a dump beam in <code>pk.simulate_bnct</code>, <code>pk.simulate_bnct_mrcp</code> and
+  <code>pk.simulate_dump</code>: only the particles of the first <code>histories</code> source protons are run (whole
+  batches; fewer than one batch is taken exactly), for quick tests. Doses stay per source proton,
+  so they are scaled correctly. Default: the whole dump, as before. Before, <code>histories</code> was
+  ignored for a dump.</li>
+<li><code>BeamDump.first(n)</code> keeps exactly <code>n</code> protons when <code>n</code> is less than one batch.</li>
+<li><code>threads=</code> (OpenMP, <code>$OMP</code>) in <code>pk.simulate_bnct</code>, <code>pk.simulate_bnct_mrcp</code>,
+  <code>pk.simulate_water</code>, <code>pk.run_bragg_library</code> and <code>pk.simulate_sobp</code>, as in <code>pk.simulate_bsa</code>
+  and <code>pk.simulate_dump</code>. <code>threads=0</code> uses all cores. Changing <code>threads</code> reuses a finished run.</li>
+</ul>
+<p><strong><code>pip install git+https://...</code> downloads no images</strong></p>
+<ul>
+<li>The library needs no figures, so they are no longer on <code>main</code>. Docs images, the interactive
+  3D pages and the executed notebooks (with outputs) moved to the new <code>media</code> branch. <code>main</code>
+  keeps the notebooks with outputs cleared. The tree that <code>pip install git+https://github.com/rioAgustian/phitskit</code>
+  downloads went from about 30 MB (17 MB packed) to about 1 MB.</li>
+<li>README images and notebook links point to the <code>media</code> branch; the docs build fetches the
+  media itself (MkDocs hook <code>tools/media.py</code>).</li>
+<li><code>python tools/media.py fetch | publish | strip</code> manages the media; a test keeps images and
+  notebook outputs off <code>main</code>.</li>
+</ul>
+<h2 id="0104-2026-12-17">0.10.4 — 2026-12-17<a class="headerlink" href="#0104-2026-12-17" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Progress bar fix: the bar now shows the total, percentage and time left
+  (e.g. <code>48%| 1.20M/2.50M [04:43&lt;05:06, 4.25khist/s, batch 23]</code>). It read the number of
+  batches from a misspelt key (<code>maxbas</code> instead of PHITS's <code>maxbch</code>), so it never knew the
+  total and showed <code>1.20M/?</code>.</li>
+</ul>
+<h2 id="0103-2026-12-17">0.10.3 — 2026-12-17<a class="headerlink" href="#0103-2026-12-17" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>pk.simulate_bnct</code> refuses a set-up where the BSA cuts into the body
+  (<code>pk.BSACollisionError</code>), since it cannot be done in a real treatment;
+  <code>allow_collision=True</code> runs it anyway. The check needs the loaded phantom (MRCP, ICRP 110
+  voxel or ORNL) and a beam that knows its BSA.</li>
+<li><code>pk.beam_setup</code> takes <code>"AM"</code>/<code>"AF"</code> to load the MRCP phantom, warns
+  (<code>pk.BeamSetupWarning</code>) when the BSA cuts into the body or the port is inside it, and
+  <code>setup.plot()</code> labels such set-ups in red.</li>
+<li><code>setup.plot()</code> draws the BSA where the plane through the target crosses it, instead of its
+  projection, which covered the body for tilted beams.</li>
+<li>Stopping a PHITS run: Jupyter's "Interrupt kernel" (or Ctrl+C) now stops <code>pk.run_phits</code> and
+  every <code>pk.simulate_*</code>, ending PHITS and all processes it started (wrapper script, PHITS,
+  MPI/OpenMP workers) on Windows, Linux and macOS, then ends the cell with <code>KeyboardInterrupt</code>.
+  <code>timeout=</code> stops the whole process tree the same way. Before, the kernel waited for PHITS to
+  finish and a stopped run could leave PHITS running in the background.</li>
+</ul>
+<h2 id="0102-2026-12-17">0.10.2 — 2026-12-17<a class="headerlink" href="#0102-2026-12-17" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Beam angle as a variable: <code>pk.simulate_bnct(beam, ph, angle=60, tilt=0, tumor=tum)</code> (also
+  <code>simulate_bnct_mrcp</code> and <code>aim_beam</code>). Angle 0 = from the front, 90 = from the phantom's left,
+  180 = from the back, 270 = from its right; <code>tilt</code> raises the source towards the head.
+  <code>pk.beam_direction(angle, tilt)</code> and <code>pk.beam_angles(direction)</code> convert between angles and
+  direction vectors; <code>BNCTDoseResult.angle</code> and <code>.tilt</code> record them. Coplanar angled beams map
+  the dose in the axial plane, and oblique <code>direction</code> vectors now get the axis plane closest
+  to the beam instead of the plane of their largest component.</li>
+<li>Beam set-up preview before running PHITS: <code>pk.beam_setup(beam, ph, angle=, tilt=, tumor=)</code>
+  places the beam exactly as <code>simulate_bnct</code> will and reports the port position, the depth of
+  the target below the skin and whether the BSA would cut into the body (<code>setup.clearance</code>).
+  <code>setup.plot()</code> (also <code>pk.plot_beam_setup</code>) draws the beam, port, BSA envelope and GTV/CTV/PTV
+  on an axial cut and front and side views; <code>setup.plot_3d()</code> (<code>pk.plot_beam_setup_3d</code>) is an
+  interactive 3D view with the real BSA layers at the beam port.</li>
+<li>Progress bar while PHITS runs (<code>pk.run_phits</code> and every <code>pk.simulate_*</code>): histories done
+  out of <code>maxcas</code> x <code>maxbch</code>, batch, elapsed time and time left, from the <code>bat[ n] ncas = ...</code>
+  lines PHITS prints after each batch, with <code>batch.out</code> as a fallback. Uses <code>tqdm</code> when
+  installed. <code>run_phits(..., progress=False)</code> or <code>PHITSKIT_PROGRESS=0</code> turns it off;
+  <code>quiet=False</code> also prints the PHITS console output live.</li>
+</ul>
+<h2 id="0101-2026-12-17">0.10.1 — 2026-12-17<a class="headerlink" href="#0101-2026-12-17" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Dose maps use the jet color map by default (<code>BNCTDoseResult.plot_map</code>, organ coloring by
+  value in <code>plot_slice</code>, <code>plot_projection</code> and <code>Phantom.plot_slice</code>); pass <code>cmap=</code> to change it.</li>
+<li>Documentation: jet dose figures; the home page sidebar lists the User guide, every sidebar
+  section stays open, and headings 1 to 3 have distinct styles.</li>
+</ul>
+<h2 id="documentation-update-2026-12-17">Documentation update — 2026-12-17<a class="headerlink" href="#documentation-update-2026-12-17" title="Permanent link">&para;</a></h2>
+<ul>
+<li>Radiation therapy &gt; BNCT &gt; Dosimetry in phantoms: real PHITS results of both BSA dumps on a
+  brain tumor in the ORNL adult male (doses, DVHs, dose map, organ doses), replacing the
+  figures with made-up numbers; the examples use <code>pk.load_dump</code>.</li>
+</ul>
+<h2 id="0100-2026-12-17">0.10.0 — 2026-12-17<a class="headerlink" href="#0100-2026-12-17" title="Permanent link">&para;</a></h2>
+<p><strong>BSA dump sources and neutron spectra</strong></p>
+<ul>
+<li><code>pk.load_dump("kansai")</code> or <code>"ardana-sardjono"</code> (also <code>pk.load_bsa_dump</code>): every neutron and
+  photon at the beam port of either BSA, ready to use. The files (119 and 275 MB) are on the
+  GitHub release <code>dump-data-v1</code>, downloaded and checked on first use only.</li>
+<li><code>dump.plot_spectrum()</code>, <code>pk.plot_dump_spectra("kansai", "ardana-sardjono")</code> and
+  <code>dump.spectrum()</code> (<code>DumpSpectrum.to_dataframe()</code>): neutron spectrum at the port, per lethargy
+  or per MeV, absolute or normalized, with statistical errors.</li>
+<li><code>pk.simulate_dump(dump, pk.TissueCylinder())</code>: dose components against depth in tissue from
+  track-length kerma. <code>variance_reduction="wwg"</code> (off by default) makes weight windows in the
+  phantom automatically with two short <code>[T-WWG]</code> runs: about half the error of the fast-neutron
+  dose at depth for Ardana &amp; Sardjono, but noisier boron and photon doses.</li>
+<li><code>pk.simulate_bsa(..., dump=True, threads=, navigate=, seed=)</code>, <code>BSAResult.read_dump</code>,
+  <code>BeamDump.merge</code>, <code>save</code>, <code>source</code>: make, join and reuse your own dumps.</li>
+<li>Fixed: <code>pk.simulate_bnct</code> and <code>pk.write_bnct_input</code> stopped with <code>UnicodeEncodeError</code> on
+  Windows.</li>
+<li>Fixed: <code>write_ornl_input</code> copies the sections of the phantom file instead of using several
+  <code>infl:{file}[n1-n2]</code>, which PHITS 3.370 rejects after the first one.</li>
+<li>Docs: Radiation therapy &gt; BNCT &gt; Dump sources and neutron spectra.</li>
+</ul>
+<p><strong>BNCT dosimetry: every phantom, both BSAs, a spherical tumor</strong></p>
+<ul>
+<li><code>pk.simulate_bnct(beam, phantom, position, direction, tumor=...)</code>: BNCT doses in any
+  phitskit phantom: MRCP (ICRP 145), ICRP 110 voxel and ORNL stylized, with the beam of either
+  BSA (Kansai, Ardana &amp; Sardjono) as a dump, a <code>BSAResult</code> or the BSA model.
+  <code>pk.simulate_bnct_mrcp</code> now calls it.</li>
+<li><code>pk.TumorSphere(center, gtv_radius, ctv_margin, ptv_margin)</code> (or <code>TumorSphere.at(phantom,
+  organ, ...)</code>): a spherical tumor with adjustable center, GTV radius and CTV and PTV margins,
+  scored on a fine <code>[T-Deposit]</code> mesh around the PTV in the phantom's own tissues.</li>
+<li><code>BNCTDoseResult.target_table</code> (mean, min, max, D98, D95, D90, D50, D2 and component means of
+  the GTV, CTV and PTV), <code>dvh</code>, <code>plot_dvh</code>, <code>prescription_time(dose, protocol, volume, metric)</code>;
+  <code>plot_map</code> outlines the target volumes.</li>
+<li><code>pk.aim_beam</code> and the new <code>pk.organ_centroid</code> work for every phantom; the beam can be aimed
+  at a tumor, and the port may sit inside the phantom's box as long as it is outside the body.</li>
+<li>10B is added to every phantom material given by mass fractions (MRCP, voxel and ORNL
+  formats); atom-fraction materials such as air are left as they are.</li>
+<li><code>write_mrcp_input</code>, <code>write_voxel_input</code>, <code>write_ornl_input</code>: new <code>material</code>, <code>parameters</code>
+  and <code>tallies</code> arguments, and <code>source</code> may be the text of the whole section.</li>
+<li>Docs: Radiation therapy &gt; BNCT &gt; Dosimetry in phantoms (organs, tumor).</li>
+</ul>
+<h2 id="090-2026-12-16">0.9.0 — 2026-12-16<a class="headerlink" href="#090-2026-12-16" title="Permanent link">&para;</a></h2>
+<p>First release on PyPI: <code>pip install "phitskit[interactive]"</code>.</p>
+<p><strong>BNCT: organ dosimetry in the MRCP phantoms</strong></p>
+<ul>
+<li><code>pk.simulate_bnct_mrcp(beam, sex, position, direction)</code>: irradiates MRCP-AM/AF with a BNCT
+  beam and reads the mean absorbed dose of every organ in five components (boron per ppm of
+  10B, nitrogen, hydrogen, other nuclei, photon), using <code>[T-Deposit]</code> with <code>mother</code> and the
+  kerma approximation. The beam is a dump of the BSA exit (any object with
+  <code>source(path, position=, direction=)</code>, e.g. <code>pk.BeamDump</code>, or a saved <code>.npz</code>), a
+  <code>BSAResult</code> or a BSA model (port spectra as a parallel disc beam).</li>
+<li><code>pk.BNCTProtocol</code>: blood 10B concentration, tissue-to-blood ratios, CBE and RBE factors,
+  tumor ratio and CBE, keyed by organ ID, name, part of a name or tissue group. Defaults
+  (all adjustable): 25 ppm in blood, tumor/blood 3.5, CBE 1.3 normal tissue (skin 2.5, mucosa
+  4.9) and 3.8 tumor, RBE 3.2 for nitrogen and fast-neutron doses, 1.0 for photons.</li>
+<li><code>BNCTDoseResult</code>: <code>table(protocol, minutes)</code>, <code>components</code>, <code>tumor</code>, <code>weighted_rate</code>,
+  <code>treatment_time</code>, <code>plot_organs</code>, <code>plot_map</code> (dose map through the beam axis), <code>plot_slice</code>,
+  <code>to_dataframe</code>.</li>
+<li><code>pk.aim_beam(phantom, target, direction, gap)</code>: beam port position aimed at an organ.</li>
+<li><code>pk.write_bnct_mrcp_input</code>, <code>pk.bnct_source</code>, <code>pk.spectrum_source</code>, <code>pk.read_bnct_doses</code>.</li>
+<li>Docs: Radiation therapy &gt; BNCT &gt; Organ dosimetry in MRCP phantoms, with head-and-neck and
+  brain examples on a user-chosen phantom (AM or AF). Not yet run with real PHITS.</li>
+</ul>
+<h2 id="080-2026-12-16">0.8.0 — 2026-12-16<a class="headerlink" href="#080-2026-12-16" title="Permanent link">&para;</a></h2>
+<p><strong>Faster installation</strong></p>
+<ul>
+<li>Recommended install is now the source archive of <code>main</code> (a few hundred kB, no <code>git</code>) or a
+  prebuilt wheel from the GitHub releases, instead of <code>git+https://...</code>, which cloned about
+  30 MB of notebooks and docs images and built the package locally.</li>
+<li><code>.gitattributes</code> keeps notebooks, docs, tests and tools out of GitHub's source archives.</li>
+<li>New GitHub Actions workflow builds the wheel and sdist on every <code>v*</code> tag, attaches them
+  to the GitHub release and publishes them to PyPI (trusted publishing).</li>
+<li>Docs: table of optional extras; the large <code>notebook</code> extra is only for setups without Jupyter.</li>
+</ul>
+<p><strong>Naming convention: lowercase, no spaces</strong></p>
+<ul>
+<li>Every user-facing name is now lowercase with no spaces; acronyms and chemical symbols keep
+  their capitals. Tissue groups: <code>"Muscle"</code> -&gt; <code>"muscle"</code>, <code>"Adipose / RST"</code> -&gt; <code>"adipose/RST"</code>,
+  <code>"Cortical bone"</code> -&gt; <code>"cortical_bone"</code>, <code>"Brain / CNS"</code> -&gt; <code>"brain/CNS"</code>, ORNL <code>"Soft tissue"</code> -&gt;
+  <code>"soft_tissue"</code>. Organ names (MRCP, voxel <code>pk.ICRP110_ORGANS</code>, ORNL), BSA slabs and parts
+  (<code>"Pb_reflector"</code>, <code>"CaF2_moderator"</code>), BSA material labels (<code>"beryllium_target"</code>,
+  <code>"LiF-polyethylene"</code>, <code>"void"</code>) and the legends of the 2D and 3D viewers follow the same rule.</li>
+<li>Backward compatible: <code>include_groups=</code>, <code>exclude_groups=</code>, <code>opacity={...}</code>,
+  <code>pk.GROUP_COLORS[...]</code> and <code>ph.find(...)</code> also accept the old spellings.</li>
+<li>New <code>pk.to_label(name)</code> / <code>pk.label_key(name)</code> (module <code>phitskit.naming</code>) to convert names.</li>
+<li><code>BSAMaterial.description</code> keeps the long material text for PHITS input comments.</li>
+<li>Docs: new Conventions &gt; Naming section; examples, notebooks, BSA figures and interactive 3D
+  pages use the new names.</li>
+</ul>
+<p><strong>BNCT: interactive 3D view of the beam shaping assemblies</strong></p>
+<ul>
+<li><code>bsa.plot_3d()</code> (also <code>BSAModel.plot_3d()</code> and <code>pk.plot_bsa_3d</code>): Plotly 3D model of a BSA,
+  made by turning the exact (r, z) cell boundaries about the beam axis, with an adjustable
+  cut-away wedge, one legend entry per material (click to hide), hover with material, density
+  and parts, the proton beam and the beam port. Needs the <code>interactive</code> extra.</li>
+<li><code>pk.bsa_meshes(bsa)</code>: the triangle meshes, one per material.</li>
+<li>Docs: new page Radiation therapy &gt; BNCT &gt; Interactive 3D BSA with both assemblies embedded.</li>
+</ul>
+<p><strong>Documentation: a visual home page</strong></p>
+<ul>
+<li>The home page now shows what phitskit can do at a glance: a hero with quick links, eight
+  feature cards with figures (phantoms, cuts, shaded views, interactive 3D, organ dose maps,
+  proton beams, both BNCT BSAs), a seven-step workflow strip, tabbed code examples, the
+  interactive 3D demo embedded, and a figure gallery.</li>
+<li><code>mkdocs.yml</code>: adds the <code>pymdownx.tabbed</code> and <code>pymdownx.emoji</code> extensions.</li>
+</ul>
+<p><strong>Documentation: two-part structure</strong></p>
+<ul>
+<li>The user guide is split into <strong>Phantoms</strong> (MRCP, voxel, ORNL, plotting, interactive 3D, organ
+  dose with PHITS) and <strong>Radiation therapy</strong> (Proton therapy, BNCT), each with an overview page.
+  The side navigation shows the nesting with indents and guide lines. The API reference is
+  grouped the same way.</li>
+<li>Guide pages moved to <code>guide/phantoms/</code> and <code>guide/therapy/{proton,bnct}/</code>; "Coupling with
+  PHITS" is now "Organ dose with PHITS". Old URLs redirect to the new ones (<code>mkdocs-redirects</code>,
+  added to the <code>docs</code> extra).</li>
+<li>Home page: smaller logo; feature cards and feature list grouped by the two parts.</li>
+</ul>
+<h2 id="070-2026-12-16">0.7.0 — 2026-12-16<a class="headerlink" href="#070-2026-12-16" title="Permanent link">&para;</a></h2>
+<p><strong>BNCT: the optimized Ardana &amp; Sardjono beam shaping assembly</strong></p>
+<ul>
+<li><code>ArdanaSardjonoBSA</code> (<code>pk.load_bsa("ardana-sardjono")</code>): the Bayesian-optimized version of the
+  Ardana &amp; Sardjono (2017) BSA, design R-0223 by default. 30 MeV protons on Be in an Al
+  moderator, a tapered Al moderator and LiF filter (one <code>kz</code> cone), B4C, Pb, a Bi aperture, a
+  PbF2 reflector and a Pb shield. It keeps the nine design variables <code>var_1</code> ... <code>var_9</code>, has
+  <code>from_vars()</code> and the labeled designs of the search (<code>"R-0223"</code>, <code>"S1-0307"</code>, ...), and
+  publishes the R-0223 reference values in <code>BSAResult.summary()</code>.</li>
+<li><code>Segment.r_out_hi</code>: tapered (conical) segments, written as one-sheet <code>kz</code> surfaces and
+  handled by <code>plot</code>, <code>material_at</code> and <code>csg_check</code>. <code>BSAModel.surroundings</code>: <code>"air"</code> or
+  <code>"void"</code>.</li>
+<li>New materials: <code>lif</code>, <code>b4c</code>, <code>pbf2</code>, <code>bi</code>. Run folders are named after the BSA.</li>
+</ul>
+<h2 id="060-2026-12-16">0.6.0 — 2026-12-16<a class="headerlink" href="#060-2026-12-16" title="Permanent link">&para;</a></h2>
+<p><strong>BNCT: the beam shaping assembly of the Kansai BNCT Medical Center</strong></p>
+<ul>
+<li><code>KansaiBSA</code> (<code>pk.load_bsa("kansai")</code>): the NeuCure / C-BENS beam shaping assembly of the Kansai
+  BNCT Medical Center, Osaka Medical and Pharmaceutical University. 30 MeV protons on a 5.5 mm,
+  19 cm Be target; Pb, Fe, Al, CaF2, Al, Cd, Pb gamma shield and a LiF-polyethylene collimator
+  (10, 12 or 15 cm; 0, 5 or 10 cm extension). Every dimension is labeled published, inferred,
+  estimated (from IAEA CRCP-BOR-002 Fig. X-1) or assumed: <code>bsa.dimensions()</code>.</li>
+<li><code>write_bsa_input</code> (spectrum or gshow mode, geometric splitting, PHITS predefined or explicit
+  materials, JENDL-5 proton data for 9Be), <code>simulate_bsa</code> (one call, cached runs) and <code>BSAResult</code>
+  (port spectra, thermal / epithermal / fast / photon flux at 1 mA, IAEA ratios, plots).</li>
+<li>IAEA beam-quality criteria: epithermal flux, thermal/epithermal ratio, current-to-flux ratio
+  (<code>[T-Cross]</code> through the aperture), fast-neutron and gamma kerma dose per epithermal fluence
+  (tissue kerma multipliers with <code>C</code> from the total atoms per gram, <code>pk.kerma_constant</code>).
+  <code>BSAResult.criteria(limits="iaea2023" | "tecdoc1223", k=2)</code> reports values, propagated errors,
+  k-sigma adjusted values, margins and pass flags (<code>pk.BEAM_LIMITS</code>, <code>pk.read_beam_quantities</code>).</li>
+<li>Weight windows: <code>simulate_bsa</code> (default <code>variance_reduction="wwg"</code>) first runs a <code>[T-WWG]</code>
+  generation and then the main run with <code>infl:{wwg.out}</code>; <code>"importance"</code> and <code>"none"</code> remain.
+  Inputs set <code>negs = -1</code> and <code>igamma = 2</code>; energy tallies reach 40 MeV.</li>
+<li><code>BSAModel</code>, <code>Slab</code>, <code>Segment</code>: a generic coaxial assembly description for further BSAs, with
+  <code>plot()</code> and <code>csg_check()</code> (no gaps or overlaps, checked with phitskit's CSG engine).</li>
+</ul>
+<h2 id="050-2026-12-15">0.5.0 — 2026-12-15<a class="headerlink" href="#050-2026-12-15" title="Permanent link">&para;</a></h2>
+<p><strong>One-call simulations and a parser tested on real PHITS outputs</strong></p>
+<ul>
+<li><code>simulate_water(beam, ...)</code> writes the PHITS input, runs PHITS, checks that it finished and
+  reads every tally into a <code>WaterResult</code> (depth dose, errors, Gy, Bragg metrics, lateral map,
+  LET, plots, DataFrame). Runs are kept in <code>phitskit_runs/&lt;name&gt;_&lt;id&gt;</code> and reused when the
+  settings are the same (<code>rerun=True</code> to force). <code>backend="auto"</code> falls back to the analytical
+  model when PHITS is not installed.</li>
+<li><code>simulate_sobp(proximal, distal)</code> chooses the energies, runs the library, designs the weights
+  and checks the plan with one PHITS run. <code>run_bragg_library(energies)</code> returns a
+  <code>BraggLibrary</code> directly. <code>check_phits()</code> reports where PHITS is.</li>
+<li><code>PHITSRunError</code> quotes the end of <code>phits.out</code> when PHITS fails.</li>
+<li>Tally reader fixes, found on PHITS's own sample outputs:<ul>
+<li><code>[T-LET]</code> written with <code>samepage = z</code> (all depth bins as columns of one table) was read
+  as a single depth bin; both page layouts are now read.</li>
+<li>Bin ranges on separate page lines (<code>#   z = ( a - b )</code>) are parsed (<code>page["z_range"]</code>).</li>
+<li>Axis titles (<code>x: z [cm]</code>) are kept, and <code>Map.oriented("r", "z")</code> orients 2D maps.</li>
+<li>2D maps drawn as contours (<code>h2:</code>) and other ANGEL map types are read.</li>
+<li>Relative errors of 2D maps are read from <code>&lt;file&gt;_err.out</code> (<code>Map.error</code>).</li>
+<li>Fortran numbers without <code>E</code> (<code>1.2345-100</code>) are read as one number.</li>
+<li><code>Table.series()</code> returns every curve of a table (several particles or bins).</li>
+</ul>
+</li>
+<li>Documentation: the proton guide is rewritten around the one-call API.</li>
+</ul>
+<h2 id="documentation-update-2026-12-15">Documentation update — 2026-12-15<a class="headerlink" href="#documentation-update-2026-12-15" title="Permanent link">&para;</a></h2>
+<ul>
+<li>New proton-beam user guide in six pages: overview, Tutorial 1 (a Bragg peak), beam, phantom
+  and tally options, reading PHITS results, Tutorial 2 (a spread-out Bragg peak) and
+  troubleshooting.</li>
+<li>New color palette, "night owl" navy with amber, taken from the logo.</li>
+</ul>
+<h2 id="040-2026-12-15">0.4.0 — 2026-12-15<a class="headerlink" href="#040-2026-12-15" title="Permanent link">&para;</a></h2>
+<p><strong>Proton beams (roadmap phases 1-2), interactive 3D, bundled ORNL phantoms</strong></p>
+<ul>
+<li><code>ProtonBeam</code>, <code>WaterPhantom</code> (water cube by default, or cylinder), <code>write_water_input</code>
+  (PHITS recommended particle-therapy settings, Gaussian spot and energy spread,
+  multi-energy <code>&lt;source&gt;</code> fields, optional <code>[T-LET]</code> and r-z map), <code>write_bragg_library</code>
+  (with <code>run_all.bat</code>/<code>run_all.sh</code>).</li>
+<li><code>csda_range_water</code> (Bethe, I = 75 eV; within 0.12 % of NIST PSTAR, 90-190 MeV),
+  <code>energy_for_range</code>.</li>
+<li><code>phitskit.tally</code>: readers for PHITS tally outputs (1D tables, 2D <code>hc:</code> maps, all pages);
+  <code>read_depth_dose</code>, <code>read_let_spectra</code>, <code>dose_averaged_let</code>.</li>
+<li><code>bragg_metrics</code> (peak, R90/R80/R50/R20, distal fall-off, peak-to-entrance) and
+  <code>bortfeld_bragg</code> (Bortfeld 1997 analytical Bragg curve).</li>
+<li>SOBP: <code>sobp_energies</code>, <code>BraggLibrary</code> (from PHITS outputs or the analytical model),
+  <code>design_sobp</code> (NNLS weights), <code>SOBPPlan</code> (plot, table, PHITS beams), <code>sobp_metrics</code>.</li>
+<li><code>plot_3d</code>: interactive Plotly 3D for MRCP, voxel and ORNL phantoms (legend toggles,
+  hover names, opacity per tissue, value coloring, HTML export).</li>
+<li>The seven ORNL phantoms are bundled (<code>phitskit/data/ornl</code>), converted from the MCNP-4B
+  inputs of Krstić &amp; Nikezić (2007), with citations and a list of known issues;
+  <code>tools/mcnp2phits.py</code> added.</li>
+<li>Notebooks <code>04_proton_bragg_peaks_and_SOBP</code> and <code>05_interactive_3d</code>.</li>
+</ul>
+<h2 id="030-2026-12-15">0.3.0 — 2026-12-15<a class="headerlink" href="#030-2026-12-15" title="Permanent link">&para;</a></h2>
+<p><strong>ORNL stylized (mathematical) phantoms</strong></p>
+<ul>
+<li><code>phitskit.csg</code>: numpy evaluator for PHITS/MCNP combinatorial geometry: <code>p, px/py/pz,
+  s/so/sx/sy/sz, sq, gq, cx/cy/cz, c/x c/y c/z, kx/ky/kz, tx/ty/tz</code> surfaces, <code>[Transform]</code>
+  (<em>M</em> = ±1), cells with <code>:</code>, parentheses, <code>#n</code> and <code>#(...)</code>. Agrees with PHITS <code>[T-Gshow]</code> on
+  99.0–99.9 % of pixels for all seven ORNL phantoms.</li>
+<li><code>ORNLPhantom</code>, <code>load_ornl</code>: the ORNL family (newborn … adult male) from PHITS inputs;
+  cached 0.2 cm voxelization; planar cuts evaluated directly from the surfaces; exact
+  first-surface refinement of projections; ORNL tissue grouping (new group <em>Soft tissue</em>).</li>
+<li>Geometry audit: overlapping cells and gaps (<code>check</code>), geometry volume vs. <code>[Volume]</code>
+  (<code>volume_check</code>), and <code>left_right_check</code> (also available for voxel phantoms).</li>
+<li><code>write_ornl_input</code>: gshow / 3dshow / dose inputs reusing the phantom input via <code>infl:</code>.</li>
+<li><code>load_phantom("ornl", name)</code>.</li>
+<li>Notebook <code>03_ORNL_stylised_phantoms</code>.</li>
+</ul>
+<h2 id="020-2026-12-15">0.2.0 — 2026-12-15<a class="headerlink" href="#020-2026-12-15" title="Permanent link">&para;</a></h2>
+<p><strong>ICRP 110 voxel phantoms</strong></p>
+<ul>
+<li><code>VoxelPhantom</code>, <code>load_voxel</code>: read PHITS voxel inputs (<code>male.inp</code>, <code>female.inp</code>: <code>lat=1</code>
+  cell, <code>fill=</code> range, unit-voxel and box surfaces) and lattice files; cached as compressed
+  binary.</li>
+<li><code>ICRP110_ORGANS</code>: ICRP 110 organ-ID names. Voxel-counted volumes match PHITS <code>[Volume]</code>
+  (relative difference &lt; 10⁻¹⁰); masses are 73.15 kg (AM) and 60.03 kg (AF).</li>
+<li><code>PhantomBase</code>: one API (<code>organ_table</code>, <code>find</code>, <code>plot_*</code>) for MRCP and voxel phantoms;
+  <code>load_phantom(kind, sex)</code> chooses the type.</li>
+<li>Voxel renderers: first-hit projection with smoothed-depth shading; exposed-face organ
+  surfaces.</li>
+<li><code>write_voxel_input</code>: gshow / 3dshow / dose inputs that pull materials, organ cells and
+  <code>[Volume]</code> from the PHITS sample with <code>infl:{file}[n1-n2]</code>; <code>ivoxel</code> workflow.</li>
+<li>Notebook <code>02_ICRP110_voxel_vs_MRCP</code>.</li>
+</ul>
+<h2 id="010-2026-12-15">0.1.0 — 2026-12-15<a class="headerlink" href="#010-2026-12-15" title="Permanent link">&para;</a></h2>
+<p><strong>First release: ICRP 145 MRCP</strong></p>
+<ul>
+<li>Readers for TetGen <code>.node</code>/<code>.ele</code>, MRCP <code>.cell</code>/<code>.material</code>; binary mesh cache.</li>
+<li>Organ table with anatomical tissue groups; volumes checked against <code>VOL=</code>.</li>
+<li>Exact planar cuts, orthogonal views, z-buffer shaded projections, 3D organ surfaces.</li>
+<li><code>write_mrcp_input</code>, <code>run_phits</code>, <code>read_tdeposit_reg</code>, <code>values_from_tally</code>.</li>
+<li>Notebook <code>01_MRCP_phantom_visualisation</code>.</li>
+</ul>
+
+
+
+
+
+
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+          <button type="button" class="md-top md-icon" data-md-component="top" hidden>
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M13 20h-2V8l-5.5 5.5-1.42-1.42L12 4.16l7.92 7.92-1.42 1.42L13 8z"/></svg>
+  Back to top
+</button>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../data/" class="md-footer__link md-footer__link--prev" aria-label="Previous: Data and citation">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Data and citation
+              </div>
+            </div>
+          </a>
+        
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+    <div class="md-copyright__highlight">
+      Copyright &copy; 2026 Rio Agustian Gilang Fernando — MIT License. ICRP phantom data are not included.
+    </div>
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "..", "features": ["navigation.tabs", "navigation.sections", "navigation.expanded", "navigation.indexes", "navigation.path", "navigation.top", "navigation.footer", "toc.follow", "search.highlight", "content.code.copy"], "search": "../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
