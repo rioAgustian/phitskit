@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.14.2 — 2026-12-19
+
+**Run-cache and MRCP fixes**
+
+- `pk.NeutronBeam(spectrum=...)`: the run cache now tells spectra with the same energy bins but
+  different weights apart. Before, such a beam could load the run of another spectrum.
+  Monoenergetic beams keep their cache keys.
+- `pk.simulate_bnct_mrcp(beam, "AM", position=...)` without `phantom=` no longer fails with
+  `AttributeError`: the mesh is read once to cut the beam path out of the mesh container.
+- The organ dose mesh fractions cached in a run folder are keyed by the phantom too, so a
+  `folder=` reused for another phantom does not mix their organs. Existing runs recompute the
+  fractions once (no PHITS rerun).
+- Cached BNCT dump runs are unchanged.
+
 ## 0.14.1 — 2026-12-19
 
 **The Kansai beam is also calibrated to the measured thermal flux in water**
