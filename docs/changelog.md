@@ -1,5 +1,19 @@
 # Changelog
 
+## 0.14.3 — 2026-12-19
+
+**Tumor and organ DVHs keep bins that scored no dose**
+
+- The GTV, CTV and PTV statistics (`target_table`, `dvh`, `prescription_time`) used to treat a
+  tumor-mesh bin as outside the body when it scored no dose. With few histories, bins inside the
+  body can score nothing; they dropped out of the volume and biased the mean, the minimum and
+  D90 upward. A bin now counts as in the body when its center lies in a body voxel or
+  tetrahedron of the phantom (or it scored dose), so such bins stay in with dose 0. Results where
+  every bin inside the body scored dose are unchanged.
+- The organ DVHs of the organ dose mesh (`organ_dvh`, `organ_dvh_table`, `organ_peak`) keep
+  their zero-dose bins too: those bins come from the phantom geometry, so they are in the organ.
+- No PHITS rerun is needed; finished runs give the corrected values when loaded.
+
 ## 0.14.2 — 2026-12-19
 
 **Run-cache and MRCP fixes**
