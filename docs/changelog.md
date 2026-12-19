@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Notebook `06_BNCT_brain_tumor`: the BNCT workflow with both BSAs, from the dump spectra to
+  the dose report of a brain tumor in the ORNL adult male.
+
 ## 0.14.1 — 2026-12-19
 
 **The Kansai beam is also calibrated to the measured thermal flux in water**
