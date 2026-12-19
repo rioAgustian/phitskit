@@ -148,7 +148,7 @@ def test_scale_and_kansai_calibration(tmp_path):
     fast, slow = n & (d.e >= c["neutron_split_MeV"]), n & (d.e < c["neutron_split_MeV"])
     assert np.allclose(s.wt[fast], d.wt[fast] * c["fast_neutron_factor"], rtol=1e-6)
     assert np.allclose(s.wt[ph], d.wt[ph] * c["photon_factor"], rtol=1e-6)
-    assert np.array_equal(s.wt[slow], d.wt[slow])
+    assert np.allclose(s.wt[slow], d.wt[slow] * c["slow_neutron_factor"], rtol=1e-6)
     assert s.histories == d.histories and s.meta["calibration"]["photon_factor"] == c["photon_factor"]
     assert not np.array_equal(s.wt, d.wt) and "calibration" not in d.meta
     # load_bsa_dump applies it by default, calibrated=False gives the dump as saved

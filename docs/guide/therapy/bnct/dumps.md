@@ -25,7 +25,8 @@ To use a file you already have, give its path (`pk.load_dump("kansai", path="D:/
 
 The Kansai dump is **calibrated** when loaded: its fast neutrons (above 40 keV) and photons are
 scaled to the published NeuCure beam quality, because the estimated Kansai geometry lets through
-about 6 times too many (see [Kansai: calibrated beam](kansai.md#calibrated-beam)).
+about 6 times too many, and its slower neutrons to the thermal flux measured in water (see
+[Kansai: calibrated beam](kansai.md#calibrated-beam)).
 `pk.load_dump("kansai", calibrated=False)` gives the modeled beam. The Ardana & Sardjono dump is
 used as it is.
 

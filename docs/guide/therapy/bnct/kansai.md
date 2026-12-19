@@ -29,8 +29,32 @@ The estimated geometry gives the measured epithermal flux (1.05 × 10⁹ cm⁻²
 Thicker Fe, Al, CaF2 or Pb layers lower the fast-neutron kerma only together with the epithermal
 flux (10 cm more Fe: half the fast-neutron kerma, two thirds of the flux), so the geometry is not
 fitted. Instead the ready-made dump is **calibrated**: the weights of neutrons above 40 keV are
-multiplied by 0.0251 and those of photons by 0.164 (`pk.DUMP_CALIBRATION`), which brings the free
-beam to the values in the last column. Thermal and epithermal neutrons keep their weights.
+multiplied by 0.0251 and those of photons by 0.164, which brings the free beam to the values in
+the last column.
+
+The model beam also gives too many thermal neutrons in tissue. In water, with the 12 cm
+collimator at 1 mA, Hu et al. (Radiat. Oncol. 16, 243, 2021, Fig. 3) measured a thermal-neutron
+flux of 1.33 × 10⁹ cm⁻² s⁻¹ at 2 cm and 1.05 × 10⁹ at 4 cm; the model beam gives 2.5 × 10⁹ and
+2.0 × 10⁹ (PHITS, water cylinder 30 cm across at the port). So, since 0.14.1, the weights of
+neutrons below 40 keV are multiplied by 0.53, which brings the thermal flux in water to the
+measurement. This matters most for absolute doses: the boron, nitrogen and photon doses in a
+patient follow the thermal flux.
+
+| Calibrated dump, 12 cm, 1 mA (PHITS 3.370) | Value | Reference |
+|---|---|---|
+| Thermal flux in water at 2 / 4 / 6 cm | 1.33 / 1.08 / 0.63 × 10⁹ cm⁻² s⁻¹ | 1.33 / 1.05 / 0.64 × 10⁹ (measured) |
+| Epithermal flux in air | 0.56 × 10⁹ cm⁻² s⁻¹ | 1.2 × 10⁹ (published) |
+| Fast-neutron kerma / epithermal flux | 7.4 × 10⁻¹³ Gy cm² | 6.6 × 10⁻¹³ (IAEA 2023) |
+| Gamma kerma / epithermal flux | 3.8 × 10⁻¹³ Gy cm² | IAEA limit 2 × 10⁻¹³ |
+
+The fast-neutron and photon factors were left as they are. Neutrons between 10 and 40 keV count
+in the fast-neutron kerma and are now scaled by 0.53 too, so the fast-neutron kerma per
+epithermal neutron stays close to the NeuCure figure; the gamma kerma per epithermal neutron is
+now about twice the limit. The free-air epithermal flux is about half the published one. Both
+say that the spectrum or angular spread of the model beam differs from the real one, which can't
+be fixed without the real drawings. The calibration favors what sets the patient dose: the
+thermal flux at depth.
+
 `pk.load_dump("kansai", calibrated=False)` gives the dump of the model as it is, and
 `dump.calibrate(pk.DUMP_CALIBRATION["bsa_kansai"])` applies the same factors to a dump of your
 own (they were derived for the 12 cm collimator). `simulate_bsa` itself always gives the model's

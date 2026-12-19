@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.14.1 — 2026-12-19
+
+**The Kansai beam is also calibrated to the measured thermal flux in water**
+
+- With the 0.14.0 calibration, the Kansai dump gave 1.9 times the thermal-neutron flux in water
+  measured by Hu et al. (Radiat. Oncol. 16, 243, 2021) for the 12 cm collimator at 1 mA. This
+  was the cause of the common factor of about 1.6 between the brain benchmark of that paper and
+  phitskit. `pk.load_dump("kansai")` now also scales neutrons below 40 keV by 0.53
+  (`slow_neutron_factor` in `pk.DUMP_CALIBRATION`), which brings the thermal flux in water to
+  1.33 / 1.08 × 10⁹ cm⁻² s⁻¹ at 2 / 4 cm (measured 1.33 / 1.05; checked with PHITS 3.370). The
+  fast-neutron and photon factors are unchanged. Absolute Kansai doses from boron, nitrogen and photons fall by about
+  half; irradiation times for a prescribed dose roughly double.
+- The free-air epithermal flux of the calibrated Kansai dump is now 0.56 × 10⁹ cm⁻² s⁻¹, half
+  the published 1.2 × 10⁹; per epithermal neutron the fast-neutron kerma is 7.4e-13 Gy cm² and
+  the gamma kerma 3.8e-13: see [Calibrated beam](guide/therapy/bnct/kansai.md#calibrated-beam).
+
 ## 0.14.0 — 2026-12-18
 
 **The Kansai beam is calibrated to the published NeuCure beam quality**
