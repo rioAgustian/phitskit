@@ -831,8 +831,12 @@ def write_bnct_input(path, source: str, phantom, maxcas=100000, maxbch=10, boron
     kw = dict(mode="dose", source=source, maxcas=int(maxcas), maxbch=int(maxbch), title=title,
               material=f"infl:{{{mat_name}}}", parameters=params, tallies=tallies)
     if sp.kind == "mrcp":
+        mesh = sp.phantom
+        if mesh is None:              # simulate_bnct_mrcp without phantom: the cut needs the mesh
+            from .phantom import load_mrcp
+            mesh = load_mrcp(sp.name, phantom_dir=sp.files["cell"].parent, verbose=False)
         return write_mrcp_input(path, sp.name, sp.phantom, phantom_dir=sp.files["cell"].parent,
-                                beam_cut=_mrcp_beam_cut(sp.phantom, position, direction), **kw)
+                                beam_cut=_mrcp_beam_cut(mesh, position, direction), **kw)
     if sp.kind == "voxel":
         return write_voxel_input(path, sp.name, voxel_dir=sp.files["inp"].parent, **kw)
     return write_ornl_input(path, file=sp.files["inp"], **kw)
@@ -1114,10 +1118,26 @@ class BNCTDoseResult:
                                                 if c == "boron" else 1.0)
                 for c in BNCT_COMPONENTS}                       # boron at tumor concentration
         wd = sum(self.tumor_dose[c][0] * fac[c] for c in BNCT_COMPONENTS) * k
+        # a bin is in the body if it got dose or holds a body element of the phantom: a bin
+        # inside the body that scored nothing (few histories) must stay in the volume
         inside = sum(self.tumor_dose[c][0] for c in BNCT_COMPONENTS if c != "boron") > 0
+        occ = self._target_occupancy()
+        if occ is not None and occ.shape == inside.shape:
+            inside = inside | occ
         frac = self.target.fractions(self.tumor_edges)
         w = {s: f * inside for s, f in frac.items()}
         return wd, comp, w, frac
+
+    def _target_occupancy(self):
+        """Bins of the tumor mesh whose center lies in the body of the phantom (in a voxel with
+        an organ, or in a tetrahedron), or None without the phantom. Computed once per result."""
+        if getattr(self, "_occupancy", None) is not None:
+            return self._occupancy
+        ph = self._phantom()
+        if ph is None:
+            return None
+        self._occupancy = _points_in_body(ph, [np.asarray(e, float) for e in self.tumor_edges])
+        return self._occupancy
 
     def target_table(self, protocol, minutes=None):
         """Dose statistics of the GTV, CTV and PTV: mean, minimum, maximum, D98, D95, D90, D50
@@ -1221,18 +1241,16 @@ class BNCTDoseResult:
         k = self.rate * (1.0 if minutes is None else float(minutes))
         wd = np.zeros(len(b))
         var = np.zeros(len(b))
-        phys = np.zeros(len(b))
         for c in BNCT_COMPONENTS:
             v, e = om.flat(c)
             x = v[b] * fac[c]
             wd += x
             var += (x * e[b]) ** 2
-            if c != "boron":
-                phys += v[b]
-        inside = phys > 0                              # bins with transport (not outside)
+        # every bin here holds part of the organ (from the phantom geometry), so a bin that
+        # scored no dose stays in the organ volume with dose 0
         wd = wd * k
         rel = np.where(wd > 0, np.sqrt(var) * k / np.where(wd > 0, wd, 1.0), 0.0)
-        return wd[inside], vol[inside], rel[inside]
+        return wd, vol, rel
 
     def _mesh_ids(self, organs=None) -> list[int]:
         om = self._require_mesh()
@@ -1633,6 +1651,47 @@ def _fingerprint(beam, kind) -> str:
     return h.hexdigest()
 
 
+def _points_in_body(ph, edges) -> np.ndarray:
+    """Boolean grid: is the center of each bin of the mesh ``edges`` inside a body element
+    (an organ voxel, or a tetrahedron) of the phantom ``ph``."""
+    cx, cy, cz = (0.5 * (e[1:] + e[:-1]) for e in edges)
+    shape = (len(cx), len(cy), len(cz))
+    if not hasattr(ph, "mesh"):                                  # voxel and ORNL phantoms
+        X, Y, Z = np.meshgrid(cx, cy, cz, indexing="ij")
+        p = np.stack([X.ravel(), Y.ravel(), Z.ravel()], axis=1)
+        i = np.floor((p - np.asarray(ph.origin, float)) / np.asarray(ph.spacing, float))
+        i = i.astype(int)
+        n = np.array(ph.labels.shape)
+        ok = np.all((i >= 0) & (i < n), axis=1)
+        out = np.zeros(len(p), bool)
+        j = i[ok]
+        out[ok] = ph.labels[j[:, 0], j[:, 1], j[:, 2]] > 0
+        return out.reshape(shape)
+    m = ph.mesh
+    lo = np.array([cx[0], cy[0], cz[0]])
+    hi = np.array([cx[-1], cy[-1], cz[-1]])
+    out = np.zeros(shape, bool)
+    centers = (cx, cy, cz)
+    for s in range(0, len(m.tets), 1_000_000):
+        v = np.asarray(m.nodes, float)[m.tets[s:s + 1_000_000]][..., -3:]
+        vmin, vmax = v.min(1), v.max(1)
+        near = np.all((vmax >= lo) & (vmin <= hi), axis=1)
+        for t, a, b in zip(v[near], vmin[near], vmax[near]):
+            rng = [np.flatnonzero((c >= a[k]) & (c <= b[k])) for k, c in enumerate(centers)]
+            if any(len(r) == 0 for r in rng):
+                continue
+            I, J, K = np.meshgrid(*rng, indexing="ij")
+            I, J, K = I.ravel(), J.ravel(), K.ravel()
+            p = np.stack([cx[I], cy[J], cz[K]], axis=1)
+            T = np.stack([t[1] - t[0], t[2] - t[0], t[3] - t[0]], axis=1)
+            if abs(np.linalg.det(T)) < 1e-12:
+                continue
+            lam = np.linalg.solve(T, (p - t[0]).T).T
+            inside = (lam >= -1e-9).all(1) & (lam.sum(1) <= 1 + 1e-9)
+            out[I[inside], J[inside], K[inside]] = True
+    return out
+
+
 def _inside_body(sp, p, chunk=1_000_000) -> bool:
     """True if point ``p`` lies in a body element of the phantom (tetrahedron or voxel). Without
     a loaded MRCP mesh only the box of the PHITS samples is checked."""
@@ -2021,8 +2080,9 @@ def simulate_bnct_mrcp(beam, sex="AM", position=None, direction="+y", histories:
                        batches: int = 10, phantom=None, phits_path=None, phantom_dir=None,
                        **kw) -> BNCTDoseResult:
     """:func:`simulate_bnct` on an MRCP phantom given by ``sex`` (``"AM"`` or ``"AF"``). The mesh
-    need not be loaded; with ``phantom`` its exact bounding box is used and the beam can be
-    aimed at a tumor. Other keywords as :func:`simulate_bnct`, such as ``angle`` and
+    need not be loaded beforehand (it is then read once to cut the beam path out of the mesh
+    container); with ``phantom`` its exact bounding box is used and the beam can be aimed at a
+    tumor. Other keywords as :func:`simulate_bnct`, such as ``angle`` and
     ``tilt``."""
     sp = _spec(phantom, sex, phits_path, phantom_dir)
     return simulate_bnct(beam, phantom, position, direction, histories=histories, batches=batches,

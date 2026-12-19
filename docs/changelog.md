@@ -5,6 +5,34 @@
 - Notebook `06_BNCT_brain_tumor`: the BNCT workflow with both BSAs, from the dump spectra to
   the dose report of a brain tumor in the ORNL adult male.
 
+## 0.14.3 — 2026-12-19
+
+**Tumor and organ DVHs keep bins that scored no dose**
+
+- The GTV, CTV and PTV statistics (`target_table`, `dvh`, `prescription_time`) used to treat a
+  tumor-mesh bin as outside the body when it scored no dose. With few histories, bins inside the
+  body can score nothing; they dropped out of the volume and biased the mean, the minimum and
+  D90 upward. A bin now counts as in the body when its center lies in a body voxel or
+  tetrahedron of the phantom (or it scored dose), so such bins stay in with dose 0. Results where
+  every bin inside the body scored dose are unchanged.
+- The organ DVHs of the organ dose mesh (`organ_dvh`, `organ_dvh_table`, `organ_peak`) keep
+  their zero-dose bins too: those bins come from the phantom geometry, so they are in the organ.
+- No PHITS rerun is needed; finished runs give the corrected values when loaded.
+
+## 0.14.2 — 2026-12-19
+
+**Run-cache and MRCP fixes**
+
+- `pk.NeutronBeam(spectrum=...)`: the run cache now tells spectra with the same energy bins but
+  different weights apart. Before, such a beam could load the run of another spectrum.
+  Monoenergetic beams keep their cache keys.
+- `pk.simulate_bnct_mrcp(beam, "AM", position=...)` without `phantom=` no longer fails with
+  `AttributeError`: the mesh is read once to cut the beam path out of the mesh container.
+- The organ dose mesh fractions cached in a run folder are keyed by the phantom too, so a
+  `folder=` reused for another phantom does not mix their organs. Existing runs recompute the
+  fractions once (no PHITS rerun).
+- Cached BNCT dump runs are unchanged.
+
 ## 0.14.1 — 2026-12-19
 
 **The Kansai beam is also calibrated to the measured thermal flux in water**

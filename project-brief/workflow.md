@@ -1,0 +1,31 @@
+# Workflow
+
+## Branches and PRs
+
+- `main` is always releasable. Work happens on feature branches and is squash-merged via PR.
+- `media` (orphan) holds figures, interactive pages and executed notebooks. Never merge it.
+- Each PR: code + tests + changelog entry + version bump (if user-visible) + docs page update.
+
+## Testing
+
+1. `python -m pytest -q` with the fake PHITS (fast, runs anywhere).
+2. For anything that changes a PHITS input or run: a real PHITS run (PHITS 3.37x on Windows)
+   on the maintainer's laptop before merge. MRCP runs take 2 h+ of geometry setup each.
+
+## Release
+
+Bump the version on `main`, then create a GitHub release `vX.Y.Z`. `.github/workflows/release.yml`
+builds and publishes to PyPI with trusted publishing (tag must equal the package version).
+Beam dump data is a separate release asset (`dump-data-v1`), downloaded by `load_dump`.
+
+## Docs
+
+MkDocs Material + mkdocstrings, site at https://rioagustian.github.io/phitskit/. Structure:
+User guide → Phantoms / Radiation therapy (Proton, BNCT); API grouped the same way. New pages
+must go into this tree and `mkdocs.yml` nav (and the always-expanded home sidebar in
+`overrides/home.html`). Dose maps use the **jet** palette with organ outlines. Old URLs are kept
+with `mkdocs-redirects`. Deploy: `mkdocs gh-deploy` from `main`.
+
+## Style preferences for docs and UI
+
+Sharp, technical look (blueprint style), no playful styling. Formal, direct English.

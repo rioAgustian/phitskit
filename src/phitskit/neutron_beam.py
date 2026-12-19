@@ -89,7 +89,10 @@ class NeutronBeam:
         e = "spectrum" if self.energy is None else repr(self.energy)
         return (f"NeutronBeam|{e}|{self.radius!r}|{self.photon_fraction!r}|"
                 f"{self.photon_energy!r}|" + ",".join(f"{v:.9e}" for v in self.e_lo) + "|"
-                + ",".join(f"{v:.9e}" for v in self.e_hi))
+                + ",".join(f"{v:.9e}" for v in self.e_hi)
+                # spectrum weights (monoenergetic keys are unchanged, so their cached runs stay)
+                + ("" if self.energy is not None else
+                   "|" + ",".join(f"{v:.9e}" for v in self.neutron)))
 
     # simulate_bnct reads the beam radius and the rate conversion from these
     @property
