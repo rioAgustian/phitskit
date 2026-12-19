@@ -2188,6 +2188,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0143-2026-12-19" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.14.3 — 2026-12-19
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0142-2026-12-19" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2519,6 +2530,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0143-2026-12-19" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.14.3 — 2026-12-19
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0142-2026-12-19" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2844,6 +2866,19 @@
 
 
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
+<h2 id="0143-2026-12-19">0.14.3 — 2026-12-19<a class="headerlink" href="#0143-2026-12-19" title="Permanent link">&para;</a></h2>
+<p><strong>Tumor and organ DVHs keep bins that scored no dose</strong></p>
+<ul>
+<li>The GTV, CTV and PTV statistics (<code>target_table</code>, <code>dvh</code>, <code>prescription_time</code>) used to treat a
+  tumor-mesh bin as outside the body when it scored no dose. With few histories, bins inside the
+  body can score nothing; they dropped out of the volume and biased the mean, the minimum and
+  D90 upward. A bin now counts as in the body when its center lies in a body voxel or
+  tetrahedron of the phantom (or it scored dose), so such bins stay in with dose 0. Results where
+  every bin inside the body scored dose are unchanged.</li>
+<li>The organ DVHs of the organ dose mesh (<code>organ_dvh</code>, <code>organ_dvh_table</code>, <code>organ_peak</code>) keep
+  their zero-dose bins too: those bins come from the phantom geometry, so they are in the organ.</li>
+<li>No PHITS rerun is needed; finished runs give the corrected values when loaded.</li>
+</ul>
 <h2 id="0142-2026-12-19">0.14.2 — 2026-12-19<a class="headerlink" href="#0142-2026-12-19" title="Permanent link">&para;</a></h2>
 <p><strong>Run-cache and MRCP fixes</strong></p>
 <ul>
