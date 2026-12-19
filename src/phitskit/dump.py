@@ -63,12 +63,22 @@ BSA_DUMPS: dict = {
 # (IAEA limit; no reliable measured NeuCure value is published). Factors from free-beam PHITS
 # runs of the split dump (phitskit 0.13.0, PHITS 3.370): D_f = 6.01e-4 Gy/s below 40 keV and
 # 3.79e-3 Gy/s above at 1 mA, D_g = 1.28e-3 Gy/s, phi_epi = 1.055e9 /cm2/s.
+# Since 0.14.1 the neutrons below 40 keV are also scaled, by 0.53, so that the thermal-neutron
+# flux in water (12 cm collimator, 1 mA) matches the measurement of Hu et al., Radiat. Oncol. 16,
+# 243 (2021), Fig. 3: 1.33e9 /cm2/s at 2 cm and 1.05e9 at 4 cm. The model beam gave 1.9 times
+# that, with the measured free-air epithermal flux: its spectrum or angular distribution differs
+# from the real beam. The fast-neutron and photon kerma in air keep their values above (so per
+# epithermal neutron of the calibrated beam they are 1/0.53 times the targets).
 DUMP_CALIBRATION: dict = {
     "bsa_kansai": {
-        "neutron_split_MeV": 0.04, "fast_neutron_factor": 0.0251, "photon_factor": 0.164,
-        "target": {"Df_phi": 6.6e-13, "Dg_phi": 2.0e-13},
-        "note": "estimated Kansai geometry; fast neutrons (> 40 keV) and photons scaled to the "
-                "published NeuCure fast-neutron kerma and the IAEA gamma limit"},
+        "neutron_split_MeV": 0.04, "slow_neutron_factor": 0.53, "fast_neutron_factor": 0.0251,
+        "photon_factor": 0.164,
+        "target": {"Df_phi": 6.6e-13, "Dg_phi": 2.0e-13,
+                   "thermal_flux_water_2cm": 1.33e9, "thermal_flux_water_4cm": 1.05e9},
+        "note": "estimated Kansai geometry; neutrons below 40 keV scaled to the measured thermal "
+                "flux in water (Hu et al. 2021), fast neutrons (> 40 keV) and photons to the "
+                "published NeuCure fast-neutron kerma and the IAEA gamma limit (in air, at the "
+                "model's epithermal flux)"},
 }
 
 # --------------------------------------------------------------------------- PHITS dump files
@@ -313,7 +323,10 @@ class BeamDump:
     def calibrate(self, calibration: dict) -> "BeamDump":
         """Apply a calibration of the form of :data:`DUMP_CALIBRATION` entries."""
         c = calibration
-        d = self.scale(c["fast_neutron_factor"], "neutron", emin=c["neutron_split_MeV"])
+        split = c["neutron_split_MeV"]
+        d = self.scale(c["fast_neutron_factor"], "neutron", emin=split)
+        if c.get("slow_neutron_factor", 1.0) != 1.0:
+            d = d.scale(c["slow_neutron_factor"], "neutron", emax=np.nextafter(split, 0.0))
         d = d.scale(c["photon_factor"], "photon")
         d.meta["calibration"] = {k: v for k, v in c.items()}
         return d
