@@ -313,7 +313,8 @@ chooses the type.
   [`02_ICRP110_voxel_vs_MRCP`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/02_ICRP110_voxel_vs_MRCP.ipynb),
   [`03_ORNL_stylised_phantoms`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/03_ORNL_stylised_phantoms.ipynb),
   [`04_proton_bragg_peaks_and_SOBP`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/04_proton_bragg_peaks_and_SOBP.ipynb),
-  [`05_interactive_3d`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/05_interactive_3d.ipynb)
+  [`05_interactive_3d`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/05_interactive_3d.ipynb),
+  [`06_BNCT_brain_tumor`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/06_BNCT_brain_tumor.ipynb)
 
 !!! warning "No phantom data in this package"
     The ICRP phantoms are distributed with PHITS with ICRP approval and **may not be

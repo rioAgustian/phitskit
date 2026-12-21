@@ -1,5 +1,10 @@
 # Changelog
 
+## Unreleased
+
+- Notebook `06_BNCT_brain_tumor`: the BNCT workflow with both BSAs, from the dump spectra to
+  the dose report of a brain tumor in the ORNL adult male.
+
 ## 0.14.3 — 2026-12-19
 
 **Tumor and organ DVHs keep bins that scored no dose**
