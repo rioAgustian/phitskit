@@ -108,6 +108,12 @@ class BSAMaterial:
     def comment(self) -> str:
         return self.description or self.label.replace("_", " ")
 
+    @property
+    def display_name(self) -> str:
+        """``label`` in sentence case with spaces, for legends (``"Beryllium target"``)."""
+        s = self.label.replace("_", " ")
+        return s[:1].upper() + s[1:]
+
     def lines(self, n: int, predefined: bool = True) -> list[str]:
         if predefined and self.alias:
             return [f"mat[{n}]   @{self.alias}@   $ {self.comment}, {self.density:g} g/cm3 "
@@ -217,6 +223,24 @@ class Slab:
     importance: float = 1.0
 
 
+# arguments of the beam set-up plots (pk.beam_setup(...).plot / .plot_3d), not of a BSA's
+_SETUP_ONLY = {"plot": {"views", "window", "axes", "show_bsa", "figsize"},
+               "plot_3d": {"show_bsa", "bsa_opacity", "include_groups", "exclude_groups",
+                           "resolution"}}
+
+
+def _check_bsa_kwargs(method, kw):
+    """Raise a TypeError that points to the beam set-up for its arguments."""
+    if not kw:
+        return
+    bad = sorted(kw)
+    hint = ""
+    if set(bad) & _SETUP_ONLY[method]:
+        hint = (f". {', '.join(sorted(set(bad) & _SETUP_ONLY[method]))} belong(s) to the beam "
+                f"set-up: setup = pk.beam_setup(bsa, phantom, ...); setup.{method}(...)")
+    raise TypeError(f"BSA {method}() got unexpected argument(s) {', '.join(bad)}{hint}")
+
+
 @dataclass
 class BSAModel:
     """A coaxial assembly: slabs that tile the cylinder ``r <= radius``, ``z_rear <= z <= z_front``.
@@ -300,6 +324,24 @@ class BSAModel:
             used.append("air")
         return used
 
+    def materials(self):
+        """The materials of the assembly as a pandas DataFrame: ``key`` (what ``include`` and
+        ``exclude`` of :meth:`plot_3d` take), ``name``, density and the parts made of it."""
+        import pandas as pd
+
+        parts: dict[str, list] = {}
+        for _, _, g, _ in self.cells():
+            if g.name not in parts.setdefault(g.material, []):
+                parts[g.material].append(g.name)
+        rows = []
+        for k in self.materials_used() + (["void"] if "void" in parts else []):
+            m = BSA_MATERIALS.get(k)
+            rows.append({"key": k, "name": m.display_name if m else "Void",
+                         "density_g_cm3": None if m is None else round(m.density, 5),
+                         "parts": ", ".join(p.replace("_", " ") for p in parts.get(k, []))
+                         or "surroundings"})
+        return pd.DataFrame(rows)
+
     def material_at(self, r, z):
         """Material key at radius ``r`` and axial position ``z`` (arrays), ``"outside"`` beyond."""
         r = np.asarray(r, float)
@@ -328,8 +370,13 @@ class BSAModel:
                          "importance": s.importance})
         return pd.DataFrame(rows)
 
-    def plot(self, ax=None, half=False, legend=True, resolution=0.1, beam=True):
-        """Section through the beam axis (x-z plane), colored by material."""
+    def plot(self, ax=None, half=False, legend=True, resolution=0.1, beam=True, **kw):
+        """Section through the beam axis (x-z plane), colored by material.
+
+        Returns the matplotlib axes. In a notebook, end the line with ``;`` or call
+        ``plt.show()`` to hide the ``<Axes: ...>`` text that Jupyter prints for it.
+        """
+        _check_bsa_kwargs("plot", kw)
         import matplotlib.pyplot as plt
         from matplotlib.colors import ListedColormap
         from matplotlib.patches import Patch
@@ -362,23 +409,29 @@ class BSAModel:
                         arrowprops=dict(arrowstyle="-|>", color="#C0392B", lw=1.6))
             ax.text(zlo + 1, 1.5, "p", color="#C0392B", fontsize=10)
             ax.axvline(self.port_z, color="#C0392B", ls="--", lw=0.8)
-            ax.text(self.port_z + 0.8, R * 0.85, "beam_port", color="#C0392B", fontsize=8, rotation=90)
+            # inside the plot: the text runs down from just below the top edge
+            ax.text(self.port_z + 0.8, R + 3.5, "Beam port", color="#C0392B", fontsize=8,
+                    rotation=90, ha="left", va="top")
         ax.set_xlabel("z (cm)  [beam direction]")
         ax.set_ylabel("x (cm)")
         ax.set_title(self.name, fontsize=10)
         if legend:
             present = [k for k in keys if (mat == k).any()]
             handles = [Patch(facecolor=BSA_MATERIALS[k].color if k in BSA_MATERIALS else "#1B2631",
-                             edgecolor="0.4", label=BSA_MATERIALS[k].label if k in BSA_MATERIALS
-                             else "void") for k in present]
+                             edgecolor="0.4", label=BSA_MATERIALS[k].display_name
+                             if k in BSA_MATERIALS else "Void") for k in present]
             ax.legend(handles=handles, loc="upper left", bbox_to_anchor=(1.01, 1), fontsize=8,
                       frameon=False)
         return ax
 
     def plot_3d(self, **kw):
         """Interactive 3D cut-away view (Plotly). See :func:`phitskit.interactive.plot_bsa_3d`."""
+        import inspect
+
         from .interactive import plot_bsa_3d
 
+        known = inspect.signature(plot_bsa_3d).parameters
+        _check_bsa_kwargs("plot_3d", {k: v for k, v in kw.items() if k not in known})
         return plot_bsa_3d(self, **kw)
 
     def csg_check(self, step=0.5, path=None):
@@ -609,6 +662,11 @@ class KansaiBSA:
         """Section through the beam axis colored by material (see :meth:`BSAModel.plot`)."""
         return self.model().plot(ax=ax, **kw)
 
+    def materials(self):
+        """The materials and their keys for ``plot_3d(include=..., exclude=...)``
+        (see :meth:`BSAModel.materials`)."""
+        return self.model().materials()
+
     def plot_3d(self, **kw):
         """Interactive 3D cut-away view (Plotly). See :func:`phitskit.interactive.plot_bsa_3d`."""
         return self.model().plot_3d(**kw)
@@ -647,7 +705,7 @@ class ArdanaSardjonoBSA:
     ``z = var_1 + var_2 + var_3 + var_4 + var_5 + var_9``.
 
     The nine design variables keep the authors' names (``var_1`` ... ``var_9``); the defaults
-    are design R-0223 (supplement Table S1). :meth:`from_vars` builds any other design.
+    are design R-0223 (supplement Table S1), the only design phitskit offers.
     ``reflector_is_margin=True`` (default) reads ``var_7`` as the radial margin of the PbF2
     reflector over moderator 1 (reflector radius ``var_6 + var_7``), as the manuscript
     describes; ``False`` uses ``var_7`` as the reflector radius itself.
@@ -680,14 +738,10 @@ class ArdanaSardjonoBSA:
                  "th/epi 0.0307, J/phi 0.671, fast dose/flux 4.93e-13, gamma dose/flux "
                  "3.97e-14 Gy cm2")
 
-    # supplement Table S1: design variables (cm) of the best high-fidelity re-runs
+    # supplement Table S1: design variables (cm) of the optimal design. Only R-0223 is offered;
+    # the other candidates of the search were dropped in 0.14.4.
     DESIGNS = {
         "R-0223": (59.68, 29.26, 7.478, 0.1329, 2.962, 24.15, 34.89, 7.598, 22.8),
-        "R-0231": (53.05, 30.91, 11.9, 0.1411, 0.7241, 22.83, 33.51, 7.998, 24.2),
-        "R-0298": (47.42, 35.87, 8.901, 0.1095, 8.639, 24.38, 41.07, 1.426, 14.24),
-        "R-0233": (58.63, 14.1, 13.25, 0.7304, 13.85, 24.48, 36.51, 2.393, 13.26),
-        "R-0278": (58.75, 30.82, 4.809, 0.07911, 0.9463, 19.56, 34.38, 7.911, 20.06),
-        "S1-0307": (59.42, 9.139, 10.98, 0.7256, 11.21, 18.77, 33.57, 9.218, 28.15),
     }
 
     _STATUS = {
@@ -731,9 +785,11 @@ class ArdanaSardjonoBSA:
 
     @classmethod
     def from_vars(cls, values, design="custom", **kw):
-        """Build a design from its nine variables ``(var_1, ..., var_9)`` or from a label of
-        :attr:`DESIGNS` (``"R-0223"``, ``"S1-0307"``, ...)."""
+        """Build a design from its nine variables ``(var_1, ..., var_9)`` (advanced use) or
+        from ``"R-0223"``."""
         if isinstance(values, str):
+            if values not in cls.DESIGNS:
+                raise ValueError(f"unknown design '{values}'; the only design is 'R-0223'")
             design = values
             values = cls.DESIGNS[values]
         if len(values) != 9:
@@ -759,16 +815,21 @@ class ArdanaSardjonoBSA:
         return self.var_1 + self.var_2 + self.var_3 + self.var_4 + self.var_5 + self.var_9
 
     def dimensions(self):
-        """Every parameter with its value, status and meaning, as a pandas DataFrame."""
+        """Every parameter with its value, unit and meaning, as a pandas DataFrame.
+
+        The design (R-0223) is in the title of :meth:`model` and :meth:`summary`, not a row.
+        """
         import pandas as pd
 
         rows = []
         for f in fields(self):
-            st, src = self._STATUS.get(f.name, (_ASM, ""))
-            unit = {"proton_energy": "MeV", "proton_current_mA": "mA", "design": "-",
+            if f.name == "design":
+                continue
+            _, src = self._STATUS.get(f.name, (_ASM, ""))
+            unit = {"proton_energy": "MeV", "proton_current_mA": "mA",
                     "reflector_is_margin": "-"}.get(f.name, "cm")
             rows.append({"parameter": f.name, "value": getattr(self, f.name), "unit": unit,
-                         "status": st, "source / note": src})
+                         "note": src})
         return pd.DataFrame(rows)
 
     def model(self) -> BSAModel:
@@ -820,6 +881,11 @@ class ArdanaSardjonoBSA:
         """Section through the beam axis colored by material (see :meth:`BSAModel.plot`)."""
         return self.model().plot(ax=ax, **kw)
 
+    def materials(self):
+        """The materials and their keys for ``plot_3d(include=..., exclude=...)``
+        (see :meth:`BSAModel.materials`)."""
+        return self.model().materials()
+
     def plot_3d(self, **kw):
         """Interactive 3D cut-away view (Plotly). See :func:`phitskit.interactive.plot_bsa_3d`."""
         return self.model().plot_3d(**kw)
@@ -845,8 +911,7 @@ def load_bsa(name: str = "kansai", **kw):
     """A BSA model by name; keyword arguments set its parameters.
 
     ``"kansai"`` (:class:`KansaiBSA`) or ``"ardana-sardjono"`` (:class:`ArdanaSardjonoBSA`,
-    the optimized design R-0223; also ``"ardana"``). A design label of :attr:`ArdanaSardjonoBSA.DESIGNS`,
-    such as ``"R-0223"`` or ``"S1-0307"``, loads that design.
+    the optimized design R-0223; also ``"ardana"`` or ``"R-0223"``).
     """
     key = name.lower().replace(" ", "").replace("-", "").replace("_", "").replace("&", "")
     for label in ArdanaSardjonoBSA.DESIGNS:

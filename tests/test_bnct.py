@@ -145,8 +145,9 @@ def test_ardana_sardjono_design_and_loading():
     assert isinstance(b, pk.ArdanaSardjonoBSA) and b.design == "R-0223"
     assert b.reflector_radius == pytest.approx(24.15 + 34.89)
     assert b.port_z == pytest.approx(59.68 + 29.26 + 7.478 + 0.1329 + 2.962 + 22.8)
-    s1 = pk.load_bsa("S1-0307")
-    assert s1.design == "S1-0307" and s1.var_9 == 28.15
+    custom = pk.ArdanaSardjonoBSA.from_vars((59.42, 9.139, 10.98, 0.7256, 11.21, 18.77, 33.57,
+                                             9.218, 28.15))
+    assert custom.design == "custom" and custom.var_9 == 28.15
     lit = pk.ArdanaSardjonoBSA(reflector_is_margin=False)
     assert lit.reflector_radius == 34.89 and lit.outer_radius == pytest.approx(34.89 + 7.598)
     m = b.model()
@@ -162,7 +163,7 @@ def test_ardana_sardjono_design_and_loading():
 
 
 @pytest.mark.parametrize("bsa", [pk.ArdanaSardjonoBSA(), pk.ArdanaSardjonoBSA(reflector_is_margin=False),
-                                 pk.ArdanaSardjonoBSA.from_vars("S1-0307")])
+                                 pk.ArdanaSardjonoBSA.from_vars("R-0223")])
 def test_ardana_sardjono_geometry_has_no_gaps_or_overlaps(bsa):
     chk = bsa.model().csg_check(step=0.5)
     assert chk["gaps"] == 0 and chk["overlaps"] == 0
@@ -192,3 +193,34 @@ def test_ardana_sardjono_with_fake_phits(tmp_path, monkeypatch):
     assert "bsa_ardana_sardjono" in str(r.folder)
     assert "R-0223" in r.summary()
     assert len(r.criteria()) == 5
+
+
+def test_ardana_sardjono_only_r0223_and_plain_dimensions():
+    assert list(pk.ArdanaSardjonoBSA.DESIGNS) == ["R-0223"]
+    assert pk.load_bsa("R-0223").design == "R-0223"
+    with pytest.raises(ValueError):
+        pk.load_bsa("S1-0307")
+    with pytest.raises(ValueError):
+        pk.ArdanaSardjonoBSA.from_vars("S1-0307")
+    df = pk.load_bsa("ardana-sardjono").dimensions()
+    assert "status" not in df.columns and "design" not in set(df["parameter"])
+
+
+def test_bsa_plot_labels_and_setup_hints():
+    import matplotlib
+    matplotlib.use("Agg")
+    import matplotlib.pyplot as plt
+
+    bsa = pk.load_bsa("ardana-sardjono")
+    ax = bsa.plot()
+    labels = [t.get_text() for t in ax.get_legend().get_texts()]
+    assert "Lead fluoride" in labels and not any("_" in s for s in labels)
+    port = next(t for t in ax.texts if t.get_text() == "Beam port")
+    assert port.get_position()[1] < ax.get_ylim()[1]          # stays inside the axes
+    plt.close("all")
+    with pytest.raises(TypeError, match="beam_setup"):
+        bsa.plot(views=("axial",))
+    with pytest.raises(TypeError, match="beam_setup"):
+        bsa.plot_3d(show_bsa=True)
+    mats = bsa.materials()
+    assert {"pb", "pbf2", "al"} <= set(mats["key"])
