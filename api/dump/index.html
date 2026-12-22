@@ -3907,7 +3907,7 @@ run several times. <code>seed</code> makes the choice repeatable (same particles
 
     <div class="doc doc-contents ">
 
-        <p><code>(flux, relative error)</code> [1/cm2/source proton] averaged over the beam aperture (or a
+        <p><code>(flux, relative error)</code> [1/cm²/source proton] averaged over the beam aperture (or a
 disc of <code>radius</code> cm) at the exit face, from the surface-crossing estimator
 <code>sum(weight / cos) / area</code>.</p>
 
@@ -3925,7 +3925,7 @@ disc of <code>radius</code> cm) at the exit face, from the surface-crossing esti
 <span class="normal"><a href="#phitskit.dump.BeamDump.flux--source--__codelineno-0-414">414</a></span>
 <span class="normal"><a href="#phitskit.dump.BeamDump.flux--source--__codelineno-0-415">415</a></span>
 <span class="normal"><a href="#phitskit.dump.BeamDump.flux--source--__codelineno-0-416">416</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="phitskit.dump.BeamDump.flux--source--__codelineno-0-406" name="phitskit.dump.BeamDump.flux--source--__codelineno-0-406"></a><span class="k">def</span><span class="w"> </span><span class="nf">flux</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">emin</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">emax</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="n">particle</span><span class="o">=</span><span class="s2">"neutron"</span><span class="p">,</span> <span class="n">radius</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
-<a id="phitskit.dump.BeamDump.flux--source--__codelineno-0-407" name="phitskit.dump.BeamDump.flux--source--__codelineno-0-407"></a><span class="w">    </span><span class="sd">"""``(flux, relative error)`` [1/cm2/source proton] averaged over the beam aperture (or a</span>
+<a id="phitskit.dump.BeamDump.flux--source--__codelineno-0-407" name="phitskit.dump.BeamDump.flux--source--__codelineno-0-407"></a><span class="w">    </span><span class="sd">"""``(flux, relative error)`` [1/cm²/source proton] averaged over the beam aperture (or a</span>
 <a id="phitskit.dump.BeamDump.flux--source--__codelineno-0-408" name="phitskit.dump.BeamDump.flux--source--__codelineno-0-408"></a><span class="sd">    disc of ``radius`` cm) at the exit face, from the surface-crossing estimator</span>
 <a id="phitskit.dump.BeamDump.flux--source--__codelineno-0-409" name="phitskit.dump.BeamDump.flux--source--__codelineno-0-409"></a><span class="sd">    ``sum(weight / cos) / area``."""</span>
 <a id="phitskit.dump.BeamDump.flux--source--__codelineno-0-410" name="phitskit.dump.BeamDump.flux--source--__codelineno-0-410"></a>    <span class="n">r</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">port_radius</span> <span class="k">if</span> <span class="n">radius</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">radius</span>
@@ -3954,7 +3954,7 @@ disc of <code>radius</code> cm) at the exit face, from the surface-crossing esti
 
     <div class="doc doc-contents ">
 
-        <p><code>(current, relative error)</code> [1/cm2/source proton] through the aperture.</p>
+        <p><code>(current, relative error)</code> [1/cm²/source proton] through the aperture.</p>
 
 
             <details class="mkdocstrings-source">
@@ -3965,7 +3965,7 @@ disc of <code>radius</code> cm) at the exit face, from the surface-crossing esti
 <span class="normal"><a href="#phitskit.dump.BeamDump.current--source--__codelineno-0-421">421</a></span>
 <span class="normal"><a href="#phitskit.dump.BeamDump.current--source--__codelineno-0-422">422</a></span>
 <span class="normal"><a href="#phitskit.dump.BeamDump.current--source--__codelineno-0-423">423</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="phitskit.dump.BeamDump.current--source--__codelineno-0-418" name="phitskit.dump.BeamDump.current--source--__codelineno-0-418"></a><span class="k">def</span><span class="w"> </span><span class="nf">current</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">emin</span><span class="o">=</span><span class="mf">0.0</span><span class="p">,</span> <span class="n">emax</span><span class="o">=</span><span class="n">np</span><span class="o">.</span><span class="n">inf</span><span class="p">,</span> <span class="n">particle</span><span class="o">=</span><span class="s2">"neutron"</span><span class="p">,</span> <span class="n">radius</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">tuple</span><span class="p">:</span>
-<a id="phitskit.dump.BeamDump.current--source--__codelineno-0-419" name="phitskit.dump.BeamDump.current--source--__codelineno-0-419"></a><span class="w">    </span><span class="sd">"""``(current, relative error)`` [1/cm2/source proton] through the aperture."""</span>
+<a id="phitskit.dump.BeamDump.current--source--__codelineno-0-419" name="phitskit.dump.BeamDump.current--source--__codelineno-0-419"></a><span class="w">    </span><span class="sd">"""``(current, relative error)`` [1/cm²/source proton] through the aperture."""</span>
 <a id="phitskit.dump.BeamDump.current--source--__codelineno-0-420" name="phitskit.dump.BeamDump.current--source--__codelineno-0-420"></a>    <span class="n">r</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">port_radius</span> <span class="k">if</span> <span class="n">radius</span> <span class="ow">is</span> <span class="kc">None</span> <span class="k">else</span> <span class="n">radius</span>
 <a id="phitskit.dump.BeamDump.current--source--__codelineno-0-421" name="phitskit.dump.BeamDump.current--source--__codelineno-0-421"></a>    <span class="n">m</span> <span class="o">=</span> <span class="p">((</span><span class="bp">self</span><span class="o">.</span><span class="n">kf</span> <span class="o">==</span> <span class="n">_KF</span><span class="p">[</span><span class="n">particle</span><span class="p">])</span> <span class="o">&amp;</span> <span class="p">(</span><span class="n">np</span><span class="o">.</span><span class="n">hypot</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">x</span><span class="p">,</span> <span class="bp">self</span><span class="o">.</span><span class="n">y</span><span class="p">)</span> <span class="o">&lt;=</span> <span class="n">r</span><span class="p">)</span>
 <a id="phitskit.dump.BeamDump.current--source--__codelineno-0-422" name="phitskit.dump.BeamDump.current--source--__codelineno-0-422"></a>         <span class="o">&amp;</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">e</span> <span class="o">&gt;</span> <span class="n">emin</span><span class="p">)</span> <span class="o">&amp;</span> <span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">e</span> <span class="o">&lt;=</span> <span class="n">emax</span><span class="p">))</span>
@@ -4086,7 +4086,7 @@ particles outside them are left out.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Plot the neutron spectrum at the port, per unit lethargy (E dphi/dE) by default, with
+        <p>Plot the neutron spectrum at the port, per unit lethargy (E dφ/dE) by default, with
 the thermal, epithermal and fast ranges marked. <code>photon=True</code> adds the photons. Other
 arguments go to :func:<code>plot_dump_spectra</code>, which also draws several dumps together.</p>
 
@@ -4098,7 +4098,7 @@ arguments go to :func:<code>plot_dump_spectra</code>, which also draws several d
 <span class="normal"><a href="#phitskit.dump.BeamDump.plot_spectrum--source--__codelineno-0-463">463</a></span>
 <span class="normal"><a href="#phitskit.dump.BeamDump.plot_spectrum--source--__codelineno-0-464">464</a></span>
 <span class="normal"><a href="#phitskit.dump.BeamDump.plot_spectrum--source--__codelineno-0-465">465</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="phitskit.dump.BeamDump.plot_spectrum--source--__codelineno-0-461" name="phitskit.dump.BeamDump.plot_spectrum--source--__codelineno-0-461"></a><span class="k">def</span><span class="w"> </span><span class="nf">plot_spectrum</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">lethargy</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">photon</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">per_mA</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">):</span>
-<a id="phitskit.dump.BeamDump.plot_spectrum--source--__codelineno-0-462" name="phitskit.dump.BeamDump.plot_spectrum--source--__codelineno-0-462"></a><span class="w">    </span><span class="sd">"""Plot the neutron spectrum at the port, per unit lethargy (E dphi/dE) by default, with</span>
+<a id="phitskit.dump.BeamDump.plot_spectrum--source--__codelineno-0-462" name="phitskit.dump.BeamDump.plot_spectrum--source--__codelineno-0-462"></a><span class="w">    </span><span class="sd">"""Plot the neutron spectrum at the port, per unit lethargy (E dφ/dE) by default, with</span>
 <a id="phitskit.dump.BeamDump.plot_spectrum--source--__codelineno-0-463" name="phitskit.dump.BeamDump.plot_spectrum--source--__codelineno-0-463"></a><span class="sd">    the thermal, epithermal and fast ranges marked. ``photon=True`` adds the photons. Other</span>
 <a id="phitskit.dump.BeamDump.plot_spectrum--source--__codelineno-0-464" name="phitskit.dump.BeamDump.plot_spectrum--source--__codelineno-0-464"></a><span class="sd">    arguments go to :func:`plot_dump_spectra`, which also draws several dumps together."""</span>
 <a id="phitskit.dump.BeamDump.plot_spectrum--source--__codelineno-0-465" name="phitskit.dump.BeamDump.plot_spectrum--source--__codelineno-0-465"></a>    <span class="k">return</span> <span class="n">plot_dump_spectra</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">ax</span><span class="o">=</span><span class="n">ax</span><span class="p">,</span> <span class="n">lethargy</span><span class="o">=</span><span class="n">lethargy</span><span class="p">,</span> <span class="n">photon</span><span class="o">=</span><span class="n">photon</span><span class="p">,</span> <span class="n">per_mA</span><span class="o">=</span><span class="n">per_mA</span><span class="p">,</span> <span class="o">**</span><span class="n">kw</span><span class="p">)</span>
@@ -4711,7 +4711,7 @@ the dump the first time.</p>
 <a id="phitskit.dump.plot_dump_spectra--source--__codelineno-0-665" name="phitskit.dump.plot_dump_spectra--source--__codelineno-0-665"></a>    <span class="n">ax</span><span class="o">.</span><span class="n">set_xlabel</span><span class="p">(</span><span class="s2">"Energy (MeV)"</span><span class="p">)</span>
 <a id="phitskit.dump.plot_dump_spectra--source--__codelineno-0-666" name="phitskit.dump.plot_dump_spectra--source--__codelineno-0-666"></a>    <span class="n">what</span> <span class="o">=</span> <span class="s2">"Flux per lethargy"</span> <span class="k">if</span> <span class="n">lethargy</span> <span class="k">else</span> <span class="s2">"Flux per MeV"</span>
 <a id="phitskit.dump.plot_dump_spectra--source--__codelineno-0-667" name="phitskit.dump.plot_dump_spectra--source--__codelineno-0-667"></a>    <span class="n">unit</span> <span class="o">=</span> <span class="p">(</span><span class="s2">"fraction of total"</span> <span class="o">+</span> <span class="p">(</span><span class="s2">""</span> <span class="k">if</span> <span class="n">lethargy</span> <span class="k">else</span> <span class="s2">" per MeV"</span><span class="p">)</span> <span class="k">if</span> <span class="n">normalize</span>
-<a id="phitskit.dump.plot_dump_spectra--source--__codelineno-0-668" name="phitskit.dump.plot_dump_spectra--source--__codelineno-0-668"></a>            <span class="k">else</span> <span class="s2">"cm⁻² s⁻¹"</span> <span class="k">if</span> <span class="n">per_mA</span> <span class="k">else</span> <span class="s2">"cm⁻² per proton"</span><span class="p">)</span>
+<a id="phitskit.dump.plot_dump_spectra--source--__codelineno-0-668" name="phitskit.dump.plot_dump_spectra--source--__codelineno-0-668"></a>            <span class="k">else</span> <span class="s2">"/cm²/s"</span> <span class="k">if</span> <span class="n">per_mA</span> <span class="k">else</span> <span class="s2">"cm⁻² per proton"</span><span class="p">)</span>
 <a id="phitskit.dump.plot_dump_spectra--source--__codelineno-0-669" name="phitskit.dump.plot_dump_spectra--source--__codelineno-0-669"></a>    <span class="n">ax</span><span class="o">.</span><span class="n">set_ylabel</span><span class="p">(</span><span class="sa">f</span><span class="s2">"</span><span class="si">{</span><span class="n">what</span><span class="si">}</span><span class="s2"> (</span><span class="si">{</span><span class="n">unit</span><span class="si">}</span><span class="s2">)"</span><span class="p">)</span>
 <a id="phitskit.dump.plot_dump_spectra--source--__codelineno-0-670" name="phitskit.dump.plot_dump_spectra--source--__codelineno-0-670"></a>    <span class="k">if</span> <span class="nb">len</span><span class="p">(</span><span class="n">dumps</span><span class="p">)</span> <span class="o">&gt;</span> <span class="mi">1</span> <span class="ow">or</span> <span class="n">photon</span><span class="p">:</span>
 <a id="phitskit.dump.plot_dump_spectra--source--__codelineno-0-671" name="phitskit.dump.plot_dump_spectra--source--__codelineno-0-671"></a>        <span class="n">ax</span><span class="o">.</span><span class="n">legend</span><span class="p">(</span><span class="n">frameon</span><span class="o">=</span><span class="kc">False</span><span class="p">,</span> <span class="n">loc</span><span class="o">=</span><span class="s2">"lower center"</span><span class="p">)</span>
@@ -4745,7 +4745,7 @@ the dump the first time.</p>
 
 
         <p>Energy spectrum of a :class:<code>BeamDump</code> at the beam port: <code>flux</code> of each bin
-<code>e_lo</code> to <code>e_hi</code> [MeV] in 1/cm2 per source proton, and its relative error <code>err</code>.</p>
+<code>e_lo</code> to <code>e_hi</code> [MeV] in 1/cm² per source proton, and its relative error <code>err</code>.</p>
 
 
 
@@ -4805,7 +4805,7 @@ the dump the first time.</p>
 
     <div class="doc doc-contents ">
 
-        <p>Flux per unit lethargy (or per MeV) at the beam current of the BSA [1/cm2/s], per
+        <p>Flux per unit lethargy (or per MeV) at the beam current of the BSA [1/cm²/s], per
 source proton (<code>per_mA=False</code>), or divided by the total flux (<code>normalize=True</code>).</p>
 
 
@@ -4821,7 +4821,7 @@ source proton (<code>per_mA=False</code>), or divided by the total flux (<code>n
 <span class="normal"><a href="#phitskit.dump.DumpSpectrum.values--source--__codelineno-0-582">582</a></span>
 <span class="normal"><a href="#phitskit.dump.DumpSpectrum.values--source--__codelineno-0-583">583</a></span>
 <span class="normal"><a href="#phitskit.dump.DumpSpectrum.values--source--__codelineno-0-584">584</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="phitskit.dump.DumpSpectrum.values--source--__codelineno-0-575" name="phitskit.dump.DumpSpectrum.values--source--__codelineno-0-575"></a><span class="k">def</span><span class="w"> </span><span class="nf">values</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">lethargy</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">per_mA</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">normalize</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="n">np</span><span class="o">.</span><span class="n">ndarray</span><span class="p">:</span>
-<a id="phitskit.dump.DumpSpectrum.values--source--__codelineno-0-576" name="phitskit.dump.DumpSpectrum.values--source--__codelineno-0-576"></a><span class="w">    </span><span class="sd">"""Flux per unit lethargy (or per MeV) at the beam current of the BSA [1/cm2/s], per</span>
+<a id="phitskit.dump.DumpSpectrum.values--source--__codelineno-0-576" name="phitskit.dump.DumpSpectrum.values--source--__codelineno-0-576"></a><span class="w">    </span><span class="sd">"""Flux per unit lethargy (or per MeV) at the beam current of the BSA [1/cm²/s], per</span>
 <a id="phitskit.dump.DumpSpectrum.values--source--__codelineno-0-577" name="phitskit.dump.DumpSpectrum.values--source--__codelineno-0-577"></a><span class="sd">    source proton (``per_mA=False``), or divided by the total flux (``normalize=True``)."""</span>
 <a id="phitskit.dump.DumpSpectrum.values--source--__codelineno-0-578" name="phitskit.dump.DumpSpectrum.values--source--__codelineno-0-578"></a>    <span class="k">if</span> <span class="n">lethargy</span> <span class="ow">and</span> <span class="bp">self</span><span class="o">.</span><span class="n">e_lo</span><span class="p">[</span><span class="mi">0</span><span class="p">]</span> <span class="o">&lt;=</span> <span class="mi">0</span><span class="p">:</span>
 <a id="phitskit.dump.DumpSpectrum.values--source--__codelineno-0-579" name="phitskit.dump.DumpSpectrum.values--source--__codelineno-0-579"></a>        <span class="k">raise</span> <span class="ne">ValueError</span><span class="p">(</span><span class="s2">"a bin that starts at 0 has no lethargy width: use lethargy=False"</span><span class="p">)</span>
@@ -5794,7 +5794,7 @@ folder as <code>[Weight Window]</code>; <code>"wwg-refine"</code> does both. Nee
     <div class="doc doc-contents first">
 
         <p><code>C</code> of the boron kerma multiplier <code>(C m 1 -4)</code> for <strong>1 ppm</strong> (1 microgram per gram) of
-10B, with <code>m</code> a material of pure 10B: Gy per (MeV barn / cm2).</p>
+10B, with <code>m</code> a material of pure 10B: Gy per (MeV barn / cm²).</p>
 
 
             <details class="mkdocstrings-source">
@@ -5804,7 +5804,7 @@ folder as <code>[Weight Window]</code>; <code>"wwg-refine"</code> does both. Nee
 <span class="normal"><a href="#phitskit.dump.boron_kerma_constant--source--__codelineno-0-694">694</a></span>
 <span class="normal"><a href="#phitskit.dump.boron_kerma_constant--source--__codelineno-0-695">695</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="phitskit.dump.boron_kerma_constant--source--__codelineno-0-692" name="phitskit.dump.boron_kerma_constant--source--__codelineno-0-692"></a><span class="k">def</span><span class="w"> </span><span class="nf">boron_kerma_constant</span><span class="p">()</span> <span class="o">-&gt;</span> <span class="nb">float</span><span class="p">:</span>
 <a id="phitskit.dump.boron_kerma_constant--source--__codelineno-0-693" name="phitskit.dump.boron_kerma_constant--source--__codelineno-0-693"></a><span class="w">    </span><span class="sd">"""``C`` of the boron kerma multiplier ``(C m 1 -4)`` for **1 ppm** (1 microgram per gram) of</span>
-<a id="phitskit.dump.boron_kerma_constant--source--__codelineno-0-694" name="phitskit.dump.boron_kerma_constant--source--__codelineno-0-694"></a><span class="sd">    10B, with ``m`` a material of pure 10B: Gy per (MeV barn / cm2)."""</span>
+<a id="phitskit.dump.boron_kerma_constant--source--__codelineno-0-694" name="phitskit.dump.boron_kerma_constant--source--__codelineno-0-694"></a><span class="sd">    10B, with ``m`` a material of pure 10B: Gy per (MeV barn / cm²)."""</span>
 <a id="phitskit.dump.boron_kerma_constant--source--__codelineno-0-695" name="phitskit.dump.boron_kerma_constant--source--__codelineno-0-695"></a>    <span class="k">return</span> <span class="mf">1.602177e-10</span> <span class="o">*</span> <span class="p">(</span><span class="mf">1e-6</span> <span class="o">*</span> <span class="mf">6.02214076e23</span> <span class="o">/</span> <span class="mf">10.012937</span><span class="p">)</span> <span class="o">*</span> <span class="mf">1e-24</span>
 </code></pre></div></td></tr></table></div>
             </details>

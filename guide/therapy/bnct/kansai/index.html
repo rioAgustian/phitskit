@@ -2603,7 +2603,7 @@ beam.</p>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bsa</span><span class="p">(</span><span class="n">bsa</span><span class="p">,</span> <span class="n">histories</span><span class="o">=</span><span class="mi">10_000_000</span><span class="p">)</span>   <span class="c1"># weight windows, then the main run</span>
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">res</span><span class="o">.</span><span class="n">summary</span><span class="p">())</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="n">res</span><span class="o">.</span><span class="n">criteria</span><span class="p">()</span>                              <span class="c1"># IAEA beam-quality criteria with errors and margins</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="n">res</span><span class="o">.</span><span class="n">criteria</span><span class="p">()</span>                              <span class="c1"># IAEA beam-quality criteria with errors and limits</span>
 <a id="__codelineno-0-11" name="__codelineno-0-11" href="#__codelineno-0-11"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_spectrum</span><span class="p">()</span>                         <span class="c1"># flux per lethargy at 1 mA</span>
 <a id="__codelineno-0-12" name="__codelineno-0-12" href="#__codelineno-0-12"></a><span class="n">res</span><span class="o">.</span><span class="n">components</span>                              <span class="c1"># thermal / epithermal / fast / photon flux</span>
 </code></pre></div>
@@ -2709,8 +2709,10 @@ IAEA criteria:</p>
 </table>
 <p>Pass <code>limits="tecdoc1223"</code> or your own dict (same form as <code>pk.BEAM_LIMITS</code>). The relative error
 of each ratio is <code>sqrt(rA² + rB²)</code>. The table gives the value, its relative error, the value moved
-by <code>k</code> standard deviations towards failing (<code>adjusted</code>), the margin (≥ 1 passes) with and without
-that shift, and the pass flags. <code>res.beam_quality()</code> returns the same five values as
+by <code>k</code> standard deviations towards failing (<code>adjusted</code>) and whether the value meets the limit
+(<code>pass</code>; <code>"undetermined"</code> if the run counted nothing for it, so it needs more histories). If <code>adjusted</code> meets the limit too, statistics do not put the result in doubt. The table
+and <code>res.summary()</code> show the symbols φ_epi, φ_th/φ_epi, J/φ, D_f/φ and D_γ/φ; the keys above are
+those of <code>res.beam_quality()</code> and of a limits dict. <code>res.beam_quality()</code> returns the same five values as
 <code>(value, rel_err)</code> pairs.</p>
 <p>The current <code>J</code> is a <code>[T-Cross]</code> tally (<code>mesh = reg</code>, <code>output = current</code>) from the collimator
 aperture into the air beyond the port, divided by the aperture area. The doses are track-length

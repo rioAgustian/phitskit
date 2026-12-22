@@ -1533,6 +1533,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Dose components">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#scaled-or-explicit-boron" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scaled or explicit boron
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2567,6 +2584,23 @@
     </span>
   </a>
   
+    <nav class="md-nav" aria-label="Dose components">
+      <ul class="md-nav__list">
+        
+          <li class="md-nav__item">
+  <a href="#scaled-or-explicit-boron" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        Scaled or explicit boron
+      
+    </span>
+  </a>
+  
+</li>
+        
+      </ul>
+    </nav>
+  
 </li>
       
         <li class="md-nav__item">
@@ -2710,8 +2744,11 @@
 <p><code>pk.simulate_bnct</code> puts the beam of either BSA (Kansai or the optimized Ardana &amp; Sardjono) on
 any phitskit phantom and scores the mean absorbed dose of every organ, split into the BNCT dose
 components. A spherical tumor with adjustable center, GTV size and CTV and PTV margins adds
-target doses and dose-volume histograms. RBE and CBE weighting is applied afterwards, so one
-PHITS run serves any boron concentration, tumor-to-blood ratio and weighting factor.</p>
+target doses and dose-volume histograms. RBE and CBE weighting is applied afterwards. By default
+the transport has the real 10B concentrations of <code>protocol</code>; with <code>boron_method="scaled"</code> one
+PHITS run serves any concentration, at the cost of an overestimated dose (see
+<a href="#scaled-or-explicit-boron">scaled or explicit boron</a>). The example tables on this page come from
+scaled runs.</p>
 <p>The beam is best given as a ready-made dump of the BSA, <code>pk.load_dump("kansai")</code> or
 <code>pk.load_dump("ardana-sardjono")</code>: see <a href="../dumps/">dump sources and neutron spectra</a> for the
 files, their neutron spectra and their statistical errors. The <a href="#example-brain-tumor-in-the-ornl-adult-male">example below</a>
@@ -2755,8 +2792,8 @@ compared with published patient doses.</p>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">ph</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_mrcp</span><span class="p">(</span><span class="s2">"AF"</span><span class="p">)</span>                  <span class="c1"># or pk.load_voxel("AM"), pk.load_ornl("AFEMALE") ...</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">beam</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="s2">"ardana-sardjono"</span><span class="p">)</span>   <span class="c1"># or "kansai"; downloaded once, then cached</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
-<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="p">(</span><span class="n">center</span><span class="o">=</span><span class="p">(</span><span class="mf">4.0</span><span class="p">,</span> <span class="o">-</span><span class="mf">2.0</span><span class="p">,</span> <span class="mf">160.0</span><span class="p">),</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
-<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">beam</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">direction</span><span class="o">=</span><span class="s2">"+x"</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>  <span class="c1"># port aimed at the tumor, 2 cm gap</span>
+<a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"brain"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+<a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">beam</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">direction</span><span class="o">=</span><span class="s2">"-z"</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>  <span class="c1"># from the top of the head, 2 cm gap</span>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a>
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="n">proto</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">BNCTProtocol</span><span class="p">()</span>                 <span class="c1"># 25 ppm blood, tumor/blood 3.5, CBE/RBE defaults</span>
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="n">res</span><span class="o">.</span><span class="n">target_table</span><span class="p">(</span><span class="n">proto</span><span class="p">)</span>                   <span class="c1"># GTV, CTV, PTV: mean, min, max, D98 ... D2</span>
@@ -2765,11 +2802,20 @@ compared with published patient doses.</p>
 <a id="__codelineno-0-13" name="__codelineno-0-13" href="#__codelineno-0-13"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_dvh</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">minutes</span><span class="o">=</span><span class="n">t</span><span class="p">)</span>
 <a id="__codelineno-0-14" name="__codelineno-0-14" href="#__codelineno-0-14"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>          <span class="c1"># GTV/CTV/PTV outlined</span>
 </code></pre></div>
+<p><code>TumorSphere.at</code> works in every phantom. Add <code>offset=(x, y, z)</code> in cm to move the tumor away from
+the center of the organ: +x is the phantom's left, +y its back and +z its head. To give the
+<code>center</code> yourself, look up the coordinate range first with <code>print(ph)</code>: it differs between
+phantoms, and z = 0 is near the middle of the body, not at the feet. If the beam axis misses the
+body, the error message shows the target point and this range.</p>
+<p>A lateral beam at the brain (<code>direction="+x"</code> or <code>"-x"</code>) is refused in the adult phantoms, because
+the BSA would cut into the shoulder. Raise the beam instead, for example <code>angle=270, tilt=30</code>
+(from the phantom's right) or <code>angle=90, tilt=30</code> (from its left), and
+<a href="#preview-the-beam-set-up">preview the set-up</a>.</p>
 <p>Without a tumor, give the beam port <code>position</code> (for example from <code>pk.aim_beam(ph, "brain",
-"+x", gap=2.0)</code>). <code>pk.simulate_bnct_mrcp(beam, "AM", ...)</code> does the same for an MRCP phantom
+"-z", gap=2.0)</code>). <code>pk.simulate_bnct_mrcp(beam, "AM", ...)</code> does the same for an MRCP phantom
 without loading its mesh.</p>
 <h3 id="run-length-and-cpu-threads">Run length and CPU threads<a class="headerlink" href="#run-length-and-cpu-threads" title="Permanent link">&para;</a></h3>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">beam</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">direction</span><span class="o">=</span><span class="s2">"+x"</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">,</span> <span class="n">histories</span><span class="o">=</span><span class="mi">500_000</span><span class="p">,</span> <span class="n">threads</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">beam</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">direction</span><span class="o">=</span><span class="s2">"-z"</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">,</span> <span class="n">histories</span><span class="o">=</span><span class="mi">500_000</span><span class="p">,</span> <span class="n">threads</span><span class="o">=</span><span class="mi">8</span><span class="p">)</span>
 </code></pre></div>
 <ul>
 <li><code>histories</code>: with a dump, the whole dump is run by default (<code>beam.histories</code> source protons,
@@ -2871,8 +2917,8 @@ angle 60, tilt 20, brain tumor, 500,000 source protons):</p>
 </tbody>
 </table>
 <p>Defaults: GTV radius 1.5 cm, CTV margin 0.5 cm and PTV margin 0.3 cm. Every value can be set:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="p">((</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">5.0</span><span class="p">,</span> <span class="mf">75.0</span><span class="p">),</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"parotid"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">offset</span><span class="o">=</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="p">((</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">,</span> <span class="mf">78.0</span><span class="p">),</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"thyroid"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">offset</span><span class="o">=</span><span class="p">(</span><span class="mf">0.0</span><span class="p">,</span> <span class="mf">0.5</span><span class="p">,</span> <span class="mf">0.0</span><span class="p">))</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="n">tum</span><span class="o">.</span><span class="n">radii</span><span class="p">,</span> <span class="n">tum</span><span class="o">.</span><span class="n">volumes</span>                  <span class="c1"># cm and cm3</span>
 </code></pre></div>
 <p>The sphere is a scoring volume, as on a planning CT: the phantom's tissues stay as they are, and
@@ -2888,22 +2934,22 @@ the body (<code>in_body</code>), so keep the PTV inside the body.</p>
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">bsa</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="s2">"kansai"</span><span class="p">)</span>                      <span class="c1"># either BSA</span>
 <a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">proto</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">BNCTProtocol</span><span class="p">()</span>
 <a id="__codelineno-3-6" name="__codelineno-3-6" href="#__codelineno-3-6"></a>
-<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># Brain tumor, lateral field</span>
+<a id="__codelineno-3-7" name="__codelineno-3-7" href="#__codelineno-3-7"></a><span class="c1"># Brain tumor, from the right, raised 30 degrees to clear the shoulder</span>
 <a id="__codelineno-3-8" name="__codelineno-3-8" href="#__codelineno-3-8"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"brain"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
-<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="n">brain</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">bsa</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">direction</span><span class="o">=</span><span class="s2">"+x"</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>
+<a id="__codelineno-3-9" name="__codelineno-3-9" href="#__codelineno-3-9"></a><span class="n">brain</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">bsa</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">270</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>
 <a id="__codelineno-3-10" name="__codelineno-3-10" href="#__codelineno-3-10"></a><span class="n">t</span> <span class="o">=</span> <span class="n">brain</span><span class="o">.</span><span class="n">prescription_time</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="s2">"GTV"</span><span class="p">,</span> <span class="s2">"D90"</span><span class="p">)</span>
 <a id="__codelineno-3-11" name="__codelineno-3-11" href="#__codelineno-3-11"></a><span class="n">brain</span><span class="o">.</span><span class="n">table</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">minutes</span><span class="o">=</span><span class="n">t</span><span class="p">)</span><span class="o">.</span><span class="n">head</span><span class="p">(</span><span class="mi">10</span><span class="p">)</span>              <span class="c1"># check the skin and normal brain doses</span>
 <a id="__codelineno-3-12" name="__codelineno-3-12" href="#__codelineno-3-12"></a><span class="n">brain</span><span class="o">.</span><span class="n">plot_organs</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">organs</span><span class="o">=</span><span class="p">[</span><span class="s2">"brain"</span><span class="p">,</span> <span class="s2">"skin"</span><span class="p">,</span> <span class="s2">"eye"</span><span class="p">,</span> <span class="s2">"lens"</span><span class="p">,</span> <span class="s2">"spinal_cord"</span><span class="p">],</span> <span class="n">minutes</span><span class="o">=</span><span class="n">t</span><span class="p">)</span>
 <a id="__codelineno-3-13" name="__codelineno-3-13" href="#__codelineno-3-13"></a>
-<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="c1"># Head and neck (e.g. parotid tumor), lateral field</span>
-<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"parotid"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
-<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="n">hn</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">bsa</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">direction</span><span class="o">=</span><span class="s2">"-x"</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>
+<a id="__codelineno-3-14" name="__codelineno-3-14" href="#__codelineno-3-14"></a><span class="c1"># Head and neck (salivary gland tumor), from behind and above to clear the shoulder</span>
+<a id="__codelineno-3-15" name="__codelineno-3-15" href="#__codelineno-3-15"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"salivary_glands_left"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">1.5</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.3</span><span class="p">)</span>
+<a id="__codelineno-3-16" name="__codelineno-3-16" href="#__codelineno-3-16"></a><span class="n">hn</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">bsa</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">180</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>
 <a id="__codelineno-3-17" name="__codelineno-3-17" href="#__codelineno-3-17"></a><span class="n">t</span> <span class="o">=</span> <span class="nb">min</span><span class="p">(</span><span class="n">hn</span><span class="o">.</span><span class="n">prescription_time</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="s2">"GTV"</span><span class="p">,</span> <span class="s2">"D90"</span><span class="p">),</span>
 <a id="__codelineno-3-18" name="__codelineno-3-18" href="#__codelineno-3-18"></a>        <span class="n">hn</span><span class="o">.</span><span class="n">treatment_time</span><span class="p">(</span><span class="n">limit</span><span class="o">=</span><span class="mf">12.0</span><span class="p">,</span> <span class="n">organ</span><span class="o">=</span><span class="s2">"mucosa"</span><span class="p">,</span> <span class="n">protocol</span><span class="o">=</span><span class="n">proto</span><span class="p">))</span>   <span class="c1"># mucosa constraint</span>
 <a id="__codelineno-3-19" name="__codelineno-3-19" href="#__codelineno-3-19"></a><span class="n">hn</span><span class="o">.</span><span class="n">target_table</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">minutes</span><span class="o">=</span><span class="n">t</span><span class="p">)</span>
 <a id="__codelineno-3-20" name="__codelineno-3-20" href="#__codelineno-3-20"></a><span class="n">hn</span><span class="o">.</span><span class="n">plot_dvh</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">minutes</span><span class="o">=</span><span class="n">t</span><span class="p">)</span>
 </code></pre></div>
-<p>Organ names are those of each phantom in the phitskit naming convention; <code>ph.find("parotid")</code>
+<p>Organ names are those of each phantom in the phitskit naming convention; <code>ph.find("salivary")</code>
 lists matching organs. Mean organ doses understate peak doses, so check small organs (lens,
 mucosa) and the dose map as well.</p>
 <h2 id="example-brain-tumor-in-the-ornl-adult-male">Example: brain tumor in the ORNL adult male<a class="headerlink" href="#example-brain-tumor-in-the-ornl-adult-male" title="Permanent link">&para;</a></h2>
@@ -2919,9 +2965,10 @@ the GTV gets 20 Gy-Eq (GTV D90), at 1 mA. The Kansai beam is the calibrated one 
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"brain"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">proto</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">BNCTProtocol</span><span class="p">()</span>
 <a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"kansai"</span><span class="p">,</span> <span class="s2">"ardana-sardjono"</span><span class="p">):</span>
-<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>
-<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>    <span class="n">t</span> <span class="o">=</span> <span class="n">res</span><span class="o">.</span><span class="n">prescription_time</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="s2">"GTV"</span><span class="p">,</span> <span class="s2">"D90"</span><span class="p">)</span>
-<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">target_table</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">minutes</span><span class="o">=</span><span class="n">t</span><span class="p">))</span>
+<a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">,</span>
+<a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>                           <span class="n">boron_method</span><span class="o">=</span><span class="s2">"scaled"</span><span class="p">)</span>
+<a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="n">t</span> <span class="o">=</span> <span class="n">res</span><span class="o">.</span><span class="n">prescription_time</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="s2">"GTV"</span><span class="p">,</span> <span class="s2">"D90"</span><span class="p">)</span>
+<a id="__codelineno-4-10" name="__codelineno-4-10" href="#__codelineno-4-10"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">target_table</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">minutes</span><span class="o">=</span><span class="n">t</span><span class="p">))</span>
 </code></pre></div>
 <table>
 <thead>
@@ -3005,9 +3052,10 @@ with the whole dump of each BSA (0.4 cm between the BSA and the skin).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">ph</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_mrcp</span><span class="p">(</span><span class="s2">"AM"</span><span class="p">)</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"brain"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
 <a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"kansai"</span><span class="p">,</span> <span class="s2">"ardana-sardjono"</span><span class="p">):</span>
-<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>
-<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>    <span class="n">t</span> <span class="o">=</span> <span class="n">res</span><span class="o">.</span><span class="n">prescription_time</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="s2">"GTV"</span><span class="p">,</span> <span class="s2">"D90"</span><span class="p">)</span>
-<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">target_table</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">minutes</span><span class="o">=</span><span class="n">t</span><span class="p">))</span>
+<a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">,</span>
+<a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>                           <span class="n">boron_method</span><span class="o">=</span><span class="s2">"scaled"</span><span class="p">)</span>
+<a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">t</span> <span class="o">=</span> <span class="n">res</span><span class="o">.</span><span class="n">prescription_time</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="s2">"GTV"</span><span class="p">,</span> <span class="s2">"D90"</span><span class="p">)</span>
+<a id="__codelineno-5-7" name="__codelineno-5-7" href="#__codelineno-5-7"></a>    <span class="nb">print</span><span class="p">(</span><span class="n">name</span><span class="p">,</span> <span class="n">t</span><span class="p">,</span> <span class="n">res</span><span class="o">.</span><span class="n">target_table</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">minutes</span><span class="o">=</span><span class="n">t</span><span class="p">))</span>
 </code></pre></div>
 <table>
 <thead>
@@ -3175,20 +3223,21 @@ beam from above the head (traveling along -z), negative values come from below.<
 <a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">TumorSphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"brain"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
 <a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">proto</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">BNCTProtocol</span><span class="p">()</span>
 <a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>
-<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">bsa</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>            <span class="c1"># oblique, from front-left</span>
+<a id="__codelineno-7-8" name="__codelineno-7-8" href="#__codelineno-7-8"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">bsa</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>   <span class="c1"># front-left, raised 30 degrees</span>
 <a id="__codelineno-7-9" name="__codelineno-7-9" href="#__codelineno-7-9"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">bsa</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">90</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>   <span class="c1"># left, raised 30 degrees</span>
 <a id="__codelineno-7-10" name="__codelineno-7-10" href="#__codelineno-7-10"></a>
-<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="c1"># Scan the beam angle as a variable: the port is aimed at the tumor every time</span>
-<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
-<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a>
-<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a><span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
-<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="k">for</span> <span class="n">angle</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">360</span><span class="p">,</span> <span class="mi">30</span><span class="p">):</span>
-<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a>    <span class="n">r</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">bsa</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="n">angle</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>
-<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>    <span class="n">t</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">prescription_time</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="s2">"GTV"</span><span class="p">,</span> <span class="s2">"D90"</span><span class="p">)</span>          <span class="c1"># minutes for GTV D90 = 20 Gy-Eq</span>
-<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>    <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"angle"</span><span class="p">:</span> <span class="n">angle</span><span class="p">,</span> <span class="s2">"minutes"</span><span class="p">:</span> <span class="n">t</span><span class="p">,</span>
-<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>                 <span class="s2">"skin_GyEq"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">weighted_rate</span><span class="p">(</span><span class="s2">"skin"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span> <span class="o">*</span> <span class="n">t</span><span class="p">,</span>
-<a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>                 <span class="s2">"brain_GyEq"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">weighted_rate</span><span class="p">(</span><span class="s2">"brain"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span> <span class="o">*</span> <span class="n">t</span><span class="p">})</span>
-<a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a><span class="n">scan</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>                 <span class="c1"># pick the angle with the lowest skin or brain dose</span>
+<a id="__codelineno-7-11" name="__codelineno-7-11" href="#__codelineno-7-11"></a><span class="c1"># Scan the beam angle as a variable: the port is aimed at the tumor every time. At tilt=0 most</span>
+<a id="__codelineno-7-12" name="__codelineno-7-12" href="#__codelineno-7-12"></a><span class="c1"># angles are refused for a brain tumor (the BSA hits the shoulder); tilt=30 clears the body</span>
+<a id="__codelineno-7-13" name="__codelineno-7-13" href="#__codelineno-7-13"></a><span class="kn">import</span><span class="w"> </span><span class="nn">pandas</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pd</span>
+<a id="__codelineno-7-14" name="__codelineno-7-14" href="#__codelineno-7-14"></a>
+<a id="__codelineno-7-15" name="__codelineno-7-15" href="#__codelineno-7-15"></a><span class="n">rows</span> <span class="o">=</span> <span class="p">[]</span>
+<a id="__codelineno-7-16" name="__codelineno-7-16" href="#__codelineno-7-16"></a><span class="k">for</span> <span class="n">angle</span> <span class="ow">in</span> <span class="nb">range</span><span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">360</span><span class="p">,</span> <span class="mi">30</span><span class="p">):</span>
+<a id="__codelineno-7-17" name="__codelineno-7-17" href="#__codelineno-7-17"></a>    <span class="n">r</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">bsa</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="n">angle</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">30</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>
+<a id="__codelineno-7-18" name="__codelineno-7-18" href="#__codelineno-7-18"></a>    <span class="n">t</span> <span class="o">=</span> <span class="n">r</span><span class="o">.</span><span class="n">prescription_time</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="s2">"GTV"</span><span class="p">,</span> <span class="s2">"D90"</span><span class="p">)</span>          <span class="c1"># minutes for GTV D90 = 20 Gy-Eq</span>
+<a id="__codelineno-7-19" name="__codelineno-7-19" href="#__codelineno-7-19"></a>    <span class="n">rows</span><span class="o">.</span><span class="n">append</span><span class="p">({</span><span class="s2">"angle"</span><span class="p">:</span> <span class="n">angle</span><span class="p">,</span> <span class="s2">"minutes"</span><span class="p">:</span> <span class="n">t</span><span class="p">,</span>
+<a id="__codelineno-7-20" name="__codelineno-7-20" href="#__codelineno-7-20"></a>                 <span class="s2">"skin_GyEq"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">weighted_rate</span><span class="p">(</span><span class="s2">"skin"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span> <span class="o">*</span> <span class="n">t</span><span class="p">,</span>
+<a id="__codelineno-7-21" name="__codelineno-7-21" href="#__codelineno-7-21"></a>                 <span class="s2">"brain_GyEq"</span><span class="p">:</span> <span class="n">r</span><span class="o">.</span><span class="n">weighted_rate</span><span class="p">(</span><span class="s2">"brain"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span> <span class="o">*</span> <span class="n">t</span><span class="p">})</span>
+<a id="__codelineno-7-22" name="__codelineno-7-22" href="#__codelineno-7-22"></a><span class="n">scan</span> <span class="o">=</span> <span class="n">pd</span><span class="o">.</span><span class="n">DataFrame</span><span class="p">(</span><span class="n">rows</span><span class="p">)</span>                 <span class="c1"># pick the angle with the lowest skin or brain dose</span>
 </code></pre></div>
 <p><code>pk.beam_direction(angle, tilt)</code> gives the unit vector, for <code>direction=</code> anywhere a direction is
 taken (for example <code>pk.aim_beam</code> or <code>dump.source</code>), and <code>pk.beam_angles(direction)</code> turns a
@@ -3345,10 +3394,117 @@ phantom, so <code>simulate_bnct_mrcp</code> without <code>phantom=</code> skips 
 </tr>
 </tbody>
 </table>
-<p>Every organ material given by mass fractions gets 1 ppm of 10B (<code>boron_ref_ppm</code>), too little
-to change the neutron field, and the boron dose is scaled to each organ's concentration
-afterwards. Materials given by atom fractions (air, the source cell of the ORNL inputs) are
-left as they are.</p>
+<h3 id="scaled-or-explicit-boron">Scaled or explicit boron<a class="headerlink" href="#scaled-or-explicit-boron" title="Permanent link">&para;</a></h3>
+<p><code>simulate_bnct</code> can treat the boron in two ways:</p>
+<table>
+<thead>
+<tr>
+<th><code>boron_method</code></th>
+<th>10B in the PHITS materials</th>
+<th>One run serves</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td><code>"scaled"</code></td>
+<td>1 ppm in every tissue (<code>boron_ref_ppm</code>); the boron dose is multiplied by the concentrations of the protocol afterwards</td>
+<td>every concentration, ratio, CBE and RBE</td>
+</tr>
+<tr>
+<td><code>"explicit"</code> (default)</td>
+<td>the concentration of <code>protocol</code> in every organ, and the tumor concentration in the GTV, which becomes a region of its own</td>
+<td>one set of concentrations; CBE and RBE can still be changed</td>
+</tr>
+</tbody>
+</table>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">proto</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">BNCTProtocol</span><span class="p">(</span><span class="n">blood_ppm</span><span class="o">=</span><span class="mi">25</span><span class="p">,</span> <span class="n">tumor_to_blood</span><span class="o">=</span><span class="mf">3.5</span><span class="p">)</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">beam</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">,</span>
+<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>                       <span class="n">boron_method</span><span class="o">=</span><span class="s2">"explicit"</span><span class="p">,</span> <span class="n">protocol</span><span class="o">=</span><span class="n">proto</span><span class="p">)</span>
+<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="n">res</span><span class="o">.</span><span class="n">target_table</span><span class="p">(</span><span class="n">proto</span><span class="p">)</span>
+</code></pre></div>
+<p>The boron dose is flux times concentration, so scaling is exact as long as the boron does not
+change the flux. Real boron absorbs thermal neutrons, which <code>"scaled"</code> leaves in the field: it
+overestimates the dose, more so at high concentrations and in large tumors. Measured with PHITS
+3.370 and the whole calibrated Kansai dump (tumor-to-blood ratio 10 for V3, 3.5 for V2):</p>
+<table>
+<thead>
+<tr>
+<th>Set-up</th>
+<th>Phantom</th>
+<th>GTV radius</th>
+<th>Tumor 10B</th>
+<th>GTV mean, scaled above explicit</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>V3, posterior beam</td>
+<td>ORNL</td>
+<td>2.2 cm</td>
+<td>40 ppm</td>
+<td>4.6 %</td>
+</tr>
+<tr>
+<td>V3, posterior beam</td>
+<td>ORNL</td>
+<td>2.2 cm</td>
+<td>80 ppm</td>
+<td>8.6 %</td>
+</tr>
+<tr>
+<td>V3, posterior beam</td>
+<td>ORNL</td>
+<td>2.2 cm</td>
+<td>100 ppm</td>
+<td>11.5 %</td>
+</tr>
+<tr>
+<td>V3, posterior beam</td>
+<td>ORNL</td>
+<td>2.2 cm</td>
+<td>150 ppm</td>
+<td>19.7 %</td>
+</tr>
+<tr>
+<td>V3, left-lateral beam</td>
+<td>ORNL</td>
+<td>2.2 cm</td>
+<td>150 ppm</td>
+<td>15.5 %</td>
+</tr>
+<tr>
+<td>V2, vertex beam</td>
+<td>ORNL</td>
+<td>0.5 cm</td>
+<td>87.5 ppm</td>
+<td>8.5 %</td>
+</tr>
+<tr>
+<td>V2, vertex beam</td>
+<td>MRCP-AM</td>
+<td>0.5 cm</td>
+<td>87.5 ppm</td>
+<td>11.9 %</td>
+</tr>
+</tbody>
+</table>
+<p>The statistical uncertainty of these differences is about 1 percentage point for V3 and 3 for
+V2, from the relative errors of the GTV region tally (0.8 % and 2 % per run). A control run
+(explicit, 1 ppm everywhere) agrees with the scaled run within 1 % in V3 (ORNL) and is 3 % lower
+in V2 (MRCP-AM), within that uncertainty
+(<code>validation/brain_bnct/boron_method.py</code>).</p>
+<ul>
+<li>The tumor concentration is put in the GTV only; the CTV and PTV margins hold the
+  concentration of their organs. <code>target_table</code> still weights all three volumes with the tumor
+  concentration.</li>
+<li>In an ORNL phantom each part of the GTV keeps the tissue it lies in. In an MRCP phantom the
+  GTV is one sphere of the tissue of its main organ (a warning tells when less than 95 % of it
+  lies there). The ICRP 110 voxel phantoms support <code>"scaled"</code> only: without <code>boron_method</code> they
+  use it and give a warning.</li>
+<li>Without <code>protocol</code> the concentrations are those of <code>pk.BNCTProtocol()</code>.</li>
+<li>Evaluating an explicit run with a protocol of other concentrations gives a warning.</li>
+</ul>
+<p>Materials given by atom fractions (air, the source cell of the ORNL inputs) get no boron.</p>
 <h2 id="boron-uptake-and-weighting">Boron uptake and weighting<a class="headerlink" href="#boron-uptake-and-weighting" title="Permanent link">&para;</a></h2>
 <p><code>pk.BNCTProtocol</code> holds the blood concentration, tissue-to-blood ratios, CBE and RBE factors.
 The defaults are common values for BPA in head-and-neck and brain BNCT. Every value is
@@ -3386,28 +3542,28 @@ adjustable, so researchers can set their own protocol.</p>
 <p>Keys of <code>tissue_to_blood</code> and <code>cbe</code> can be an organ ID, an organ name (<code>"skin_head"</code>), a part of
 a name (<code>"mucosa"</code>) or a tissue group (<code>"brain/CNS"</code>), following the
 <a href="../../../conventions/">naming convention</a>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">proto</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">BNCTProtocol</span><span class="p">(</span><span class="n">blood_ppm</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">tumor_to_blood</span><span class="o">=</span><span class="mf">4.0</span><span class="p">,</span> <span class="n">rbe_hydrogen</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span> <span class="n">rbe_nitrogen</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a>                        <span class="n">cbe</span><span class="o">=</span><span class="p">{</span><span class="s2">"skin"</span><span class="p">:</span> <span class="mf">2.5</span><span class="p">,</span> <span class="s2">"mucosa"</span><span class="p">:</span> <span class="mf">4.9</span><span class="p">,</span> <span class="s2">"brain/CNS"</span><span class="p">:</span> <span class="mf">1.35</span><span class="p">})</span>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a><span class="n">res</span><span class="o">.</span><span class="n">components</span><span class="p">(</span><span class="s2">"brain"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>        <span class="c1"># Gy/min of each component, and the weighted ones</span>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="n">res</span><span class="o">.</span><span class="n">tumor</span><span class="p">(</span><span class="s2">"brain"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>            <span class="c1"># a tumor in the brain: tumor boron and CBE</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">proto</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">BNCTProtocol</span><span class="p">(</span><span class="n">blood_ppm</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">tumor_to_blood</span><span class="o">=</span><span class="mf">4.0</span><span class="p">,</span> <span class="n">rbe_hydrogen</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span> <span class="n">rbe_nitrogen</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>                        <span class="n">cbe</span><span class="o">=</span><span class="p">{</span><span class="s2">"skin"</span><span class="p">:</span> <span class="mf">2.5</span><span class="p">,</span> <span class="s2">"mucosa"</span><span class="p">:</span> <span class="mf">4.9</span><span class="p">,</span> <span class="s2">"brain/CNS"</span><span class="p">:</span> <span class="mf">1.35</span><span class="p">})</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">res</span><span class="o">.</span><span class="n">components</span><span class="p">(</span><span class="s2">"brain"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>        <span class="c1"># Gy/min of each component, and the weighted ones</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="n">res</span><span class="o">.</span><span class="n">tumor</span><span class="p">(</span><span class="s2">"brain"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>            <span class="c1"># a tumor in the brain: tumor boron and CBE</span>
 </code></pre></div>
 <p>The MRCP has no tumor, so <code>res.tumor(host, protocol)</code> uses the physical doses of the host
 organ with the tumor's boron concentration and CBE, as a treatment planning system does.</p>
 <h2 id="figures">Figures<a class="headerlink" href="#figures" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_organs</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>                  <span class="c1"># stacked weighted dose of each component</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>               <span class="c1"># map through the beam axis (normal tissue)</span>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># as if tumor were at every point</span>
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"boron"</span><span class="p">,</span> <span class="n">log</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>               <span class="c1"># one component, per ppm</span>
-<a id="__codelineno-12-5" name="__codelineno-12-5" href="#__codelineno-12-5"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_slice</span><span class="p">(</span><span class="n">am</span><span class="p">,</span> <span class="s2">"z"</span><span class="p">,</span> <span class="mf">80.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>          <span class="c1"># organs colored by their weighted dose</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_organs</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>                  <span class="c1"># stacked weighted dose of each component</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>               <span class="c1"># map through the beam axis (normal tissue)</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># as if tumor were at every point</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"boron"</span><span class="p">,</span> <span class="n">log</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>               <span class="c1"># one component, per ppm</span>
+<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_slice</span><span class="p">(</span><span class="n">am</span><span class="p">,</span> <span class="s2">"z"</span><span class="p">,</span> <span class="mf">80.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>          <span class="c1"># organs colored by their weighted dose</span>
 </code></pre></div>
 <p>Both maps outline the phantom's regions (organ boundaries in thin white lines with a dark
 edge, readable on every color of <code>jet</code>) so you can see
 which organ each part of the dose falls in. Choose the boundaries with <code>outlines=</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>                      <span class="c1"># every organ boundary (default)</span>
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">outlines</span><span class="o">=</span><span class="s2">"group"</span><span class="p">)</span>    <span class="c1"># only between tissue groups</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">outlines</span><span class="o">=</span><span class="s2">"body"</span><span class="p">)</span>     <span class="c1"># skin outline only</span>
-<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">outlines</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>       <span class="c1"># no outlines</span>
-<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">outline_style</span><span class="o">=</span><span class="p">{</span><span class="s2">"color"</span><span class="p">:</span> <span class="s2">"black"</span><span class="p">,</span> <span class="s2">"halo"</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>                      <span class="c1"># every organ boundary (default)</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">outlines</span><span class="o">=</span><span class="s2">"group"</span><span class="p">)</span>    <span class="c1"># only between tissue groups</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">outlines</span><span class="o">=</span><span class="s2">"body"</span><span class="p">)</span>     <span class="c1"># skin outline only</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">outlines</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>       <span class="c1"># no outlines</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">outline_style</span><span class="o">=</span><span class="p">{</span><span class="s2">"color"</span><span class="p">:</span> <span class="s2">"black"</span><span class="p">,</span> <span class="s2">"halo"</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
 </code></pre></div>
 <p>The outlines are drawn in the middle plane of the map slab. For an MRCP phantom they are the
 exact edges of the cut tetrahedra; for voxel and ORNL phantoms they follow the voxels (or a

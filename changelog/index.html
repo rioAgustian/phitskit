@@ -2188,10 +2188,54 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#unreleased" class="md-nav__link">
+  <a href="#0153-2026-12-22" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Unreleased
+        0.15.3 — 2026-12-22
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0152-released-with-0153" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.15.2 — released with 0.15.3
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0151-released-with-0153" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.15.1 — released with 0.15.3
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0150-2026-12-22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.15.0 — 2026-12-22
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0144-2026-12-21-released-with-0150" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.14.4 — 2026-12-21 (released with 0.15.0)
       
     </span>
   </a>
@@ -2541,10 +2585,54 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
-  <a href="#unreleased" class="md-nav__link">
+  <a href="#0153-2026-12-22" class="md-nav__link">
     <span class="md-ellipsis">
       
-        Unreleased
+        0.15.3 — 2026-12-22
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0152-released-with-0153" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.15.2 — released with 0.15.3
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0151-released-with-0153" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.15.1 — released with 0.15.3
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0150-2026-12-22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.15.0 — 2026-12-22
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0144-2026-12-21-released-with-0150" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.14.4 — 2026-12-21 (released with 0.15.0)
       
     </span>
   </a>
@@ -2888,8 +2976,86 @@
 
 
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
-<h2 id="unreleased">Unreleased<a class="headerlink" href="#unreleased" title="Permanent link">&para;</a></h2>
+<h2 id="0153-2026-12-22">0.15.3 — 2026-12-22<a class="headerlink" href="#0153-2026-12-22" title="Permanent link">&para;</a></h2>
+<p>The first release after 0.15.0; it includes the changes of 0.15.1 and 0.15.2.</p>
+<p><strong>Clearer error when the beam misses the phantom</strong></p>
 <ul>
+<li>"the beam axis misses the phantom" now also gives the target point, the beam direction and the
+  range of the phantom's coordinates, and points to <code>pk.TumorSphere.at</code>.</li>
+<li>The "In one call" example of the BNCT dosimetry guide placed its tumor at z = 160 cm, above
+  the head of the phantoms. It now uses <code>pk.TumorSphere.at(ph, "brain", ...)</code>.</li>
+<li>Several examples of the BNCT guide used beam directions that <code>simulate_bnct</code> refuses because the
+  BSA would cut into the shoulder, and an organ name that the MRCP phantoms do not have. They now
+  use directions that clear the body (<code>direction="-z"</code>, or a tilt of 30 degrees or more).</li>
+</ul>
+<h2 id="0152-released-with-0153">0.15.2 — released with 0.15.3<a class="headerlink" href="#0152-released-with-0153" title="Permanent link">&para;</a></h2>
+<ul>
+<li><code>res.criteria()</code> and <code>res.summary()</code> of a BSA run mark a criterion <code>"undetermined"</code> when the run
+  counted nothing for it. Before, a gamma or fast-neutron dose of exactly 0 in a short run was
+  marked as a pass. Its relative error is now <code>nan</code>.</li>
+</ul>
+<h2 id="0151-released-with-0153">0.15.1 — released with 0.15.3<a class="headerlink" href="#0151-released-with-0153" title="Permanent link">&para;</a></h2>
+<p><strong>Progress and stopping of PHITS runs, simpler BSA tables and names</strong></p>
+<ul>
+<li>The progress bar of every PHITS run keeps its clock moving between batches and says what PHITS
+  is doing ("initializing", "batch 3 of 100 running"). Before, it stood still until the end of a
+  batch, about 5 minutes with the defaults of <code>pk.simulate_bsa()</code>. When PHITS stops early because
+  the weight windows are stable, the bar says so.</li>
+<li><code>pk.simulate_bsa()</code> splits the main run into up to 100 batches by default (was 10), so the bar
+  moves about every 30 s. Finished runs with the old default are still loaded.</li>
+<li>
+<p>Pressing "Interrupt kernel" several times no longer disturbs stopping PHITS.</p>
+</li>
+<li>
+<p><code>res.summary()</code> of a BSA run, the BSA references and the dump plot labels write cm² and φ
+  instead of cm2 and phi.</p>
+</li>
+<li><code>res.criteria()</code> drops the <code>margin</code>, <code>margin_2sigma</code> and <code>pass_2sigma</code> columns. <code>pass</code> compares
+  the value with the limit; <code>adjusted</code> is the value moved by <code>k</code> standard errors towards failing.
+  The <code>symbol</code> column (φ_epi, J/φ, ...) replaces <code>key</code>; <code>res.beam_quality()</code> keeps its keys.</li>
+<li>BSA materials go by their real names: <code>bsa.plot_3d(opacity={"Pb": 0.35, "polyethylene": 0.2})</code>,
+  also in <code>include</code>, <code>exclude</code>, <code>bsa.materials()</code>, <code>bsa.model().table()</code> and <code>pk.BSA_MATERIALS</code>.
+  The old lowercase keys (<code>"pb"</code>, <code>"pe"</code>, <code>"lifpe"</code>, ...) are still accepted.</li>
+<li><code>pk.load_bsa()</code> takes <code>"kansai"</code> and <code>"ardana-sardjono"</code> (or <code>"R-0223"</code>) only; the other aliases
+  (<code>"ompu"</code>, <code>"neucure"</code>, <code>"ardana"</code>, ...) are gone, and the documentation shows R-0223 only.</li>
+<li>The PHITS inputs are unchanged, so finished runs are still found.</li>
+</ul>
+<h2 id="0150-2026-12-22">0.15.0 — 2026-12-22<a class="headerlink" href="#0150-2026-12-22" title="Permanent link">&para;</a></h2>
+<p><strong>Real boron concentrations in the transport</strong></p>
+<ul>
+<li><code>pk.simulate_bnct(..., protocol=proto)</code> now puts the 10B concentration of the protocol in every
+  organ material and makes the GTV a region of its own with the tumor concentration, so the
+  neutrons absorbed by the boron are taken out of the field (<code>boron_method="explicit"</code>, the new
+  default; ORNL and MRCP phantoms; one PHITS run per set of concentrations). Without <code>protocol</code>
+  it uses <code>pk.BNCTProtocol()</code>.</li>
+<li><strong>Changed default:</strong> <code>boron_method="scaled"</code> is the method of the earlier versions: 1 ppm
+  everywhere, the boron dose scaled afterwards, one run for every concentration. In the ORNL
+  adult male it overestimates the mean GTV dose by 5 % at 40 ppm and 20 % at 150 ppm.
+  Pass it to reproduce earlier results or to scan concentrations.</li>
+<li>The ICRP 110 voxel phantoms support <code>"scaled"</code> only: they use it by default, with a warning.</li>
+<li>A finished scaled run in an explicit <code>folder=</code> is loaded with a warning, never overwritten.</li>
+<li>Fixed: <code>mean_rel_err</code> of <code>target_table</code> (and of the report) treated the mesh bins as
+  independent and was 2 to 7 times too small. It now comes from the GTV region tally of an
+  explicit run, else from the bins with their correlation. The doses do not change.</li>
+<li><code>res.boron_method</code> and the dose report say which method was used. An explicit run warns when
+  it is evaluated with a protocol of other concentrations.</li>
+</ul>
+<h2 id="0144-2026-12-21-released-with-0150">0.14.4 — 2026-12-21 (released with 0.15.0)<a class="headerlink" href="#0144-2026-12-21-released-with-0150" title="Permanent link">&para;</a></h2>
+<p><strong>Clearer BSA tables and plots</strong></p>
+<ul>
+<li><code>pk.load_bsa("ardana-sardjono")</code> offers one design, the optimal R-0223. The other candidates
+  of the search (<code>"R-0231"</code>, <code>"S1-0307"</code>, ...) are no longer selectable; <code>from_vars()</code> still
+  takes nine numbers for advanced use.</li>
+<li><code>dimensions()</code> of the Ardana &amp; Sardjono BSA drops the <code>status</code> column and the <code>design</code> row;
+  the remaining columns are parameter, value, unit and note. The Kansai table keeps its
+  status column, which says which dimensions are published and which are estimated.</li>
+<li><code>bsa.plot()</code> and <code>bsa.plot_3d()</code>: material names in sentence case with spaces
+  ("Lead fluoride", not "lead_fluoride"); the beam-port label stays inside the plot.</li>
+<li><code>bsa.materials()</code>: the material keys of a BSA, for <code>plot_3d(include=..., exclude=...)</code>.
+  <code>bsa.plot_3d()</code> gains <code>include=</code> and names the valid keys when it gets an unknown one.</li>
+<li>Arguments of the beam set-up plots (<code>views</code>, <code>window</code>, <code>show_bsa</code>, <code>bsa_opacity</code>, ...) given
+  to <code>bsa.plot()</code> or <code>bsa.plot_3d()</code> raise a <code>TypeError</code> that points to
+  <code>pk.beam_setup(...).plot()</code> / <code>.plot_3d()</code>.</li>
 <li>Notebook <code>06_BNCT_brain_tumor</code>: the BNCT workflow with both BSAs, from the dump spectra to
   the dose report of a brain tumor in the ORNL adult male.</li>
 </ul>

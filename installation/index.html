@@ -2631,14 +2631,18 @@ notebooks are kept on the <code>media</code> branch, so that installing from Git
 <p>Every function that runs PHITS (<code>pk.run_phits</code>, <code>pk.simulate_*</code>) shows a progress bar while
 PHITS works: histories done out of <code>maxcas</code> x <code>maxbch</code>, the batch, the elapsed time and the time
 left.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>PHITS run.inp: [#############-----------------]  43.3% 433,000/1,000,000 histories (batch 13, 2m10s, ETA 2m50s)
+<div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>PHITS run.inp: [#############-----------------]  43.3% 433,000/1,000,000 histories (batch 14 of 30 running, 2m10s, ETA 2m50s)
 </code></pre></div>
-<p>The bar moves once per batch (PHITS reports progress at the end of each batch), so split a long
+<p>The bar moves once per batch, because PHITS reports progress only at the end of each batch; in
+between, the clock runs on and the text says which batch is running. For a smoother bar split a long
 run into several batches with <code>maxbch</code>. With <code>tqdm</code> installed (<code>pip install tqdm</code>) the bar is a
 tqdm bar, which looks better in Jupyter. To print the full PHITS console output as well, use
 <code>pk.run_phits(inp, quiet=False)</code>. To turn the bar off, pass <code>progress=False</code> to <code>pk.run_phits</code>,
 or set the environment variable <code>PHITSKIT_PROGRESS=0</code> for every run (useful for logs and batch
 jobs).</p>
+<p>On Windows, a script that prints a summary into a file (<code>python run.py &gt; log.txt</code>, or a Task
+Scheduler job) needs <code>PYTHONIOENCODING=utf-8</code> for symbols such as φ; without it, <code>print</code> stops with
+a <code>UnicodeEncodeError</code>. Jupyter is not affected.</p>
 <h3 id="stopping-a-phits-run">Stopping a PHITS run<a class="headerlink" href="#stopping-a-phits-run" title="Permanent link">&para;</a></h3>
 <p>Use <strong>Interrupt kernel</strong> in Jupyter (the ■ button, or <code>I</code>, <code>I</code> in command mode), or Ctrl+C in
 a terminal. phitskit stops PHITS together with every process it started (the wrapper script,

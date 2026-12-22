@@ -2456,7 +2456,8 @@
 <p>phitskit includes the Bayesian-optimized version of the beam shaping assembly (BSA) of
 <strong>Ardana &amp; Sardjono (2017)</strong>. The baseline layout was optimized over nine dimensions with a
 multi-fidelity Tree-structured Parzen Estimator search (Optuna, PHITS with weight windows)
-against the five IAEA free-beam criteria. The default is the best compromise design, <strong>R-0223</strong>.</p>
+against the five IAEA free-beam criteria. phitskit offers the best
+compromise design of that search, <strong>R-0223</strong>.</p>
 <p><img alt="Optimized Ardana &amp; Sardjono BSA" src="../../../../images/ardana_sardjono_bsa_section.png" /></p>
 <p>30 MeV, 1 mA protons (uniform disc, 5 cm radius) hit a 0.5 cm Be target (6 cm radius) that sits
 in the first Al moderator. Downstream are:</p>
@@ -2478,7 +2479,7 @@ in the first Al moderator. Downstream are:</p>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a>
 <a id="__codelineno-0-8" name="__codelineno-0-8" href="#__codelineno-0-8"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bsa</span><span class="p">(</span><span class="n">bsa</span><span class="p">,</span> <span class="n">histories</span><span class="o">=</span><span class="mi">10_000_000</span><span class="p">)</span>   <span class="c1"># T-WWG step, then the main run</span>
 <a id="__codelineno-0-9" name="__codelineno-0-9" href="#__codelineno-0-9"></a><span class="nb">print</span><span class="p">(</span><span class="n">res</span><span class="o">.</span><span class="n">summary</span><span class="p">())</span>                          <span class="c1"># includes the published R-0223 values</span>
-<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="n">res</span><span class="o">.</span><span class="n">criteria</span><span class="p">()</span>                                <span class="c1"># the five IAEA criteria, errors, k-sigma margins</span>
+<a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="n">res</span><span class="o">.</span><span class="n">criteria</span><span class="p">()</span>                                <span class="c1"># the five IAEA criteria with errors and limits</span>
 </code></pre></div>
 <p>Every tool for the Kansai BSA works the same way: <code>write_bsa_input</code>, <code>simulate_bsa</code>,
 <code>BSAResult</code>, <code>criteria</code>, weight windows and <code>csg_check</code>
@@ -2541,11 +2542,7 @@ in the first Al moderator. Downstream are:</p>
 </tr>
 </tbody>
 </table>
-<p>Other designs of the search load by label or from their variables:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">pk</span><span class="o">.</span><span class="n">load_bsa</span><span class="p">(</span><span class="s2">"S1-0307"</span><span class="p">)</span>                                  <span class="c1"># labels in pk.ArdanaSardjonoBSA.DESIGNS</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">pk</span><span class="o">.</span><span class="n">ArdanaSardjonoBSA</span><span class="o">.</span><span class="n">from_vars</span><span class="p">([</span><span class="mf">57.69</span><span class="p">,</span> <span class="mf">24.96</span><span class="p">,</span> <span class="mf">10.15</span><span class="p">,</span> <span class="mf">0.7202</span><span class="p">,</span> <span class="mf">5.862</span><span class="p">,</span> <span class="mf">22.41</span><span class="p">,</span> <span class="mf">37.24</span><span class="p">,</span> <span class="mf">7.133</span><span class="p">,</span> <span class="mf">7.955</span><span class="p">])</span>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">pk</span><span class="o">.</span><span class="n">ArdanaSardjonoBSA</span><span class="p">(</span><span class="n">var_1</span><span class="o">=</span><span class="mf">60.0</span><span class="p">,</span> <span class="n">var_6</span><span class="o">=</span><span class="mf">25.0</span><span class="p">)</span>            <span class="c1"># or change any dimension</span>
-</code></pre></div>
+<p>R-0223 is the only design phitskit offers.</p>
 <p><code>reflector_is_margin=True</code> (default) reads <code>var_7</code> as a radial margin, so the reflector radius
 is <code>var_6 + var_7</code> (59.04 cm for R-0223). <code>False</code> uses <code>var_7</code> as the reflector radius itself.</p>
 <h2 id="geometry-and-coordinates">Geometry and coordinates<a class="headerlink" href="#geometry-and-coordinates" title="Permanent link">&para;</a></h2>
@@ -2555,7 +2552,7 @@ is <code>var_6 + var_7</code> (59.04 cm for R-0223). <code>False</code> uses <co
 starts 35 cm upstream. The cone is a single one-sheet <code>kz</code> surface: apex
 <code>z = (var_6 (var_1+var_2+var_3) - 5 var_1) / (var_6 - 5)</code> and <code>tan²θ = ((var_6 - 5)/(var_2 + var_3))²</code>.
 For this, <code>Segment</code> gained <code>r_out_hi</code> (a tapered outer boundary), and <code>BSAModel</code> gained
-<code>surroundings="void"</code>. <code>csg_check()</code> finds no gaps or overlaps for R-0223, for S1-0307 and with
+<code>surroundings="void"</code>. <code>csg_check()</code> finds no gaps or overlaps for R-0223 with
 either reading of <code>var_7</code>.</p>
 <table>
 <thead>
