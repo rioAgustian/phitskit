@@ -73,7 +73,7 @@ res = pk.simulate_bnct(beam, ph, direction="-z", tumor=tum, histories=500_000, t
   `histories` protons, in whole batches (fewer than one batch is taken exactly), for quick
   tests. The doses stay correctly scaled, since they are per source proton; only the statistical
   errors grow. With a spectrum beam, `histories` is the number of source neutrons and photons
-  (default 1,000,000). Short runs are split into at least 20 batches where possible, so the
+  (default 1,000,000). Short runs are split into at least 10 batches where possible, so the
   progress bar advances during the run.
 - `threads`: OpenMP threads of PHITS (`$OMP`). The default is every logical core but two
   (`pk.default_threads()`, at least 1), so the computer stays usable during a run. 0 uses every

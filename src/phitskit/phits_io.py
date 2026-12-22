@@ -624,6 +624,8 @@ class _ProgressBar:
         if not self.started:
             self.started = True
             self._t_start = self._t_batch = time.time()
+            if self._tqdm is not None:
+                self._tqdm.last_print_t = self._t_start      # no loading time in the speed
             self._refresh()
 
     def tick(self):
@@ -649,7 +651,8 @@ class _ProgressBar:
             f = min(n / self.total, 1.0)
             w = 30
             bar = "#" * int(round(w * f)) + "-" * (w - int(round(w * f)))
-            eta = f", ETA {_fmt_time(dt / f - dt)}" if 0 < f < 1 else ""
+            run = time.time() - self._t_start           # without the loading time before batch 1
+            eta = f", ETA {_fmt_time(run / f - run)}" if 0 < f < 1 else ""
             s = (f"\r{self.label}: [{bar}] {100 * f:5.1f}% {n:,}/{self.total:,} histories"
                  f" ({self.status}, {_fmt_time(dt)}{eta})")
         else:

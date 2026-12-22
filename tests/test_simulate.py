@@ -199,7 +199,11 @@ def test_progress_bar_moves_between_batches(monkeypatch, capsys):
     now[0] = 45.0
     capsys.readouterr()
     bar.tick()
+    assert bar._t_start == 30.0
     assert bar.shown == 150 and "150/1,000" in capsys.readouterr().err
+    now[0] = 46.0
+    bar._draw()                                    # 16 s for 16 %, without the 30 s of loading
+    assert "16.0%" in (err := capsys.readouterr().err) and "ETA 1m24s" in err
     now[0] = 500.0
     assert bar.shown == 195
     bar.close(False)                               # stopped: only what PHITS reported

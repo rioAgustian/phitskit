@@ -1965,8 +1965,8 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
         for quick tests. Doses stay correctly scaled either way; only the errors grow.
     batches : int, optional
         Batches of a spectrum beam. PHITS reports its progress at the end of a batch. Default:
-        20 to 100, by ``histories``. A dump keeps its own batches, and a short run of a dump
-        (``histories``) is split into at least 20 (:meth:`phitskit.beam_dump.rebatch`). Neither
+        10 to 50, by ``histories``. A dump keeps its own batches, and a short run of a dump
+        (``histories``) is split into at least 10 (:meth:`phitskit.beam_dump.rebatch`). Neither
         default changes the settings id, so finished runs are still loaded.
     boron_ref_ppm, map_plane, map_resolution, map_thickness, tumor_resolution : see
         :func:`write_bnct_input`.
@@ -2216,7 +2216,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
         if kind == "dump":
             return int(getattr(beam, "maxcas", 1)), int(getattr(beam, "maxbch", 1))
         n = int(1_000_000 if histories is None else histories)
-        mb = batches if batches is not None else min(100, max(20, n // 10_000), n // 100)
+        mb = batches if batches is not None else min(50, max(10, n // 20_000), n // 100)
         mb = max(1, int(mb))
         return int(math.ceil(n / mb)), mb
 
@@ -2248,7 +2248,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
     if kind == "dump":
         tag = beam_fp[:12]
         if hasattr(beam, "rebatch"):           # a short run: enough batches to see it advance
-            split = beam.rebatch(min(20, max(1, beam.histories // 100)))
+            split = beam.rebatch(min(10, max(1, beam.histories // 100)))
             if split is not beam:
                 beam, tag = split, f"{tag}_{split.maxbch}"
         dump_file = run_dir.parent / "_dumps" / f"{bsa_name}_{tag}"

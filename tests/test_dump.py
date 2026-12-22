@@ -108,7 +108,7 @@ def test_rebatch_only_changes_the_batch_labels():
 
 
 def test_short_dump_run_has_batches(tmp_path, monkeypatch):
-    """histories below one dump batch: PHITS still reports 20 times; the run is found again."""
+    """histories below one dump batch: PHITS still reports 10 times; the run is found again."""
     from pathlib import Path
 
     from phitskit.phits_io import _run_plan
@@ -122,8 +122,8 @@ def test_short_dump_run_has_batches(tmp_path, monkeypatch):
     kw = dict(position=(0, -40, 10), direction="+y", folder=tmp_path / "r", verbose=False,
               organ_mesh=None, allow_collision=True)
     res = pk.simulate_bnct(d, ph, **kw)
-    assert _run_plan(tmp_path / "r" / "run.inp")[:2] == (100, 20)
-    assert (res.meta["maxcas"], res.meta["maxbch"]) == (100, 20) and not res.cached
+    assert _run_plan(tmp_path / "r" / "run.inp")[:2] == (200, 10)
+    assert (res.meta["maxcas"], res.meta["maxbch"]) == (200, 10) and not res.cached
     assert pk.simulate_bnct(d, ph, **kw).cached
 
 

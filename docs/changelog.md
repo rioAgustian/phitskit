@@ -19,10 +19,10 @@
   dose report shows % too. Code that reads an old column stops with a `KeyError`. Arrays
   (`res.err`, `res.neutron_err`), `(value, rel_err)` pairs and `max_rel_err=` stay fractions.
 - The progress bar moves during a batch too, at the mean speed of the finished batches. Before, it
-  moved only when a batch ended.
-- `pk.simulate_bnct()` splits short runs into at least 20 batches where possible. Before, a dump run
+  moved only when a batch ended. The time left no longer counts the loading of the phantom.
+- `pk.simulate_bnct()` splits short runs into at least 10 batches where possible. Before, a dump run
   with `histories` of 50,000 or less had one batch, so its bar jumped from 0 % to 100 %. Spectrum
-  beams use 20 to 100 batches by default (was 10). Finished runs are still loaded.
+  beams use 10 to 50 batches by default (was 10). Finished runs are still loaded.
 
 ## 0.15.3 — 2026-12-22
 
