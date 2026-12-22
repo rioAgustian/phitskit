@@ -16,7 +16,7 @@
   (`"ompu"`, `"neucure"`, `"ardana"`, ...) are gone, and the documentation shows R-0223 only.
 - The PHITS inputs are unchanged, so finished runs are still found.
 
-## 0.15.0 — unreleased
+## 0.15.0 — 2026-12-22
 
 **Real boron concentrations in the transport**
 
@@ -37,7 +37,7 @@
 - `res.boron_method` and the dose report say which method was used. An explicit run warns when
   it is evaluated with a protocol of other concentrations.
 
-## 0.14.4 — 2026-12-21
+## 0.14.4 — 2026-12-21 (released with 0.15.0)
 
 **Clearer BSA tables and plots**
 
