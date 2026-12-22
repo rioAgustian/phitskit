@@ -36,8 +36,8 @@ be made available ... due to commercial reasons", Hu et al. 2022). What is publi
   apertures; 5 cm and 10 cm long with a 120 mm aperture (IAEA CRCP-BOR-002 Table X-1).
 * The BSA exit (Pb surface) 8 cm upstream of the collimator exit (source plane at
   z = -8 cm in Hu et al. 2022).
-* Measured epithermal flux 1.2e9 /cm2/s at the port (Tanaka et al., Appl. Radiat. Isot. 69
-  (2011) 1642); fast-neutron dose per epithermal fluence 6.6e-13 Gy cm2 (IAEA Table 27).
+* Measured epithermal flux 1.2e9 /cm²/s at the port (Tanaka et al., Appl. Radiat. Isot. 69
+  (2011) 1642); fast-neutron dose per epithermal fluence 6.6e-13 Gy cm² (IAEA Table 27).
 
 Every other dimension was **estimated** by scaling IAEA Fig. X-1 (the Kansai BSA drawing),
 using the 12 cm collimator aperture and the 19 cm target as rulers (about 0.11 cm per pixel of
@@ -51,11 +51,14 @@ from __future__ import annotations
 import hashlib
 import json
 import math
+import re
 import time
 from dataclasses import dataclass, field, fields
 from pathlib import Path
 
 import numpy as np
+
+from .naming import LabelDict
 
 __all__ = ["BSAMaterial", "Segment", "Slab", "BSAModel", "KansaiBSA", "BSA_MODELS", "load_bsa",
            "write_bsa_input", "simulate_bsa", "BSAResult", "read_port_spectrum",
@@ -80,6 +83,14 @@ BEAM_LIMITS = {
     "tecdoc1223": {"phi_epi": ("min", 1.0e9), "th_epi": ("max", 0.05), "J_phi": ("min", 0.7),
                    "Df_phi": ("max", 2.0e-13), "Dg_phi": ("max", 2.0e-13)},
 }
+
+
+# criterion key -> (name, symbol) shown in tables and summaries
+_CRITERIA = {"phi_epi": ("epithermal flux φ_epi (1/cm²/s)", "φ_epi"),
+             "th_epi": ("thermal / epithermal flux", "φ_th/φ_epi"),
+             "J_phi": ("epithermal current / flux", "J/φ"),
+             "Df_phi": ("fast-neutron dose / flux (Gy cm²)", "D_f/φ"),
+             "Dg_phi": ("gamma dose / flux (Gy cm²)", "D_γ/φ")}
 
 
 # --------------------------------------------------------------------------- materials
@@ -143,38 +154,57 @@ def _lif_pe(lif_mass_fraction=0.5):
 
 _LIFPE_COMP, _LIFPE_DENS = _lif_pe(0.5)
 
+
+class _MaterialDict(LabelDict):
+    """Materials by name (``"Pb"``, ``"polyethylene"``). The match ignores case, and the keys
+    of phitskit <= 0.14.4 (``"pe"``, ``"lifpe"``) are still found."""
+
+    _OLD = {"pe": "polyethylene", "lifpe": "LiF-polyethylene"}
+
+    def _resolve(self, key):
+        if isinstance(key, str):
+            key = self._OLD.get(key.lower(), key)
+        return super()._resolve(key)
+
+
+def material_key(name: str) -> str:
+    """The key of :data:`BSA_MATERIALS` that ``name`` refers to; unknown names (and ``"void"``)
+    are returned unchanged."""
+    return BSA_MATERIALS.canonical(name) if name in BSA_MATERIALS else name
+
+
 # Compositions and densities of the PHITS predefined material database
 # (predefined_material.dat, PHITS manual appendix "Predefined materials").
-BSA_MATERIALS = {
-    "be": BSAMaterial("be", "beryllium_target", 1.848, (("Be", 1.0),), "BERYLLIUM", "be.20t",
+BSA_MATERIALS = _MaterialDict({
+    "Be": BSAMaterial("Be", "beryllium_target", 1.848, (("Be", 1.0),), "BERYLLIUM", "be.20t",
                       "#7FB3D5"),
     "water": BSAMaterial("water", "cooling_water", 1.0,
                          _fractions((("H", 0.1118983), ("O", 0.8881017))), "WATER", "lwtr.20t",
                          "#5DADE2"),
-    "pb": BSAMaterial("pb", "lead", 11.35, (("Pb", 1.0),), "LEAD", None, "#4D5656"),
-    "fe": BSAMaterial("fe", "iron", 7.874, (("Fe", 1.0),), "IRON", None, "#A04000"),
-    "al": BSAMaterial("al", "aluminum", 2.6989, (("Al", 1.0),), "ALUMINUM", None, "#D5D8DC"),
-    "caf2": BSAMaterial("caf2", "calcium_fluoride", 3.18,
+    "Pb": BSAMaterial("Pb", "lead", 11.35, (("Pb", 1.0),), "LEAD", None, "#4D5656"),
+    "Fe": BSAMaterial("Fe", "iron", 7.874, (("Fe", 1.0),), "IRON", None, "#A04000"),
+    "Al": BSAMaterial("Al", "aluminum", 2.6989, (("Al", 1.0),), "ALUMINUM", None, "#D5D8DC"),
+    "CaF2": BSAMaterial("CaF2", "calcium_fluoride", 3.18,
                         _fractions((("F", 1.547576), ("Ca", 1.632424))), "CAF2", None, "#F7DC6F"),
-    "cd": BSAMaterial("cd", "cadmium", 8.65, (("Cd", 1.0),), "CADMIUM",
+    "Cd": BSAMaterial("Cd", "cadmium", 8.65, (("Cd", 1.0),), "CADMIUM",
                       None, "#8E44AD",
                       description="cadmium (thermal neutron filter)"),
-    "pe": BSAMaterial("pe", "polyethylene", 0.93,
+    "polyethylene": BSAMaterial("polyethylene", "polyethylene", 0.93,
                       _fractions((("H", 0.1336583), ("C", 0.7963417))), "PE", "poly.20t",
                       "#F2F3F4"),
-    "lifpe": BSAMaterial("lifpe", "LiF-polyethylene", _LIFPE_DENS,
+    "LiF-polyethylene": BSAMaterial("LiF-polyethylene", "LiF-polyethylene", _LIFPE_DENS,
                          _LIFPE_COMP, None, "poly.20t", "#82E0AA",
                       description="polyethylene + natural LiF (50/50 by mass)"),
     # materials of the Ardana & Sardjono BSA (densities and compositions of the authors' input)
-    "lif": BSAMaterial("lif", "lithium_fluoride", 2.635,
+    "LiF": BSAMaterial("LiF", "lithium_fluoride", 2.635,
                        _fractions((("Li", 0.267275), ("F", 0.731667))), None, None, "#58D68D",
                       description="lithium fluoride (natural Li)"),
-    "b4c": BSAMaterial("b4c", "boron_carbide", 2.52,
+    "B4C": BSAMaterial("B4C", "boron_carbide", 2.52,
                        _fractions((("B", 0.782492), ("C", 0.217329))), None, None, "#6E2C00",
                       description="boron carbide (natural B)"),
-    "pbf2": BSAMaterial("pbf2", "lead_fluoride", 7.55,
+    "PbF2": BSAMaterial("PbF2", "lead_fluoride", 7.55,
                         _fractions((("Pb", 207.2), ("F", 2 * 18.998403))), None, None, "#F0B27A"),
-    "bi": BSAMaterial("bi", "bismuth", 9.78, (("Bi", 1.0),), None, None, "#48C9B0"),
+    "Bi": BSAMaterial("Bi", "bismuth", 9.78, (("Bi", 1.0),), None, None, "#48C9B0"),
     "tissue": BSAMaterial("tissue", "ICRU_soft_tissue", 1.0,
                           (("H", 0.101172), ("C", 0.111), ("N", 0.026), ("O", 0.761828)),
                           "TISSUEICRU", "lwtr.20t", "#F5B7B1",
@@ -184,7 +214,7 @@ BSA_MATERIALS = {
                        _fractions((("C", 1.503641e-07), ("N", 0.0009099761),
                                    ("O", 0.0002792591), ("Ar", 1.545449e-05))), "AIR", None,
                        "#FBFCFC", gas=True),
-}
+})
 
 
 # --------------------------------------------------------------------------- generic geometry
@@ -201,6 +231,9 @@ class Segment:
     material: str
     name: str
     r_out_hi: float | None = None
+
+    def __post_init__(self):
+        self.material = material_key(self.material)
 
     @property
     def r_hi(self) -> float:
@@ -325,8 +358,9 @@ class BSAModel:
         return used
 
     def materials(self):
-        """The materials of the assembly as a pandas DataFrame: ``key`` (what ``include`` and
-        ``exclude`` of :meth:`plot_3d` take), ``name``, density and the parts made of it."""
+        """The materials of the assembly as a pandas DataFrame: ``key`` (what ``include``,
+        ``exclude`` and ``opacity`` of :meth:`plot_3d` take, e.g. ``"Pb"``),
+        ``name``, density and the parts made of it."""
         import pandas as pd
 
         parts: dict[str, list] = {}
@@ -513,8 +547,8 @@ class KansaiBSA:
     lif_mass_fraction: float = 0.5
 
     RUN_NAME = "bsa_kansai"
-    REFERENCE = ("measured at C-BENS: epithermal flux 1.2e9 /cm2/s (Tanaka et al. 2011); "
-                 "fast dose/flux 6.6e-13 Gy cm2 (IAEA CRCP-BOR-002 Table 27)")
+    REFERENCE = ("measured at C-BENS: epithermal flux 1.2e9 /cm²/s (Tanaka et al. 2011); "
+                 "fast dose/flux 6.6e-13 Gy cm² (IAEA CRCP-BOR-002 Table 27)")
 
     _STATUS = {
         "collimator_diameter": (_PUB, "Kansai: 100, 120, 150 mm apertures (IAEA CRCP-BOR-002 Table X-1)"),
@@ -602,54 +636,54 @@ class KansaiBSA:
         z = self.target_z - self.rear_pb_length
         slab("target_assembly_upstream_of_Be", self.rear_pb_length,
              [(self.bore_radius, "void", "beam/target_bore"),
-              (self.r_pb_rear, "pb", "Pb_around_target"),
-              (R, "pe", "polyethylene_shield")], 1)
+              (self.r_pb_rear, "Pb", "Pb_around_target"),
+              (R, "polyethylene", "polyethylene_shield")], 1)
         slab("Be_target", self.t_target,
-             [(rt, "be", "Be_target"),
+             [(rt, "Be", "Be_target"),
               (self.bore_radius, "void", "gap_around_target"),
-              (self.r_pb_rear, "pb", "Pb_around_target"),
-              (R, "pe", "polyethylene_shield")], 1)
+              (self.r_pb_rear, "Pb", "Pb_around_target"),
+              (R, "polyethylene", "polyethylene_shield")], 1)
         slab("cooling_water", self.t_cooling_water,
              [(rt, "water", "cooling_water"),
               (self.bore_radius, "void", "gap_around_target"),
-              (self.r_pb_rear, "pb", "Pb_around_target"),
-              (R, "pe", "polyethylene_shield")], 1)
+              (self.r_pb_rear, "Pb", "Pb_around_target"),
+              (R, "polyethylene", "polyethylene_shield")], 1)
         slab("Pb_moderator", self.t_pb_moderator,
-             [(self.r_moderator, "pb", "Pb_moderator"),
-              (self.r_pb_rear, "pb", "Pb_reflector"),
-              (R, "pe", "polyethylene_shield")], 1)
+             [(self.r_moderator, "Pb", "Pb_moderator"),
+              (self.r_pb_rear, "Pb", "Pb_reflector"),
+              (R, "polyethylene", "polyethylene_shield")], 1)
         slab("Fe", self.t_fe,
-             [(self.r_moderator, "fe", "Fe_moderator"),
-              (self.r_pb_mid, "pb", "Pb_reflector"),
-              (R, "pe", "polyethylene_shield")], 2)
+             [(self.r_moderator, "Fe", "Fe_moderator"),
+              (self.r_pb_mid, "Pb", "Pb_reflector"),
+              (R, "polyethylene", "polyethylene_shield")], 2)
         slab("Al", self.t_al,
-             [(self.r_moderator, "al", "Al_moderator"),
-              (self.r_pb_mid, "pb", "Pb_reflector"),
-              (R, "pe", "polyethylene_shield")], 4)
+             [(self.r_moderator, "Al", "Al_moderator"),
+              (self.r_pb_mid, "Pb", "Pb_reflector"),
+              (R, "polyethylene", "polyethylene_shield")], 4)
         slab("CaF2", self.t_caf2,
-             [(self.r_caf2, "caf2", "CaF2_moderator"),
-              (self.r_moderator, "al", "Al_sleeve"),
-              (self.r_pb_front, "pb", "Pb_reflector"),
-              (R, "pe", "polyethylene_shield")], 8)
+             [(self.r_caf2, "CaF2", "CaF2_moderator"),
+              (self.r_moderator, "Al", "Al_sleeve"),
+              (self.r_pb_front, "Pb", "Pb_reflector"),
+              (R, "polyethylene", "polyethylene_shield")], 8)
         slab("Al_front", self.t_al_front,
-             [(self.r_moderator, "al", "Al_front"),
-              (self.r_pb_front, "pb", "Pb_reflector"),
-              (R, "pe", "polyethylene_shield")], 16)
+             [(self.r_moderator, "Al", "Al_front"),
+              (self.r_pb_front, "Pb", "Pb_reflector"),
+              (R, "polyethylene", "polyethylene_shield")], 16)
         slab("Cd_filter", self.t_cd,
-             [(self.r_moderator, "cd", "Cd_filter"),
-              (self.r_pb_front, "pb", "Pb_reflector"),
-              (R, "pe", "polyethylene_shield")], 16)
+             [(self.r_moderator, "Cd", "Cd_filter"),
+              (self.r_pb_front, "Pb", "Pb_reflector"),
+              (R, "polyethylene", "polyethylene_shield")], 16)
         slab("Pb_gamma_shield", self.t_gamma_pb,
-             [(self.r_collimator_plate, "pb", "Pb_gamma-ray_shield"),
-              (R, "pe", "polyethylene_shield")], 16)
+             [(self.r_collimator_plate, "Pb", "Pb_gamma-ray_shield"),
+              (R, "polyethylene", "polyethylene_shield")], 16)
         slab("collimator", self.t_collimator,
              [(ra, "air", "collimator_aperture"),
-              (self.r_collimator_plate, "lifpe", "LiF-polyethylene_collimator"),
+              (self.r_collimator_plate, "LiF-polyethylene", "LiF-polyethylene_collimator"),
               (R, "air", "air_beside_collimator")], 16)
         if self.collimator_extension > 0:
             slab("extension_collimator", self.collimator_extension,
                  [(ra, "air", "extension_aperture"),
-                  (ra + self.extension_wall, "lifpe", "LiF-polyethylene_extension"),
+                  (ra + self.extension_wall, "LiF-polyethylene", "LiF-polyethylene_extension"),
                   (R, "air", "air_beside_extension")], 16)
         assert abs(z - self.port_z) < 1e-6
         notes = [f"{f}: {self._STATUS[f][0]}" for f in self._STATUS if self._STATUS[f][0] != _PUB]
@@ -734,9 +768,9 @@ class ArdanaSardjonoBSA:
     design: str = "R-0223"
 
     RUN_NAME = "bsa_ardana_sardjono"
-    REFERENCE = ("optimization study, design R-0223 (PHITS, 1e8 histories): epithermal flux 7.03e8 /cm2/s, "
-                 "th/epi 0.0307, J/phi 0.671, fast dose/flux 4.93e-13, gamma dose/flux "
-                 "3.97e-14 Gy cm2")
+    REFERENCE = ("optimization study, design R-0223 (PHITS, 1e8 histories): epithermal flux 7.03e8 /cm²/s, "
+                 "th/epi 0.0307, J/φ 0.671, fast dose/flux 4.93e-13, gamma dose/flux "
+                 "3.97e-14 Gy cm²")
 
     # supplement Table S1: design variables (cm) of the optimal design. Only R-0223 is offered;
     # the other candidates of the search were dropped in 0.14.4.
@@ -850,24 +884,24 @@ class ArdanaSardjonoBSA:
                 S.append(Slab(name, round(a, 6), round(b, 6), [Segment(*g) for g in segs], imp))
 
         bore = [(self.beamline_bore, "void", "beam_line_vacuum"),
-                (self.beamline_radius, "al", "Al_beam_pipe")]
-        refl = [(Rr, "pbf2", "PbF2_reflector"), (R, "pb", "Pb_gamma_shield")]
+                (self.beamline_radius, "Al", "Al_beam_pipe")]
+        refl = [(Rr, "PbF2", "PbF2_reflector"), (R, "Pb", "Pb_gamma_shield")]
         slab("Pb_shield_behind_the_reflector", zr, zr + self.var_8,
-             bore + [(R, "pb", "Pb_gamma_shield")])
+             bore + [(R, "Pb", "Pb_gamma_shield")])
         slab("beam_line", zr + self.var_8, 0.0, bore + refl)
         slab("Be_target", 0.0, self.target_thickness,
-             [(self.target_radius, "be", "Be_target"), (r6, "al", "Al_moderator_1")] + refl)
-        slab("moderator_1", self.target_thickness, z1, [(r6, "al", "Al_moderator_1")] + refl, 2)
+             [(self.target_radius, "Be", "Be_target"), (r6, "Al", "Al_moderator_1")] + refl)
+        slab("moderator_1", self.target_thickness, z1, [(r6, "Al", "Al_moderator_1")] + refl, 2)
         rz2 = r6 - (r6 - ra) * self.var_2 / (self.var_2 + self.var_3)    # cone radius at z2
-        slab("moderator_2", z1, z2, [(r6, "al", "Al_moderator_2_tapered", rz2)] + refl, 4)
+        slab("moderator_2", z1, z2, [(r6, "Al", "Al_moderator_2_tapered", rz2)] + refl, 4)
         slab("fast-neutron_filter", z2, z3,
-             [(rz2, "lif", "LiF_fast-neutron_filter_tapered", ra)] + refl, 8)
+             [(rz2, "LiF", "LiF_fast-neutron_filter_tapered", ra)] + refl, 8)
         slab("thermal-neutron_filter", z3, z4,
-             [(ra, "b4c", "B4C_thermal-neutron_filter")] + refl, 16)
-        slab("gamma_filter", z4, z5, [(ra, "pb", "Pb_gamma_filter")] + refl, 16)
+             [(ra, "B4C", "B4C_thermal-neutron_filter")] + refl, 16)
+        slab("gamma_filter", z4, z5, [(ra, "Pb", "Pb_gamma_filter")] + refl, 16)
         slab("aperture", z5, z6,
-             [(ra, "void", "aperture_vacuum"), (ra + self.aperture_wall, "bi", "Bi_aperture"),
-              (R, "pb", "Pb_gamma_shield_axial")], 16)
+             [(ra, "void", "aperture_vacuum"), (ra + self.aperture_wall, "Bi", "Bi_aperture"),
+              (R, "Pb", "Pb_gamma_shield_axial")], 16)
         notes = [f"design {self.design}; var_7 read as "
                  + ("a margin over var_6" if self.reflector_is_margin else "the reflector radius"),
                  "outside and exit plane are vacuum, as in the authors' input"]
@@ -904,25 +938,22 @@ class ArdanaSardjonoBSA:
         return f"<ArdanaSardjonoBSA\n{self.summary()}>"
 
 
-BSA_MODELS = {"kansai": KansaiBSA, "ardana_sardjono": ArdanaSardjonoBSA}
+BSA_MODELS = {"kansai": KansaiBSA, "ardana-sardjono": ArdanaSardjonoBSA}
 
 
 def load_bsa(name: str = "kansai", **kw):
-    """A BSA model by name; keyword arguments set its parameters.
+    """One of the two BSA models by name; keyword arguments set its parameters.
 
-    ``"kansai"`` (:class:`KansaiBSA`) or ``"ardana-sardjono"`` (:class:`ArdanaSardjonoBSA`,
-    the optimized design R-0223; also ``"ardana"`` or ``"R-0223"``).
+    ``"kansai"`` is the :class:`KansaiBSA`; ``"ardana-sardjono"`` (or ``"R-0223"``) is the
+    :class:`ArdanaSardjonoBSA` with the optimized design R-0223. Case, spaces, ``-`` and ``_``
+    do not matter.
     """
-    key = name.lower().replace(" ", "").replace("-", "").replace("_", "").replace("&", "")
-    for label in ArdanaSardjonoBSA.DESIGNS:
-        if key == label.lower().replace("-", ""):
-            return ArdanaSardjonoBSA.from_vars(label, **kw)
-    aliases = {"kansai": "kansai", "kbmc": "kansai", "ompu": "kansai", "neucure": "kansai",
-               "cbens": "kansai", "osaka": "kansai", "ardanasardjono": "ardana_sardjono",
-               "ardana": "ardana_sardjono", "ardanaandsardjono": "ardana_sardjono"}
-    if key not in aliases:
-        raise ValueError(f"unknown BSA '{name}'; available: {sorted(BSA_MODELS)}")
-    return BSA_MODELS[aliases[key]](**kw)
+    key = re.sub(r"[\s_&-]", "", str(name).lower())
+    models = {"kansai": KansaiBSA, "ardanasardjono": ArdanaSardjonoBSA, "r0223": ArdanaSardjonoBSA}
+    if key not in models:
+        raise ValueError(f"unknown BSA '{name}'; available: 'kansai' and 'ardana-sardjono' "
+                         "(design R-0223)")
+    return models[key](**kw)
 
 
 # --------------------------------------------------------------------------- PHITS input
@@ -933,9 +964,9 @@ def _as_model(bsa) -> tuple:
 
 
 def kerma_constant(material: str = "tissue") -> float:
-    """``C`` of the kerma multiplier ``(C m 1 -4)`` / ``(C m -5 -6)``: Gy per (MeV barn / cm2).
+    """``C`` of the kerma multiplier ``(C m 1 -4)`` / ``(C m -5 -6)``: Gy per (MeV barn / cm²).
 
-    ``C = 1.602177e-10 [Gy g/MeV] * n [atoms/g] * 1e-24 [cm2/barn]`` with ``n`` the total number
+    ``C = 1.602177e-10 [Gy g/MeV] * n [atoms/g] * 1e-24 [cm²/barn]`` with ``n`` the total number
     of atoms per gram of the material, because PHITS multiplies the fluence by the
     cross section and heating number per atom of the mixture.
     """
@@ -1018,7 +1049,7 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
     ``<stem>_flux_xz.out``    neutron fluence map
     ========================  ==================================================================
 
-    Units: 1/cm2/source proton and Gy/source proton. ``C`` is :func:`kerma_constant`.
+    Units: 1/cm²/source proton and Gy/source proton. ``C`` is :func:`kerma_constant`.
     Physics: ``negs = -1`` (kerma approximation, no electron transport), ``igamma = 2``
     (EBITEM photon de-excitation), ``dmax(1) = dmax(2) = 200`` MeV (JENDL-5 proton and neutron
     data where the PHITS package has them, 9Be proton data included; models elsewhere).
@@ -1104,10 +1135,10 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
     for k in mats:
         p = getattr(params, "lif_mass_fraction", 0.5)
         m = BSA_MATERIALS[k]
-        if k == "lifpe" and abs(p - 0.5) > 1e-12:
+        if k == "LiF-polyethylene" and abs(p - 0.5) > 1e-12:
             comp, dens = _lif_pe(p)
-            m = BSAMaterial("lifpe", f"polyethylene + natural LiF ({100*p:g}% LiF by mass)", dens,
-                            comp, None, "poly.20t", m.color)
+            m = BSAMaterial(k, f"polyethylene + natural LiF ({100*p:g}% LiF by mass)", dens, comp,
+                            None, "poly.20t", m.color)
         L += m.lines(matno[k], predefined_materials)
     L.append("")
 
@@ -1148,7 +1179,7 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
         else:
             m = BSA_MATERIALS[g.material]
             dens = m.density
-            if g.material == "lifpe" and params is not None:
+            if g.material == "LiF-polyethylene" and params is not None:
                 dens = _lif_pe(getattr(params, "lif_mass_fraction", 0.5))[1]
             head = f"  {n:<5d}  {matno[g.material]:<3d} {-dens:<11.6g}"
         rows.append(f"{head} {expr:<24s} $ {s.name}: {g.name}")
@@ -1339,7 +1370,7 @@ def _bin_fraction(lo, hi, a, b):
 
 def read_port_spectrum(path) -> dict:
     """Read ``<stem>_port.out`` -> ``{"e_lo", "e_hi", "neutron", "neutron_err", "photon",
-    "photon_err"}`` (fluence per energy bin per source proton, 1/cm2)."""
+    "photon_err"}`` (fluence per energy bin per source proton, 1/cm²)."""
     from .tally import read_tally
 
     t = read_tally(path)
@@ -1374,8 +1405,8 @@ def _read_rows(path):
 def read_beam_quantities(folder, stem="run") -> dict:
     """Read the criterion tallies of a BSA run -> ``{name: (value, rel_err)}`` per source proton.
 
-    Names: ``phi_th``, ``phi_epi``, ``phi_fast`` [1/cm2], ``J_th``, ``J_epi``, ``J_fast``
-    [1/cm2], ``D_fast``, ``D_gamma`` [Gy].
+    Names: ``phi_th``, ``phi_epi``, ``phi_fast`` [1/cm²], ``J_th``, ``J_epi``, ``J_fast``
+    [1/cm²], ``D_fast``, ``D_gamma`` [Gy].
     """
     folder = Path(folder)
     out = {}
@@ -1404,10 +1435,10 @@ def _ratio(a, b):
 class BSAResult:
     """Port spectra and free-beam quantities of a BSA run.
 
-    ``neutron`` and ``photon`` are fluences per energy bin per source proton [1/cm2], averaged
+    ``neutron`` and ``photon`` are fluences per energy bin per source proton [1/cm²], averaged
     over the collimator aperture just beyond the port. ``quantities`` holds the criterion
     tallies (:func:`read_beam_quantities`). Fluxes at the nominal current are
-    ``value * PROTONS_PER_MA * current_mA`` [1/cm2/s].
+    ``value * PROTONS_PER_MA * current_mA`` [1/cm²/s].
     """
 
     e_lo: np.ndarray
@@ -1433,7 +1464,7 @@ class BSAResult:
         """Integrated flux in ``[emin, emax]`` MeV from the spectrum, and its relative error.
 
         Bins cut by a limit are split assuming a constant flux per unit lethargy.
-        Units: 1/cm2/s at ``current_mA`` (``per_mA=True``) or 1/cm2/source proton.
+        Units: 1/cm²/s at ``current_mA`` (``per_mA=True``) or 1/cm²/source proton.
         """
         v = getattr(self, particle)
         e = getattr(self, particle + "_err")
@@ -1447,7 +1478,7 @@ class BSAResult:
     @property
     def components(self) -> dict:
         """Thermal (< 0.5 eV), epithermal (0.5 eV - 10 keV) and fast (> 10 keV) neutron flux
-        and the photon flux [1/cm2/s] from the spectrum, with their flux ratios."""
+        and the photon flux [1/cm²/s] from the spectrum, with their flux ratios."""
         th = self.flux(0, THERMAL_MAX)[0]
         ep = self.flux(THERMAL_MAX, EPITHERMAL_MAX)[0]
         fa = self.flux(EPITHERMAL_MAX)[0]
@@ -1459,9 +1490,9 @@ class BSAResult:
     def beam_quality(self) -> dict:
         """The five free-beam criteria ``{name: (value, rel_err)}``.
 
-        ``phi_epi`` [1/cm2/s at ``current_mA``], ``th_epi`` (thermal / epithermal flux),
+        ``phi_epi`` [1/cm²/s at ``current_mA``], ``th_epi`` (thermal / epithermal flux),
         ``J_phi`` (epithermal current / flux), ``Df_phi`` and ``Dg_phi`` (fast-neutron and
-        photon kerma in ICRU tissue per epithermal fluence, Gy cm2). Ratio errors assume
+        photon kerma in ICRU tissue per epithermal fluence, Gy cm²). Ratio errors assume
         independent tallies.
         """
         if not self.quantities:
@@ -1478,27 +1509,24 @@ class BSAResult:
         """Table of the five criteria against ``limits`` (``"iaea2023"``, ``"tecdoc1223"`` or a
         dict like :data:`BEAM_LIMITS` entries).
 
+        Columns: the criterion, its ``symbol``, the ``value`` and its relative error, the
+        ``limit``, ``adjusted`` and ``pass``. ``pass`` compares ``value`` with the limit.
         ``adjusted`` is the value moved by ``k`` standard uncertainties towards failing
-        (``q - k sigma`` for a minimum, ``q + k sigma`` for a maximum); ``margin`` is
-        ``value / limit`` for a minimum and ``limit / value`` for a maximum (>= 1 passes).
+        (value - k σ for a minimum, value + k σ for a maximum): if it also meets the limit,
+        the statistical error of the run does not put the result in doubt.
         """
         import pandas as pd
 
         lim = BEAM_LIMITS[limits] if isinstance(limits, str) else limits
-        labels = {"phi_epi": "epithermal flux (1/cm2/s)", "th_epi": "thermal / epithermal flux",
-                  "J_phi": "epithermal J / flux", "Df_phi": "fast-neutron dose / flux (Gy cm2)",
-                  "Dg_phi": "gamma dose / flux (Gy cm2)"}
         rows = []
         for name, (v, r) in self.beam_quality().items():
             sense, L = lim[name]
             sig = abs(v) * r if np.isfinite(r) else float("nan")
-            adj = v - k * sig if sense == "min" else v + k * sig
-            margin = (v / L) if sense == "min" else (L / v if v else float("inf"))
-            margin_k = (adj / L) if sense == "min" else (L / adj if adj else float("inf"))
-            rows.append({"criterion": labels[name], "key": name, "value": v, "rel_err": r,
-                         "limit": f"{'>=' if sense == 'min' else '<='} {L:g}",
-                         "adjusted": adj, "margin": margin, f"margin_{k:g}sigma": margin_k,
-                         "pass": margin >= 1, f"pass_{k:g}sigma": margin_k >= 1})
+            label, symbol = _CRITERIA[name]
+            rows.append({"criterion": label, "symbol": symbol, "value": v, "rel_err": r,
+                         "limit": f"{'≥' if sense == 'min' else '≤'} {L:g}",
+                         "adjusted": v - k * sig if sense == "min" else v + k * sig,
+                         "pass": bool(v >= L if sense == "min" else v <= L)})
         return pd.DataFrame(rows)
 
     def summary(self) -> str:
@@ -1507,18 +1535,18 @@ class BSAResult:
         if self.quantities:
             bq = self.beam_quality()
             f = lambda k: f"{bq[k][0]:.3e} ({100 * bq[k][1]:.1f} %)"
-            lines += [f"epithermal flux {f('phi_epi')} /cm2/s at {self.current_mA:g} mA",
-                      f"thermal/epithermal {f('th_epi')}   J/phi {f('J_phi')}",
-                      f"fast dose/flux {f('Df_phi')} Gy cm2   gamma dose/flux {f('Dg_phi')} Gy cm2"]
+            lines += [f"epithermal flux φ_epi {f('phi_epi')} /cm²/s at {self.current_mA:g} mA",
+                      f"thermal/epithermal {f('th_epi')}   J/φ {f('J_phi')}",
+                      f"fast dose/flux {f('Df_phi')} Gy cm²   gamma dose/flux {f('Dg_phi')} Gy cm²"]
             ref = getattr(self.bsa, "REFERENCE", None)
             if ref:
                 lines.append(f"reference: {ref}")
             c = self.criteria()
-            failed = list(c.loc[~c["pass"], "key"])
+            failed = list(c.loc[~c["pass"], "symbol"])
             lines.append("IAEA 2023 limits: " + ("all met" if not failed else "not met: " + ", ".join(failed)))
         else:
             c = self.components
-            lines.append(f"epithermal flux {c['epithermal']:.3e} /cm2/s at {self.current_mA:g} mA")
+            lines.append(f"epithermal flux {c['epithermal']:.3e} /cm²/s at {self.current_mA:g} mA")
         if self.folder is not None:
             lines.append(f"run folder: {self.folder}")
         return "\n".join(lines)
@@ -1547,7 +1575,7 @@ class BSAResult:
         return BeamDump.read_phits(f, self.bsa)
 
     def plot_spectrum(self, ax=None, lethargy=True, photon=False, per_mA=True):
-        """Neutron spectrum at the port, per unit lethargy (E dphi/dE) by default."""
+        """Neutron spectrum at the port, per unit lethargy (E dφ/dE) by default."""
         import matplotlib.pyplot as plt
 
         if ax is None:
@@ -1564,7 +1592,7 @@ class BSAResult:
         ax.set_xscale("log")
         ax.set_yscale("log")
         ax.set_xlabel("Energy (MeV)")
-        unit = "cm⁻² s⁻¹" if per_mA else "cm⁻² per proton"
+        unit = "/cm²/s" if per_mA else "cm⁻² per proton"
         ax.set_ylabel(("Flux per lethargy" if lethargy else "Flux per MeV") + f" ({unit})")
         ax.legend(frameon=False)
         return ax
@@ -1614,7 +1642,7 @@ def simulate_bsa(bsa=None, histories: int = 10_000_000, batches: int = 10, folde
     phitskit.PHITSRunError
         If PHITS finishes without the expected outputs (the message quotes ``phits.out``).
     """
-    from .phits_io import resolve_threads, run_phits
+    from .phits_io import resolve_threads, run_phits, say
     from .simulate import DEFAULT_RUN_DIR, PHITSRunError, _tail
     import shutil
     import tempfile
@@ -1698,5 +1726,5 @@ def simulate_bsa(bsa=None, histories: int = 10_000_000, batches: int = 10, folde
                                 "variance_reduction": variance_reduction,
                                 "finished": time.strftime("%Y-%m-%d %H:%M:%S")}, indent=1))
     if verbose:
-        print(f"Done in {dt:.0f} s.\n{res.summary()}")
+        say(f"Done in {dt:.0f} s.\n{res.summary()}")
     return res

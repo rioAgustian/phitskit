@@ -139,7 +139,7 @@ def bnct_report(result, protocol, minutes=None, n_organs: int = 10, sets=("bnct"
         for r in dv:
             r["organ_mean"] = mean_of.get(r["organ_id"])
         L += [f"Organ dose mesh: {om.resolution:g} cm bins. Max = highest bin; D0.1cc and D1cc "
-              "= lowest dose in the hottest 0.1 and 1 cm3; Mean = whole organ (region tally); "
+              "= lowest dose in the hottest 0.1 and 1 cm³; Mean = whole organ (region tally); "
               f"Coverage = part of the organ inside the mesh. Weighted doses in {unit}.", "",
               _table(dv, ["organ", f"max_{u}", "max_rel_err", f"D0.1cc_{u}", f"D1cc_{u}",
                           f"D2_{u}", f"D50_{u}", "organ_mean", "coverage"],

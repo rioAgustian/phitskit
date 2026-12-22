@@ -288,6 +288,11 @@ def _bsa_edges(model, eps=1e-6):
     return edges
 
 
+def _names(names):
+    """A material selection as a list; one name may be given as a plain string."""
+    return [names] if isinstance(names, str) else list(names or ())
+
+
 def bsa_meshes(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, n_phi=96):
     """Triangle meshes of a BSA, one per material, built by revolving the (r, z) cells.
 
@@ -309,10 +314,10 @@ def bsa_meshes(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, n_ph
         ``{"material", "label", "parts", "verts", "faces"}``, with ``verts`` in cm in the
         BSA frame (beam along +z).
     """
-    from .bnct import BSA_MATERIALS
+    from .bnct import BSA_MATERIALS, material_key
 
     model = bsa if hasattr(bsa, "slabs") else bsa.model()
-    exclude = set(exclude or ())
+    exclude = {material_key(k) for k in _names(exclude)}
     cutaway = float(np.clip(cutaway, 0.0, 359.0))
     span = 2 * np.pi - np.radians(cutaway)
     start = np.radians(cut_angle + cutaway / 2.0)
@@ -388,7 +393,8 @@ def plot_bsa_3d(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, opa
     bsa : KansaiBSA, ArdanaSardjonoBSA or BSAModel
     exclude : iterable of str
         Material keys not drawn (default ``("air", "void")``). The keys of a BSA are in the
-        ``key`` column of ``bsa.materials()``, e.g. ``"pb"``, ``"al"``, ``"pbf2"``.
+        ``key`` column of ``bsa.materials()``, e.g. ``"Pb"``, ``"Al"``, ``"PbF2"``,
+        ``"polyethylene"``.
     include : iterable of str, optional
         Draw only these material keys (``exclude`` is then ignored).
     cutaway : float
@@ -396,7 +402,8 @@ def plot_bsa_3d(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, opa
     cut_angle : float
         Direction (degrees, from +x towards +y) of the center of the removed wedge.
     opacity : float or dict, optional
-        One opacity for every material, or ``{material_key: opacity}``, e.g. ``{"pe": 0.2}``.
+        One opacity for every material, or ``{material_key: opacity}``, e.g.
+        ``{"Pb": 0.35, "polyethylene": 0.2}``.
         Default: opaque (1.0). Materials missing from the dict are opaque.
     n_phi : int
         Segments of a full turn (smoothness of the round surfaces).
@@ -422,7 +429,7 @@ def plot_bsa_3d(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, opa
     Examples
     --------
     >>> bsa = pk.load_bsa("kansai")
-    >>> fig = bsa.plot_3d(opacity={"pe": 0.25})
+    >>> fig = bsa.plot_3d(opacity={"polyethylene": 0.25})
     >>> fig.write_html("kansai_bsa_3d.html", include_plotlyjs="cdn")
     """
     try:
@@ -430,9 +437,15 @@ def plot_bsa_3d(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, opa
     except ImportError as e:  # pragma: no cover
         raise ImportError("plot_bsa_3d needs plotly: pip install plotly") from e
 
+    from .bnct import material_key
+
     model = bsa if hasattr(bsa, "slabs") else bsa.model()
+    include = None if include is None else [material_key(k) for k in _names(include)]
+    exclude = [material_key(k) for k in _names(exclude)]
+    if isinstance(opacity, dict):
+        opacity = {material_key(k): v for k, v in opacity.items()}
     keys = model.materials_used() + ["void"]
-    asked = list(include or []) + list(exclude or []) + (
+    asked = (include or []) + exclude + (
         list(opacity) if isinstance(opacity, dict) else [])
     unknown = [k for k in asked if k not in keys and k != "air"]
     if unknown:

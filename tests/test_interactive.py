@@ -31,7 +31,7 @@ def test_plot_3d_bundled_ornl(tmp_path):
 def test_plot_bsa_3d(name):
     bsa = pk.load_bsa(name)
     model = bsa.model()
-    fig = bsa.plot_3d(opacity={"pb": 0.4})
+    fig = bsa.plot_3d(opacity={"Pb": 0.4})
     meshes = [t for t in fig.data if t.type == "mesh3d"]
     drawn = {m["material"] for m in pk.bsa_meshes(bsa)}
     assert drawn == set(model.materials_used()) - {"air", "void"}
@@ -51,7 +51,7 @@ def test_bsa_meshes_cutaway():
 
     def angles(cutaway):
         m = {x["material"]: x for x in pk.bsa_meshes(bsa, cutaway=cutaway)}
-        v = m["pb"]["verts"]
+        v = m["Pb"]["verts"]
         keep = np.hypot(v[:, 0], v[:, 1]) > 1e-3
         return np.degrees(np.arctan2(v[keep, 1], v[keep, 0])) % 360
 
@@ -64,7 +64,19 @@ def test_bsa_meshes_cutaway():
 
 def test_plot_bsa_3d_include_and_unknown_keys():
     bsa = pk.load_bsa("ardana-sardjono")
-    fig = bsa.plot_3d(include=["pb", "al"])
+    fig = bsa.plot_3d(include=["Pb", "Al"])
     assert {t.name for t in fig.data if t.type == "mesh3d"} == {"Lead", "Aluminum"}
     with pytest.raises(ValueError, match="materials"):
         bsa.plot_3d(exclude=["lead"])
+
+
+def test_plot_bsa_3d_material_names():
+    """Real names (Pb, polyethylene); the lowercase keys of <= 0.14.4 still work."""
+    bsa = pk.load_bsa("kansai")
+    assert {"Pb", "polyethylene", "LiF-polyethylene", "CaF2"} <= set(bsa.materials()["key"])
+    for names in ({"Pb": 0.35, "polyethylene": 0.2}, {"pb": 0.35, "pe": 0.2}):
+        op = {t.name: t.opacity for t in bsa.plot_3d(opacity=names).data if t.type == "mesh3d"}
+        assert op["Lead"] == 0.35 and op["Polyethylene"] == 0.2 and op["Iron"] == 1.0
+    assert pk.Segment(1.0, "pb", "x").material == "Pb"
+    only = bsa.plot_3d(include="Pb")
+    assert {t.name for t in only.data if t.type == "mesh3d"} == {"Lead"}

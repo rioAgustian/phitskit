@@ -42,7 +42,7 @@ pip install "phitskit[interactive]"
 import phitskit as pk
 
 bsa = pk.load_bsa("kansai")                       # or "ardana-sardjono"
-fig = bsa.plot_3d(opacity={"pe": 0.35})
+fig = bsa.plot_3d(opacity={"polyethylene": 0.35})
 fig.show()                                        # in Jupyter
 fig.write_html("kansai_bsa_3d.html", include_plotlyjs="cdn")   # stand-alone page, ~0.4 MB
 ```
@@ -52,15 +52,15 @@ is simulated:
 
 ```python
 pk.load_bsa("kansai", collimator_diameter=15, t_caf2=20).plot_3d(cutaway=180, view="side")
-pk.load_bsa("ardana-sardjono").plot_3d(exclude=["pb", "void", "air"])   # without the Pb shield
+pk.load_bsa("ardana-sardjono").plot_3d(exclude=["Pb", "void", "air"])   # without the Pb shield
 ```
 
 | Argument | Meaning |
 |---|---|
 | `cutaway` | opening in degrees of the removed wedge (default 90; 0 is the closed assembly, 180 a half section) |
 | `cut_angle` | direction of the middle of the removed wedge, in degrees from +x towards +y (default 135, facing the camera) |
-| `exclude` | material keys not drawn (default `("air", "void")`); the keys are those of `bsa.model().table()` |
-| `opacity` | one number, or `{material: opacity}` such as `{"pe": 0.3}` |
+| `exclude` | material keys not drawn (default `("air", "void")`); the names are in the `key` column of `bsa.materials()`: `"Pb"`, `"Al"`, `"PbF2"`, `"polyethylene"`, ... |
+| `opacity` | one number, or `{material: opacity}` such as `{"Pb": 0.35, "polyethylene": 0.3}` |
 | `n_phi` | segments of a full turn (default 96) |
 | `beam` | draw the proton beam and the beam port (default `True`) |
 | `view` | initial camera: `"iso"`, `"side"`, `"top"` or `"port"` (looking into the port) |

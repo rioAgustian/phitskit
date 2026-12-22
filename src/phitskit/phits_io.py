@@ -492,6 +492,16 @@ def set_threads(inp, threads: int | None):
     return inp
 
 
+def say(text):
+    """``print`` that cannot fail on symbols (φ, ²): on a Windows console or log file with an old
+    code page they are replaced by ``?``, so a finished run is never lost to a print."""
+    try:
+        print(text, flush=True)
+    except UnicodeEncodeError:
+        enc = getattr(sys.stdout, "encoding", None) or "ascii"
+        print(text.encode(enc, "replace").decode(enc), flush=True)
+
+
 _BAT_RE = re.compile(r"bat\[\s*(\d+)\s*\]\s*ncas\s*=\s*([\d.Ee+-]+)")
 
 

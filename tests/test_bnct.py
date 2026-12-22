@@ -23,11 +23,11 @@ def test_dimensions_and_layer_order():
     m = bsa.model()
     mats = [s.segments[0].material for s in m.slabs]
     # beam bore, Be, water, Pb, Fe, Al, CaF2, Al, Cd, Pb, collimator aperture (air)
-    assert mats == ["void", "be", "water", "pb", "fe", "al", "caf2", "al", "cd", "pb", "air"]
+    assert mats == ["void", "Be", "water", "Pb", "Fe", "Al", "CaF2", "Al", "Cd", "Pb", "air"]
     assert m.port_z == 0.0 and m.port_radius == 6.0
     assert abs(bsa.target_z + 68.65) < 1e-9
     ext = pk.KansaiBSA(collimator_extension=10).model()
-    assert ext.port_z == 10.0 and ext.slabs[-1].segments[1].material == "lifpe"
+    assert ext.port_z == 10.0 and ext.slabs[-1].segments[1].material == "LiF-polyethylene"
 
 
 @pytest.mark.parametrize("kw", [{}, {"collimator_extension": 5}, {"collimator_diameter": 15}])
@@ -70,7 +70,7 @@ def test_explicit_materials(tmp_path):
 
 
 def test_lif_pe_composition():
-    m = pk.BSA_MATERIALS["lifpe"]
+    m = pk.BSA_MATERIALS["LiF-polyethylene"]
     assert abs(sum(f for _, f in m.composition) - 1) < 1e-9
     assert 1.3 < m.density < 1.45
 
@@ -131,10 +131,16 @@ def test_criteria_with_weight_window_run(tmp_path, monkeypatch):
     assert q["J_phi"][0] == pytest.approx(0.8)
     assert q["th_epi"][0] == pytest.approx(0.01)
     df = r.criteria("iaea2023", k=2)
-    assert list(df["key"]) == ["phi_epi", "th_epi", "J_phi", "Df_phi", "Dg_phi"]
-    row = df.set_index("key").loc["J_phi"]
-    assert bool(row["pass"]) and bool(row["pass_2sigma"])
-    assert "IAEA" in r.summary() or "criteria" in r.summary().lower()
+    assert list(df.columns) == ["criterion", "symbol", "value", "rel_err", "limit", "adjusted",
+                                "pass"]
+    assert list(df["symbol"]) == ["φ_epi", "φ_th/φ_epi", "J/φ", "D_f/φ", "D_γ/φ"]
+    row = df.set_index("symbol").loc["J/φ"]
+    assert row["pass"] and row["adjusted"] == pytest.approx(row["value"] * (1 - 2 * row["rel_err"]))
+    hard = dict(pk.BEAM_LIMITS["iaea2023"], J_phi=("min", 0.9))
+    assert list(r.criteria(hard)["pass"]) == [True, True, False, True, True]
+    text = r.summary()
+    assert "IAEA" in text and "/cm²/s" in text and "J/φ" in text
+    assert "cm2" not in text and "phi_" not in text and "/phi " not in text
     imp = pk.simulate_bsa(histories=1000, variance_reduction="importance", verbose=False)
     assert imp.folder != r.folder and not (imp.folder / "wwg_generation").exists()
 
@@ -153,7 +159,7 @@ def test_ardana_sardjono_design_and_loading():
     m = b.model()
     assert m.surroundings == "void" and "air" not in m.materials_used()
     mats = {g.material for s in m.slabs for g in s.segments}
-    assert {"be", "al", "lif", "b4c", "pb", "pbf2", "bi"} <= mats
+    assert {"Be", "Al", "LiF", "B4C", "Pb", "PbF2", "Bi"} <= mats
     seg = m.slabs[4].segments[0]                                     # Al moderator 2
     assert seg.tapered and seg.r_out == 24.15
     # the cone reaches the 5 cm aperture at the end of the LiF filter
@@ -189,7 +195,7 @@ def test_ardana_sardjono_input(tmp_path):
 def test_ardana_sardjono_with_fake_phits(tmp_path, monkeypatch):
     monkeypatch.setenv("PHITSPATH", str(FAKE))
     monkeypatch.chdir(tmp_path)
-    r = pk.simulate_bsa(pk.load_bsa("ardana"), histories=1000, verbose=False)
+    r = pk.simulate_bsa(pk.load_bsa("ardana-sardjono"), histories=1000, verbose=False)
     assert "bsa_ardana_sardjono" in str(r.folder)
     assert "R-0223" in r.summary()
     assert len(r.criteria()) == 5
@@ -200,6 +206,10 @@ def test_ardana_sardjono_only_r0223_and_plain_dimensions():
     assert pk.load_bsa("R-0223").design == "R-0223"
     with pytest.raises(ValueError):
         pk.load_bsa("S1-0307")
+    for other in ("ompu", "kbmc", "ardana", "R-0231"):
+        with pytest.raises(ValueError, match="ardana-sardjono"):
+            pk.load_bsa(other)
+    assert pk.load_bsa("Ardana_Sardjono").design == "R-0223"
     with pytest.raises(ValueError):
         pk.ArdanaSardjonoBSA.from_vars("S1-0307")
     df = pk.load_bsa("ardana-sardjono").dimensions()
@@ -223,4 +233,4 @@ def test_bsa_plot_labels_and_setup_hints():
     with pytest.raises(TypeError, match="beam_setup"):
         bsa.plot_3d(show_bsa=True)
     mats = bsa.materials()
-    assert {"pb", "pbf2", "al"} <= set(mats["key"])
+    assert {"Pb", "PbF2", "Al"} <= set(mats["key"])
