@@ -143,7 +143,8 @@ def test_simulate_with_fake_phits(phantom_dir, phantom, tmp_path, monkeypatch):
     monkeypatch.setenv("PHITSPATH", str(FAKE))
     monkeypatch.chdir(tmp_path)
     kw = dict(sex="AM", position=(-10.0, 0.0, 0.0), direction="+x", phantom=phantom,
-              phantom_dir=phantom_dir, radius=3.0, histories=1000, verbose=False)
+              phantom_dir=phantom_dir, radius=3.0, histories=1000, verbose=False,
+              boron_method="scaled")
     res = pk.simulate_bnct_mrcp(FakeSpectrum(), **kw)
     assert res.source_kind == "spectrum" and not res.cached
     assert set(res.organ_dose) == set(pk.BNCT_COMPONENTS)
@@ -342,6 +343,7 @@ def test_ornl_phantom(tmp_path, monkeypatch):
     orn = pk.load_ornl("AMALE", ornl_dir=tmp_path / "ornl", resolution=1.0, cache=False,
                        verbose=False)
     res = pk.simulate_bnct(FakeSpectrum(), orn, (0.0, -20.0, 10.0), "+y", radius=2.0,
+                           boron_method="scaled",
                            histories=100, folder=tmp_path / "o", verbose=False)
     text = (tmp_path / "o" / "run.inp").read_text()
     assert "infl:{ORNL-AMALE_B10.material}" in text and "axis = yz" in text

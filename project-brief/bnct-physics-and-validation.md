@@ -46,5 +46,7 @@ ORNL skin is one organ for the whole body, so scalp dose comes from the organ do
 - Whether calibrating the dump weights (rather than fixing the geometry) is acceptable, and
   how it is disclosed.
 - The H-only vs total-atom neutron kerma constant in BSA figures of merit (`kerma_constant`).
-- Kerma approximation and 1-ppm boron insertion into mass-fraction materials.
+- Kerma approximation and 1-ppm boron insertion into mass-fraction materials
+  (`boron_method="scaled"`), which leaves out the flux depression by the real boron;
+  `"explicit"` includes it.
 - Statistical uncertainty of tumor D98/D2 with out-of-field roulette (`outfield_keep`, off by default).

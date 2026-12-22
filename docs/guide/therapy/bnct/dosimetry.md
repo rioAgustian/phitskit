@@ -3,8 +3,11 @@
 `pk.simulate_bnct` puts the beam of either BSA (Kansai or the optimized Ardana & Sardjono) on
 any phitskit phantom and scores the mean absorbed dose of every organ, split into the BNCT dose
 components. A spherical tumor with adjustable center, GTV size and CTV and PTV margins adds
-target doses and dose-volume histograms. RBE and CBE weighting is applied afterwards, so one
-PHITS run serves any boron concentration, tumor-to-blood ratio and weighting factor.
+target doses and dose-volume histograms. RBE and CBE weighting is applied afterwards. By default
+the transport has the real 10B concentrations of `protocol`; with `boron_method="scaled"` one
+PHITS run serves any concentration, at the cost of an overestimated dose (see
+[scaled or explicit boron](#scaled-or-explicit-boron)). The example tables on this page come from
+scaled runs.
 
 The beam is best given as a ready-made dump of the BSA, `pk.load_dump("kansai")` or
 `pk.load_dump("ardana-sardjono")`: see [dump sources and neutron spectra](dumps.md) for the
@@ -162,7 +165,8 @@ ph = pk.load_ornl("AMALE")
 tum = pk.TumorSphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
 proto = pk.BNCTProtocol()
 for name in ("kansai", "ardana-sardjono"):
-    res = pk.simulate_bnct(pk.load_dump(name), ph, angle=60, tilt=20, tumor=tum)
+    res = pk.simulate_bnct(pk.load_dump(name), ph, angle=60, tilt=20, tumor=tum,
+                           boron_method="scaled")
     t = res.prescription_time(20.0, proto, "GTV", "D90")
     print(name, t, res.target_table(proto, minutes=t))
 ```
@@ -212,7 +216,8 @@ with the whole dump of each BSA (0.4 cm between the BSA and the skin).
 ph = pk.load_mrcp("AM")
 tum = pk.TumorSphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
 for name in ("kansai", "ardana-sardjono"):
-    res = pk.simulate_bnct(pk.load_dump(name), ph, angle=60, tilt=20, tumor=tum)
+    res = pk.simulate_bnct(pk.load_dump(name), ph, angle=60, tilt=20, tumor=tum,
+                           boron_method="scaled")
     t = res.prescription_time(20.0, proto, "GTV", "D90")
     print(name, t, res.target_table(proto, minutes=t))
 ```
@@ -433,10 +438,54 @@ PHITS `[T-Deposit]` with the `mother` parameter and the kerma approximation (`ne
 | `other` | neutron kerma of all other nuclei (O, C, P, Ca ...) | `rbe_hydrogen` |
 | `photon` | photon kerma: beam photons and capture gamma rays | `rbe_photon` = 1.0 |
 
-Every organ material given by mass fractions gets 1 ppm of 10B (`boron_ref_ppm`), too little
-to change the neutron field, and the boron dose is scaled to each organ's concentration
-afterwards. Materials given by atom fractions (air, the source cell of the ORNL inputs) are
-left as they are.
+### Scaled or explicit boron
+
+`simulate_bnct` can treat the boron in two ways:
+
+| `boron_method` | 10B in the PHITS materials | One run serves |
+|---|---|---|
+| `"scaled"` | 1 ppm in every tissue (`boron_ref_ppm`); the boron dose is multiplied by the concentrations of the protocol afterwards | every concentration, ratio, CBE and RBE |
+| `"explicit"` (default) | the concentration of `protocol` in every organ, and the tumor concentration in the GTV, which becomes a region of its own | one set of concentrations; CBE and RBE can still be changed |
+
+```python
+proto = pk.BNCTProtocol(blood_ppm=25, tumor_to_blood=3.5)
+res = pk.simulate_bnct(beam, ph, angle=60, tilt=20, tumor=tum,
+                       boron_method="explicit", protocol=proto)
+res.target_table(proto)
+```
+
+The boron dose is flux times concentration, so scaling is exact as long as the boron does not
+change the flux. Real boron absorbs thermal neutrons, which `"scaled"` leaves in the field: it
+overestimates the dose, more so at high concentrations and in large tumors. Measured with PHITS
+3.370 and the whole calibrated Kansai dump (tumor-to-blood ratio 10 for V3, 3.5 for V2):
+
+| Set-up | Phantom | GTV radius | Tumor 10B | GTV mean, scaled above explicit |
+|---|---|---|---|---|
+| V3, posterior beam | ORNL | 2.2 cm | 40 ppm | 4.6 % |
+| V3, posterior beam | ORNL | 2.2 cm | 80 ppm | 8.6 % |
+| V3, posterior beam | ORNL | 2.2 cm | 100 ppm | 11.5 % |
+| V3, posterior beam | ORNL | 2.2 cm | 150 ppm | 19.7 % |
+| V3, left-lateral beam | ORNL | 2.2 cm | 150 ppm | 15.5 % |
+| V2, vertex beam | ORNL | 0.5 cm | 87.5 ppm | 8.5 % |
+| V2, vertex beam | MRCP-AM | 0.5 cm | 87.5 ppm | 11.9 % |
+
+The statistical uncertainty of these differences is about 1 percentage point for V3 and 3 for
+V2, from the relative errors of the GTV region tally (0.8 % and 2 % per run). A control run
+(explicit, 1 ppm everywhere) agrees with the scaled run within 1 % in V3 (ORNL) and is 3 % lower
+in V2 (MRCP-AM), within that uncertainty
+(`validation/brain_bnct/boron_method.py`).
+
+- The tumor concentration is put in the GTV only; the CTV and PTV margins hold the
+  concentration of their organs. `target_table` still weights all three volumes with the tumor
+  concentration.
+- In an ORNL phantom each part of the GTV keeps the tissue it lies in. In an MRCP phantom the
+  GTV is one sphere of the tissue of its main organ (a warning tells when less than 95 % of it
+  lies there). The ICRP 110 voxel phantoms support `"scaled"` only: without `boron_method` they
+  use it and give a warning.
+- Without `protocol` the concentrations are those of `pk.BNCTProtocol()`.
+- Evaluating an explicit run with a protocol of other concentrations gives a warning.
+
+Materials given by atom fractions (air, the source cell of the ORNL inputs) get no boron.
 
 ## Boron uptake and weighting
 
