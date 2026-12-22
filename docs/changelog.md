@@ -11,7 +11,7 @@
   it uses `pk.BNCTProtocol()`.
 - **Changed default:** `boron_method="scaled"` is the method of the earlier versions: 1 ppm
   everywhere, the boron dose scaled afterwards, one run for every concentration. In the ORNL
-  adult male it overestimates the mean GTV dose by 4.6 % at 40 ppm and 19.7 % at 150 ppm.
+  adult male it overestimates the mean GTV dose by 5 % at 40 ppm and 20 % at 150 ppm.
   Pass it to reproduce earlier results or to scan concentrations.
 - The ICRP 110 voxel phantoms support `"scaled"` only: they use it by default, with a warning.
 - A finished scaled run in an explicit `folder=` is loaded with a warning, never overwritten.

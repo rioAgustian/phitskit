@@ -457,18 +457,22 @@ res.target_table(proto)
 The boron dose is flux times concentration, so scaling is exact as long as the boron does not
 change the flux. Real boron absorbs thermal neutrons, which `"scaled"` leaves in the field: it
 overestimates the dose, more so at high concentrations and in large tumors. Measured with PHITS
-3.370 in the ORNL adult male (whole calibrated Kansai dump; tumor-to-blood ratio 10 for V3, 3.5
-for V2; statistical error about 0.1 % for V3 and 0.8 % for V2):
+3.370 and the whole calibrated Kansai dump (tumor-to-blood ratio 10 for V3, 3.5 for V2):
 
-| Set-up | GTV radius | Tumor 10B | GTV mean, scaled above explicit |
-|---|---|---|---|
-| V3, posterior beam | 2.2 cm | 40 ppm | 4.6 % |
-| V3, posterior beam | 2.2 cm | 80 ppm | 8.6 % |
-| V3, posterior beam | 2.2 cm | 100 ppm | 11.5 % |
-| V3, posterior beam | 2.2 cm | 150 ppm | 19.7 % |
-| V2, vertex beam | 0.5 cm | 87.5 ppm | 8.5 % |
+| Set-up | Phantom | GTV radius | Tumor 10B | GTV mean, scaled above explicit |
+|---|---|---|---|---|
+| V3, posterior beam | ORNL | 2.2 cm | 40 ppm | 4.6 % |
+| V3, posterior beam | ORNL | 2.2 cm | 80 ppm | 8.6 % |
+| V3, posterior beam | ORNL | 2.2 cm | 100 ppm | 11.5 % |
+| V3, posterior beam | ORNL | 2.2 cm | 150 ppm | 19.7 % |
+| V3, left-lateral beam | ORNL | 2.2 cm | 150 ppm | 15.5 % |
+| V2, vertex beam | ORNL | 0.5 cm | 87.5 ppm | 8.5 % |
+| V2, vertex beam | MRCP-AM | 0.5 cm | 87.5 ppm | 11.9 % |
 
-An explicit run with 1 ppm everywhere agrees with the scaled run within 1 %
+The statistical uncertainty of these differences is about 1 percentage point for V3 and 3 for
+V2, from the relative errors of the GTV region tally (0.8 % and 2 % per run). A control run
+(explicit, 1 ppm everywhere) agrees with the scaled run within 1 % in V3 (ORNL) and is 3 % lower
+in V2 (MRCP-AM), within that uncertainty
 (`validation/brain_bnct/boron_method.py`).
 
 - The tumor concentration is put in the GTV only; the CTV and PTV margins hold the
