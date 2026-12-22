@@ -95,10 +95,8 @@ def test_mesh_ppm_and_organ_doses(ornl):
 def test_simulate_explicit_ornl(ornl, fake):
     tum = pk.TumorSphere.at(ornl, "brain", 1.0, 0.0, 0.0)
     kw = dict(tumor=tum, tilt=90, radius=5.0, histories=1000, verbose=False)
-    ref = pk.simulate_bnct(FakeSpectrum(), ornl, **kw)
+    ref = pk.simulate_bnct(FakeSpectrum(), ornl, boron_method="scaled", **kw)
     assert ref.boron_method == "scaled"
-    with pytest.raises(ValueError, match="protocol"):
-        pk.simulate_bnct(FakeSpectrum(), ornl, boron_method="explicit", **kw)
     with pytest.raises(ValueError, match="scaled"):
         pk.simulate_bnct(FakeSpectrum(), ornl, boron_method="real", **kw)
     res = pk.simulate_bnct(FakeSpectrum(), ornl, boron_method="explicit", protocol=PROTO, **kw)
@@ -154,3 +152,23 @@ def test_voxel_not_supported():
         kind = "voxel"
     with pytest.raises(NotImplementedError, match="scaled"):
         BoronLoading.build(V(), PROTO)
+
+
+def test_default_method(ornl, phantom, phantom_dir, fake, tmp_path):  # noqa: F811
+    """None = explicit with the default protocol; an old scaled run in folder= is kept."""
+    tum = pk.TumorSphere.at(ornl, "brain", 1.0, 0.0, 0.0)
+    kw = dict(tumor=tum, tilt=90, radius=5.0, histories=1000, verbose=False)
+    res = pk.simulate_bnct(FakeSpectrum(), ornl, **kw)
+    assert res.boron_method == "explicit" and res.boron.tumor_ppm == pytest.approx(87.5)
+    d = tmp_path / "old"
+    pk.simulate_bnct(FakeSpectrum(), ornl, folder=d, boron_method="scaled", **kw)
+    stamp = (d / "run_boron_reg.out").stat().st_mtime_ns
+    with pytest.warns(UserWarning, match="finished run with boron_method='scaled'"):
+        old = pk.simulate_bnct(FakeSpectrum(), ornl, folder=d, **kw)
+    assert old.cached and old.boron_method == "scaled"
+    assert (d / "run_boron_reg.out").stat().st_mtime_ns == stamp
+    with pytest.warns(UserWarning, match="not available for an MRCP phantom"):
+        r = pk.simulate_bnct_mrcp(FakeSpectrum(), "AM", (-40.0, 0.0, 0.0), "+x", radius=3.0,
+                                  tumor=pk.TumorSphere((0.0, 0.0, 0.0), 0.1),
+                                  phantom_dir=phantom_dir, histories=1000, verbose=False)
+    assert r.boron_method == "scaled"

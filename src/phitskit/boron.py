@@ -1,6 +1,6 @@
 """Real 10B concentrations in the PHITS materials of a BNCT run (``boron_method="explicit"``).
 
-The default BNCT calculation (``"scaled"``) transports the beam through tissues with 1 ppm of
+The quick BNCT calculation (``"scaled"``) transports the beam through tissues with 1 ppm of
 10B and multiplies the boron dose by the concentrations of the protocol afterwards. That leaves
 out the thermal neutrons the boron itself absorbs. Here every organ is given its own
 concentration, and the gross tumor volume (GTV) becomes a region of its own with the tumor

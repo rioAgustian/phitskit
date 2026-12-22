@@ -46,8 +46,8 @@ BNCTDoseResult: organ table, tumor target table, DVH, dose maps (jet palette, or
 ```
 
 Dose weighting is done after the run, so protocols (boron concentration, CBE/RBE) can be
-changed without re-running PHITS. With `boron_method="explicit"` the concentrations are in the
-materials and only CBE/RBE can be changed.
+changed without re-running PHITS when `boron_method="scaled"`. By default (`"explicit"`) the
+concentrations are in the materials and only CBE/RBE can be changed.
 
 ## Run cache
 

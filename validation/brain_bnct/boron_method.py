@@ -56,9 +56,8 @@ def folder(c):
 def run(c, verbose=True):
     setup, kind, _, proto, _ = c
     ph = phantom(kind)
-    kw = dict(folder=folder(c), verbose=verbose)
-    if proto is not None:
-        kw |= dict(boron_method="explicit", protocol=proto)
+    kw = dict(folder=folder(c), verbose=verbose, protocol=proto,
+              boron_method="scaled" if proto is None else "explicit")
     dump = pk.load_bsa_dump("kansai")
     if setup == "V2":
         return pk.simulate_bnct(dump, ph, tumor=vertex_tumor(ph, 4.0, 0.5), tilt=90, **kw)

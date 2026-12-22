@@ -51,8 +51,8 @@ The organ materials of the phantom get a uniform reference 10B concentration
 (``boron_ref_ppm``, 1 ppm by default, too little to perturb the neutron field); the boron dose of
 each organ is then scaled to the concentration of the protocol. One transport run serves any
 concentration, tumor-to-blood ratio and CBE, but the neutrons that the real boron would absorb
-stay in the field. ``simulate_bnct(..., boron_method="explicit", protocol=proto)`` puts the real
-concentrations in the organs and the tumor instead (:mod:`phitskit.boron`).
+stay in the field. That is ``boron_method="scaled"``. The default, ``"explicit"``, puts the real
+concentrations of ``protocol`` in the organs and the tumor instead (:mod:`phitskit.boron`).
 """
 from __future__ import annotations
 
@@ -1874,7 +1874,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
                   outfield_keep: float = 1.0, outfield_radius: float | None = None,
                   reproducible: bool = False, organ_mesh="auto",
                   organ_mesh_size: float = 24.0, organ_mesh_resolution: float = 0.5,
-                  boron_method: str = "scaled", protocol=None, _spec_obj=None) -> BNCTDoseResult:
+                  boron_method: str | None = None, protocol=None, _spec_obj=None) -> BNCTDoseResult:
     """Irradiate a phantom with a BNCT beam and read the organ (and tumor) dose components.
 
     Parameters
@@ -1941,15 +1941,20 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
         head or the irradiated part of the trunk.
     boron_method : how the 10B enters the calculation.
 
-        * ``"scaled"`` (default): ``boron_ref_ppm`` (1 ppm) everywhere; the boron dose is scaled
-          to the protocol afterwards. One run serves every concentration, but the thermal
-          neutrons that the real boron would absorb are not taken away, so the dose is
-          overestimated, more so at high concentrations and in large tumors.
         * ``"explicit"``: every organ material holds the concentration of ``protocol`` and the
-          GTV is a region with the tumor concentration (in the tissue it lies in), so the flux
-          depression is in the transport. One run per set of concentrations; RBE and CBE can
-          still be changed afterwards. ORNL and MRCP phantoms.
-    protocol : :class:`BNCTProtocol` with the concentrations of an ``"explicit"`` run.
+          GTV is a region with the tumor concentration (in the tissue it lies in), so the
+          neutrons absorbed by the boron are taken out of the field. One run per set of
+          concentrations; RBE and CBE can still be changed afterwards. ORNL and MRCP phantoms.
+        * ``"scaled"``: ``boron_ref_ppm`` (1 ppm) everywhere; the boron dose is scaled to the
+          protocol afterwards. One run serves every concentration, but the dose is
+          overestimated, more so at high concentrations and in large tumors.
+        * None (default): ``"explicit"``, or ``"scaled"`` with a warning where explicit is not
+          possible (ICRP 110 voxel phantoms; an MRCP phantom that is not loaded, with a tumor).
+          A finished scaled run in ``folder`` with the same settings is loaded, with a warning,
+          not overwritten.
+    protocol : :class:`BNCTProtocol` with the concentrations of an ``"explicit"`` run (default
+        ``BNCTProtocol()``: 25 ppm in blood, 87.5 ppm in the tumor). Evaluating the result with
+        other concentrations gives a warning.
     folder, name, rerun : run folder (default ``phitskit_runs/bnct_<bsa>_<phantom>_<id>``); a
         finished run with the same settings is loaded unless ``rerun``. A run finished by
         phitskit < 0.12 (no organ dose mesh) is loaded as it is; ``rerun=True`` adds the mesh.
@@ -1968,13 +1973,23 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
     from .phits_io import resolve_threads, run_phits, set_threads
     from .simulate import DEFAULT_RUN_DIR, PHITSRunError, _tail
 
-    if boron_method not in BORON_METHODS:
+    if boron_method is not None and boron_method not in BORON_METHODS:
         raise ValueError(f"boron_method must be one of {', '.join(map(repr, BORON_METHODS))}")
-    explicit = boron_method == "explicit"
-    if explicit and protocol is None:
-        raise ValueError("boron_method='explicit' needs protocol= (the 10B concentrations)")
     threads = resolve_threads(threads)
     sp = _spec_obj or _spec(phantom)
+    default_method = boron_method is None
+    if default_method:
+        why = ("the ICRP 110 voxel phantoms" if sp.kind == "voxel" else
+               "an MRCP phantom that is not loaded (phantom=)"
+               if sp.phantom is None and tumor is not None else None)
+        boron_method = "scaled" if why else "explicit"
+        if why:
+            warnings.warn(f"boron_method='explicit' is not available for {why}: using 'scaled', "
+                          "which overestimates the boron dose at high concentrations. Pass "
+                          "boron_method='scaled' to silence this warning.", stacklevel=2)
+    explicit = boron_method == "explicit"
+    if explicit and protocol is None:
+        protocol = BNCTProtocol()
     angled = angle is not None or tilt is not None
     if angled:
         angle, tilt = float(angle or 0.0), float(tilt or 0.0)
@@ -2056,6 +2071,17 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
                                                          map_thickness], "tumour": tum,
                            "radius": radius, "box": np.round(bounds, 4).tolist(), "kind": kind,
                            "beam": _fingerprint(beam, kind)}, sort_keys=True)
+    if default_method and explicit and folder is not None and not rerun:
+        # a finished scaled run in this folder (phitskit < 0.15) is loaded, not overwritten
+        rec = Path(folder) / "phitskit_run.json"
+        if rec.exists():
+            had = json.loads(rec.read_text()).get("settings", {})
+            same = json.loads(settings)
+            if "boron" not in had and all(had.get(k) == v for k, v in same.items() if k != "beam"):
+                warnings.warn(f"{folder} holds a finished run with boron_method='scaled': loading "
+                              "it. Use another folder, or rerun=True, for 'explicit'.",
+                              stacklevel=2)
+                boron_method, explicit, loading = "scaled", False, None
     if loading is not None:
         settings = json.dumps(json.loads(settings) | {"ref": None, "boron": loading.key()},
                               sort_keys=True)
