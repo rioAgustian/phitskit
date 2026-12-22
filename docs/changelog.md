@@ -1,7 +1,22 @@
 # Changelog
 
-## Unreleased
+## 0.14.4 — 2026-12-21
 
+**Clearer BSA tables and plots**
+
+- `pk.load_bsa("ardana-sardjono")` offers one design, the optimal R-0223. The other candidates
+  of the search (`"R-0231"`, `"S1-0307"`, ...) are no longer selectable; `from_vars()` still
+  takes nine numbers for advanced use.
+- `dimensions()` of the Ardana & Sardjono BSA drops the `status` column and the `design` row;
+  the remaining columns are parameter, value, unit and note. The Kansai table keeps its
+  status column, which says which dimensions are published and which are estimated.
+- `bsa.plot()` and `bsa.plot_3d()`: material names in sentence case with spaces
+  ("Lead fluoride", not "lead_fluoride"); the beam-port label stays inside the plot.
+- `bsa.materials()`: the material keys of a BSA, for `plot_3d(include=..., exclude=...)`.
+  `bsa.plot_3d()` gains `include=` and names the valid keys when it gets an unknown one.
+- Arguments of the beam set-up plots (`views`, `window`, `show_bsa`, `bsa_opacity`, ...) given
+  to `bsa.plot()` or `bsa.plot_3d()` raise a `TypeError` that points to
+  `pk.beam_setup(...).plot()` / `.plot_3d()`.
 - Notebook `06_BNCT_brain_tumor`: the BNCT workflow with both BSAs, from the dump spectra to
   the dose report of a brain tumor in the ORNL adult male.
 

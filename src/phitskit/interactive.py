@@ -365,7 +365,7 @@ def bsa_meshes(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, n_ph
             fs.append(f + off)
             off += len(v)
         m = BSA_MATERIALS.get(mat)
-        out.append({"material": mat, "label": m.label if m else "void",
+        out.append({"material": mat, "label": m.display_name if m else "Void",
                     "density": None if m is None else m.density,
                     "color": m.color if m else "#1B2631", "parts": parts.get(mat, []),
                     "verts": np.vstack(vs).astype(np.float32),
@@ -375,7 +375,7 @@ def bsa_meshes(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, n_ph
 
 def plot_bsa_3d(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, opacity=None,
                 n_phi=96, beam=True, show_axes=False, view="iso", height=700, width=None,
-                title=True):
+                title=True, include=None):
     """Interactive 3D view of a BNCT beam shaping assembly: rotate, zoom, hide materials.
 
     The assembly is coaxial, so every cell boundary of :meth:`BSAModel.table` is turned about
@@ -387,13 +387,17 @@ def plot_bsa_3d(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, opa
     ----------
     bsa : KansaiBSA, ArdanaSardjonoBSA or BSAModel
     exclude : iterable of str
-        Material keys not drawn (default ``("air", "void")``).
+        Material keys not drawn (default ``("air", "void")``). The keys of a BSA are in the
+        ``key`` column of ``bsa.materials()``, e.g. ``"pb"``, ``"al"``, ``"pbf2"``.
+    include : iterable of str, optional
+        Draw only these material keys (``exclude`` is then ignored).
     cutaway : float
         Opening of the removed wedge in degrees; 0 shows the closed assembly, 180 a half.
     cut_angle : float
         Direction (degrees, from +x towards +y) of the center of the removed wedge.
     opacity : float or dict, optional
-        One opacity, or ``{material_key: opacity}``, e.g. ``{"pe": 0.2}``.
+        One opacity for every material, or ``{material_key: opacity}``, e.g. ``{"pe": 0.2}``.
+        Default: opaque (1.0). Materials missing from the dict are opaque.
     n_phi : int
         Segments of a full turn (smoothness of the round surfaces).
     beam : bool
@@ -427,6 +431,15 @@ def plot_bsa_3d(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, opa
         raise ImportError("plot_bsa_3d needs plotly: pip install plotly") from e
 
     model = bsa if hasattr(bsa, "slabs") else bsa.model()
+    keys = model.materials_used() + ["void"]
+    asked = list(include or []) + list(exclude or []) + (
+        list(opacity) if isinstance(opacity, dict) else [])
+    unknown = [k for k in asked if k not in keys and k != "air"]
+    if unknown:
+        raise ValueError(f"unknown material key(s) {unknown}; this BSA has {keys} "
+                         "(see bsa.materials())")
+    if include is not None:
+        exclude = [k for k in keys if k not in set(include)]
     meshes = bsa_meshes(model, exclude=exclude, cutaway=cutaway, cut_angle=cut_angle, n_phi=n_phi)
     if not meshes:
         raise ValueError("nothing to draw: every material is excluded")
@@ -449,13 +462,13 @@ def plot_bsa_3d(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, opa
         z0 = model.z_rear - 0.25 * (model.z_front - model.z_rear)
         traces.append(go.Scatter3d(
             x=[z0, model.source_z], y=[0, 0], z=[0, 0], mode="lines",
-            line=dict(color="#C0392B", width=6), name="proton_beam",
+            line=dict(color="#C0392B", width=6), name="Proton beam",
             hovertemplate="proton beam<extra></extra>"))
         t = np.linspace(0, 2 * np.pi, 73)
         rp = model.port_radius
         traces.append(go.Scatter3d(
             x=np.full_like(t, model.port_z), y=rp * np.cos(t), z=rp * np.sin(t), mode="lines",
-            line=dict(color="#C0392B", width=5, dash="dash"), name="beam_port",
+            line=dict(color="#C0392B", width=5, dash="dash"), name="Beam port",
             hovertemplate=f"beam port: z = {model.port_z:.2f} cm, r = {rp:g} cm<extra></extra>"))
     eye = {"iso": (-1.1, -1.5, 0.9), "side": (0, -2.2, 0.05), "top": (0, -0.05, 2.2),
            "port": (2.2, -0.05, 0.05)}[view]

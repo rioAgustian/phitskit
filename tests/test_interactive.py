@@ -36,9 +36,9 @@ def test_plot_bsa_3d(name):
     drawn = {m["material"] for m in pk.bsa_meshes(bsa)}
     assert drawn == set(model.materials_used()) - {"air", "void"}
     assert len(meshes) == len(drawn)
-    lead = next(t for t in meshes if t.name == "lead")
+    lead = next(t for t in meshes if t.name == "Lead")
     assert lead.opacity == 0.4
-    assert {"proton_beam", "beam_port"} <= {t.name for t in fig.data}
+    assert {"Proton beam", "Beam port"} <= {t.name for t in fig.data}
     # every vertex lies inside the envelope (plot frame: x = beam z, y = x, z = y)
     for t in meshes:
         r = np.hypot(np.asarray(t.y), np.asarray(t.z))
@@ -60,3 +60,11 @@ def test_bsa_meshes_cutaway():
     assert not ((cut > 91) & (cut < 179)).any()        # the wedge centered on 135 deg is empty
     with pytest.raises(ValueError):
         pk.plot_bsa_3d(bsa, exclude=bsa.model().materials_used() + ["void"])
+
+
+def test_plot_bsa_3d_include_and_unknown_keys():
+    bsa = pk.load_bsa("ardana-sardjono")
+    fig = bsa.plot_3d(include=["pb", "al"])
+    assert {t.name for t in fig.data if t.type == "mesh3d"} == {"Lead", "Aluminum"}
+    with pytest.raises(ValueError, match="materials"):
+        bsa.plot_3d(exclude=["lead"])

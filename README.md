@@ -151,7 +151,7 @@ The Bayesian-optimized version of the Ardana & Sardjono (2017) BSA (design R-022
 moderators, tapered LiF filter, B4C, Pb, Bi aperture, PbF2 reflector) loads the same way:
 
 ```python
-bsa = pk.load_bsa("ardana-sardjono")         # or "S1-0307", pk.ArdanaSardjonoBSA.from_vars([...])
+bsa = pk.load_bsa("ardana-sardjono")         # optimized design R-0223
 res = pk.simulate_bsa(bsa); res.criteria()
 ```
 
