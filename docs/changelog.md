@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.15.1 — unreleased
+
+**Simpler BSA tables and names**
+
+- `res.summary()` of a BSA run, the BSA references and the dump plot labels write cm² and φ
+  instead of cm2 and phi.
+- `res.criteria()` drops the `margin`, `margin_2sigma` and `pass_2sigma` columns. `pass` compares
+  the value with the limit; `adjusted` is the value moved by `k` standard errors towards failing.
+  The `symbol` column (φ_epi, J/φ, ...) replaces `key`; `res.beam_quality()` keeps its keys.
+- BSA materials go by their real names: `bsa.plot_3d(opacity={"Pb": 0.35, "polyethylene": 0.2})`,
+  also in `include`, `exclude`, `bsa.materials()`, `bsa.model().table()` and `pk.BSA_MATERIALS`.
+  The old lowercase keys (`"pb"`, `"pe"`, `"lifpe"`, ...) are still accepted.
+- `pk.load_bsa()` takes `"kansai"` and `"ardana-sardjono"` (or `"R-0223"`) only; the other aliases
+  (`"ompu"`, `"neucure"`, `"ardana"`, ...) are gone, and the documentation shows R-0223 only.
+- The PHITS inputs are unchanged, so finished runs are still found.
+
 ## 0.15.0 — unreleased
 
 **Real boron concentrations in the transport**
