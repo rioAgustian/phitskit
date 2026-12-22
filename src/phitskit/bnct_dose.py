@@ -9,7 +9,7 @@ afterwards, without running PHITS again.
 >>> import phitskit as pk
 >>> ph = pk.load_mrcp("AF")                      # or pk.load_voxel("AM"), pk.load_ornl("AMALE")
 >>> tum = pk.TumorSphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
->>> res = pk.simulate_bnct(pk.load_bsa("ardana-sardjono"), ph, direction="+x", tumor=tum)
+>>> res = pk.simulate_bnct(pk.load_bsa("ardana-sardjono"), ph, direction="-z", tumor=tum)
 >>> proto = pk.BNCTProtocol()                    # 25 ppm blood, tumor/blood 3.5, ...
 >>> res.target_table(proto)                      # GTV/CTV/PTV mean, D90, ... (Gy-Eq/min)
 >>> t = res.prescription_time(20.0, proto, "GTV", "D90")    # minutes for D90 = 20 Gy-Eq
@@ -424,7 +424,7 @@ class TumorSphere:
     Parameters
     ----------
     center : (x, y, z) [cm] in phantom coordinates (``print(phantom)`` shows their range; z = 0
-        is not at the feet in the MRCP and ORNL phantoms). :meth:`at` puts it at an organ's
+        is near the middle of the body, not at the feet). :meth:`at` puts it at an organ's
         centroid.
     gtv_radius : radius of the gross tumor volume (GTV) [cm].
     ctv_margin : margin [cm] from the GTV to the clinical target volume (CTV, microscopic

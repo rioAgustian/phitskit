@@ -6,8 +6,11 @@
 
 - "the beam axis misses the phantom" now also gives the target point, the beam direction and the
   range of the phantom's coordinates, and points to `pk.TumorSphere.at`.
-- The "In one call" example of the BNCT dosimetry guide placed its tumor at z = 160 cm, outside
-  the MRCP and ORNL phantoms. It now uses `pk.TumorSphere.at(ph, "brain", ...)`.
+- The "In one call" example of the BNCT dosimetry guide placed its tumor at z = 160 cm, above
+  the head of the phantoms. It now uses `pk.TumorSphere.at(ph, "brain", ...)`.
+- Several examples of the BNCT guide used beam directions that `simulate_bnct` refuses because the
+  BSA would cut into the shoulder, and an organ name that the MRCP phantoms do not have. They now
+  use directions that clear the body (`direction="-z"`, or a tilt of 30 degrees or more).
 
 ## 0.15.1 — unreleased
 
