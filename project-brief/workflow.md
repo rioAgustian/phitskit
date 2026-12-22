@@ -16,6 +16,10 @@
 
 Bump the version on `main`, then create a GitHub release `vX.Y.Z`. `.github/workflows/release.yml`
 builds and publishes to PyPI with trusted publishing (tag must equal the package version).
+The workflow runs only for a pushed `v*` tag or a manual start. Keep it that way, keep its actions
+pinned to full commit hashes, and give each job only the permission it needs
+(`tests/test_repo_safety.py` checks this). To update an action, look up the commit of its new
+release tag in the action's own repository.
 Beam dump data is a separate release asset (`dump-data-v1`), downloaded by `load_dump`.
 
 ## Docs
