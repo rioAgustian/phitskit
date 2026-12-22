@@ -36,14 +36,14 @@ ph  = pk.load_phantom("voxel", "AM")                # same result
 
 ## The phantom object
 
-[`VoxelPhantom`](../../api/phantoms.md#phitskit.voxel.VoxelPhantom) holds:
+[`voxel_phantom`](../../api/phantoms.md#phitskit.voxel.voxel_phantom) holds:
 
 | Attribute | Meaning |
 |---|---|
 | `labels` | (nx, ny, nz) uint16 organ IDs; 0 = outside the body |
 | `spacing` | voxel size (dx, dy, dz) in cm |
 | `origin` | lower corner of voxel (0, 0, 0) in cm |
-| `organs` | `{organ_id: Organ}` (names from the ICRP 110 list, densities from the input) |
+| `organs` | `{organ_id: organ}` (names from the ICRP 110 list, densities from the input) |
 | `geometry` | everything parsed from the input (see [`read_voxel_input`](../../api/phantoms.md#phitskit.voxel.read_voxel_input)) |
 
 ```python

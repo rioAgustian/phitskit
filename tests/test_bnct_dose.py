@@ -9,7 +9,7 @@ import pytest
 
 import phitskit as pk
 from phitskit.bnct_dose import _add_boron, _rotation
-from phitskit.organs import Organ
+from phitskit.organs import organ
 from test_core import CELL, ELE, MATERIAL, NODE
 
 matplotlib.use("Agg")
@@ -31,7 +31,7 @@ def phantom(phantom_dir, tmp_path):
 
 
 class FakeSpectrum:
-    """Stand-in for a BSAResult: two bins of neutrons, one of photons."""
+    """Stand-in for a bsa_result: two bins of neutrons, one of photons."""
     e_lo = np.array([1e-9, 1e-3])
     e_hi = np.array([1e-3, 1.0])
     neutron = np.array([2e-7, 1e-7])
@@ -41,11 +41,11 @@ class FakeSpectrum:
 
 
 def test_protocol_lookup_and_factors():
-    p = pk.BNCTProtocol(blood_ppm=20.0)
-    skin = Organ(1, "Skin_head")
-    mucosa = Organ(2, "Oral_mucosa_tongue")
-    brain = Organ(3, "Brain")
-    liver = Organ(4, "Liver")
+    p = pk.bnct_protocol(blood_ppm=20.0)
+    skin = organ(1, "Skin_head")
+    mucosa = organ(2, "Oral_mucosa_tongue")
+    brain = organ(3, "Brain")
+    liver = organ(4, "Liver")
     assert p.ppm(skin) == pytest.approx(30.0)               # group "skin": 1.5 x blood
     assert p.cbe_for(skin) == 2.5
     assert p.cbe_for(mucosa) == 4.9                         # part of the name
@@ -56,11 +56,11 @@ def test_protocol_lookup_and_factors():
     assert f["hydrogen"] == f["other"] == f["nitrogen"] == 3.2 and f["photon"] == 1.0
     assert p.factors(tumor=True)["boron"] == pytest.approx(3.8 * 3.5 * 20.0)
     # an organ ID beats a group
-    assert pk.BNCTProtocol(cbe={"brain/CNS": 1.35}).cbe_for(brain) == 1.35   # tissue group
-    p2 = pk.BNCTProtocol(cbe={4: 4.25, "liver": 1.0})
+    assert pk.bnct_protocol(cbe={"brain/CNS": 1.35}).cbe_for(brain) == 1.35   # tissue group
+    p2 = pk.bnct_protocol(cbe={4: 4.25, "liver": 1.0})
     assert p2.cbe_for(liver) == 4.25
     with pytest.raises(ValueError):
-        pk.BNCTProtocol(blood_ppm=-1)
+        pk.bnct_protocol(blood_ppm=-1)
 
 
 def test_boron_added_to_every_material():
@@ -122,13 +122,13 @@ def test_aim_beam(phantom):
 
 def test_beam_miss_message(phantom):
     lo, hi = phantom.bounds
-    tum = pk.TumorSphere((0.0, 0.0, 160.0))
+    tum = pk.tumor_sphere((0.0, 0.0, 160.0))
     with pytest.raises(ValueError) as e:
         pk.aim_beam(phantom, tum, "+x")
     msg = str(e.value)
     assert "the beam axis misses the phantom" in msg and "(0, 0, 160) cm" in msg
     assert f"z {lo[2]:.1f} to {hi[2]:.1f} cm" in msg
-    assert "outside this range in z." in msg and "TumorSphere.at" in msg
+    assert "outside this range in z." in msg and "tumor_sphere.at" in msg
     # a point inside the range whose axis still misses the body
     with pytest.raises(ValueError) as e:
         pk.aim_beam(phantom, tuple(hi), "+x", radius=1e-6)
@@ -164,7 +164,7 @@ def test_simulate_with_fake_phits(phantom_dir, phantom, tmp_path, monkeypatch):
     assert res.source_kind == "spectrum" and not res.cached
     assert set(res.organ_dose) == set(pk.BNCT_COMPONENTS)
     assert res.organ_dose["boron"][1000][0] == pytest.approx(3.0e-17, rel=1e-9)    # per ppm (ref 1 ppm)
-    proto = pk.BNCTProtocol(blood_ppm=25.0)
+    proto = pk.bnct_protocol(blood_ppm=25.0)
     df = res.table(proto)
     assert list(df["organ_id"]) == [1001, 1000] or set(df["organ_id"]) == {1000, 1001}
     liver = df[df["organ"] == "liver"].iloc[0]
@@ -245,7 +245,7 @@ def test_dump_histories_limits_the_run(phantom_dir, phantom, tmp_path, monkeypat
 
 
 def test_dump_path_without_dump_support(monkeypatch, tmp_path):
-    if hasattr(pk, "BeamDump"):
+    if hasattr(pk, "beam_dump"):
         pytest.skip("this phitskit has dump support")
     with pytest.raises(ImportError):
         pk.bnct_source(tmp_path / "x.npz", (0, 0, 0))
@@ -253,7 +253,7 @@ def test_dump_path_without_dump_support(monkeypatch, tmp_path):
 
 # --------------------------------------------------------------------------- tumor volumes
 def test_tumor_sphere_volumes_and_fractions():
-    t = pk.TumorSphere((1.0, 2.0, 3.0), gtv_radius=1.0, ctv_margin=0.5, ptv_margin=0.25)
+    t = pk.tumor_sphere((1.0, 2.0, 3.0), gtv_radius=1.0, ctv_margin=0.5, ptv_margin=0.25)
     assert t.radii == {"GTV": 1.0, "CTV": 1.5, "PTV": 1.75}
     assert t.volumes["GTV"] == pytest.approx(4 / 3 * math.pi)
     edges = t.grid(0.125)
@@ -264,15 +264,15 @@ def test_tumor_sphere_volumes_and_fractions():
     for k in ("GTV", "CTV", "PTV"):
         assert f[k].sum() * dv == pytest.approx(t.volumes[k], rel=0.02)
     assert (f["GTV"] <= f["CTV"] + 1e-12).all() and (f["CTV"] <= f["PTV"] + 1e-12).all()
-    coarse = pk.TumorSphere((0, 0, 0), 10.0).grid(0.1)        # capped at 80 bins
+    coarse = pk.tumor_sphere((0, 0, 0), 10.0).grid(0.1)        # capped at 80 bins
     assert len(coarse[0]) == 81
     for bad in (dict(gtv_radius=0), dict(ctv_margin=-1), dict(center=(1, 2))):
         with pytest.raises(ValueError):
-            pk.TumorSphere(**{"center": (0, 0, 0), **bad})
+            pk.tumor_sphere(**{"center": (0, 0, 0), **bad})
 
 
 def test_tumor_at_organ(phantom):
-    t = pk.TumorSphere.at(phantom, "liver", 0.5, offset=(0.0, 0.0, 0.5))
+    t = pk.tumor_sphere.at(phantom, "liver", 0.5, offset=(0.0, 0.0, 0.5))
     assert t.center == pytest.approx((0.0, -1.25, -0.5))
     assert t.name == "tumor_liver"
     assert pk.aim_beam(phantom, t, "+x", gap=1.0, radius=5.0)[0] == pytest.approx(-5.0)
@@ -280,7 +280,7 @@ def test_tumor_at_organ(phantom):
 
 def test_mrcp_with_tumor(phantom_dir, phantom, tmp_path, monkeypatch):
     monkeypatch.setenv("PHITSPATH", str(FAKE))
-    tum = pk.TumorSphere((0.0, 0.0, 0.0), gtv_radius=1.0, ctv_margin=0.5, ptv_margin=0.5)
+    tum = pk.tumor_sphere((0.0, 0.0, 0.0), gtv_radius=1.0, ctv_margin=0.5, ptv_margin=0.5)
     res = pk.simulate_bnct(FakeSpectrum(), phantom, direction="+x", tumor=tum, radius=3.0,
                            histories=1000, folder=tmp_path / "t", verbose=False,
                            tumor_resolution=0.2)
@@ -294,7 +294,7 @@ def test_mrcp_with_tumor(phantom_dir, phantom, tmp_path, monkeypatch):
     assert om.total_volume[1000] == pytest.approx(phantom.mesh.volumes()[0])
     nb = len(res.tumor_edges[0]) - 1
     assert res.tumor_dose["photon"][0].shape == (nb, nb, nb)
-    proto = pk.BNCTProtocol()
+    proto = pk.bnct_protocol()
     tt = res.target_table(proto).set_index("volume")
     assert list(tt.index) == ["GTV", "CTV", "PTV"]
     for v in ("GTV", "CTV", "PTV"):
@@ -334,7 +334,7 @@ def test_voxel_phantom(tmp_path, monkeypatch):
     vox = pk.load_voxel("AM", voxel_dir=d, cache=False, verbose=False)
     pos = pk.aim_beam(vox, "liver", "+x", gap=1.0, radius=3.0)
     assert pos[0] == pytest.approx(-2.0)                    # body voxels start at x = -1 cm
-    tum = pk.TumorSphere.at(vox, "liver", 0.4, 0.2, 0.1)
+    tum = pk.tumor_sphere.at(vox, "liver", 0.4, 0.2, 0.1)
     res = pk.simulate_bnct(FakeSpectrum(), vox, direction="+x", tumor=tum, gap=1.0, radius=1.0,
                            histories=100, folder=tmp_path / "v", verbose=False)
     text = (tmp_path / "v" / "run.inp").read_text()
@@ -344,8 +344,8 @@ def test_voxel_phantom(tmp_path, monkeypatch):
     assert mat.count("5010") == 2
     assert set(res.organ_dose["photon"]) == {95, 128}
     assert res.phantom_label == "ICRP110-AM"
-    assert len(res.table(pk.BNCTProtocol())) == 2
-    assert res.target_table(pk.BNCTProtocol())["mean_GyEq_per_min"].notna().all()
+    assert len(res.table(pk.bnct_protocol())) == 2
+    assert res.target_table(pk.bnct_protocol())["mean_GyEq_per_min"].notna().all()
 
 
 def test_ornl_phantom(tmp_path, monkeypatch):
@@ -424,7 +424,7 @@ def test_aim_beam_with_angle(phantom):
 
 def test_simulate_bnct_angle(phantom, tmp_path, monkeypatch):
     monkeypatch.setenv("PHITSPATH", str(FAKE))
-    tum = pk.TumorSphere((0.0, 0.0, 0.0), gtv_radius=1.0, ctv_margin=0.5, ptv_margin=0.5)
+    tum = pk.tumor_sphere((0.0, 0.0, 0.0), gtv_radius=1.0, ctv_margin=0.5, ptv_margin=0.5)
     res = pk.simulate_bnct(FakeSpectrum(), phantom, angle=240, tumor=tum, radius=3.0,
                            histories=1000, folder=tmp_path / "a", verbose=False)
     d = pk.beam_direction(240)
@@ -497,11 +497,11 @@ def test_zero_dose_bins_stay_in_the_target(phantom_dir, phantom, tmp_path, monke
     """A tumor-mesh bin inside the body that scored no dose (few histories) stays in the
     target volume with dose 0, so D90 and the mean are not biased upward."""
     monkeypatch.setenv("PHITSPATH", str(FAKE))
-    tum = pk.TumorSphere((0.0, 0.0, 0.0), gtv_radius=1.0, ctv_margin=0.5, ptv_margin=0.5)
+    tum = pk.tumor_sphere((0.0, 0.0, 0.0), gtv_radius=1.0, ctv_margin=0.5, ptv_margin=0.5)
     res = pk.simulate_bnct(FakeSpectrum(), phantom, direction="+x", tumor=tum, radius=3.0,
                            histories=1000, folder=tmp_path / "z", verbose=False,
                            tumor_resolution=0.2)
-    proto = pk.BNCTProtocol()
+    proto = pk.bnct_protocol()
     before = res.target_table(proto).set_index("volume").loc["GTV"]
     w = tum.fractions(res.tumor_edges)["GTV"]
     hole = np.zeros(w.shape, bool)

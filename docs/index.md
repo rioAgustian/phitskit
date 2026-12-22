@@ -157,8 +157,8 @@ phitskit has two parts: **phantoms**, and **radiation therapy** beams (proton an
     ```python
     import phitskit as pk
 
-    beam = pk.ProtonBeam(energy=150)                          # 150 MeV protons
-    res = pk.simulate_water(beam, pk.WaterPhantom())          # writes, runs and reads PHITS
+    beam = pk.proton_beam(energy=150)                          # 150 MeV protons
+    res = pk.simulate_water(beam, pk.water_phantom())          # writes, runs and reads PHITS
     print(res.summary())                                      # R80, R90, fall-off, peak/entrance
     res.plot()
 

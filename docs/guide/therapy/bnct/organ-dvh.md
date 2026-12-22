@@ -19,9 +19,9 @@ own DVH, weighted with its own boron concentration and CBE.
 import phitskit as pk
 
 am = pk.load_mrcp("AM")
-tum = pk.TumorSphere.at(am, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
+tum = pk.tumor_sphere.at(am, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
 res = pk.simulate_bnct(pk.load_bsa("kansai"), am, angle=0, tilt=30, tumor=tum)
-proto = pk.BNCTProtocol()
+proto = pk.bnct_protocol()
 
 t, limiting = res.max_irradiation_time(proto)      # minutes until the first organ limit
 res.organ_dvh_table(proto, minutes=t)              # one row per organ in the mesh
@@ -38,7 +38,7 @@ res.organ_peak("oral_mucosa", proto, minutes=t)    # highest bin; metric="D0.1cc
 
 | Column | Meaning |
 |---|---|
-| `max` | highest bin dose of the organ (the peak), with `max_rel_err` |
+| `max` | highest bin dose of the organ (the peak), with its statistical error `max_rel_err_%` |
 | `D0.1cc`, `D1cc` | lowest dose in the hottest 0.1 and 1 cm3 (robust near-maximum) |
 | `D2`, `D50`, `D98` | dose to 2 %, 50 % and 98 % of the organ volume (ICRU 83) |
 | `mean` | mean over the bins (the whole-organ mean is `res.table`) |

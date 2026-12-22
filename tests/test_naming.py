@@ -2,7 +2,7 @@
 import pytest
 
 import phitskit as pk
-from phitskit.naming import ELEMENTS, LabelDict, label_key, to_label
+from phitskit.naming import ELEMENTS, label_dict, label_key, to_label
 
 
 @pytest.mark.parametrize("old,new", [
@@ -44,7 +44,7 @@ def test_group_colors_accept_old_names():
     assert c["Adipose / RST"] == c["adipose/RST"]
     assert "Muscle" in c and c.get("Cortical bone") == c["cortical_bone"]
     assert list(c)[0] == "skin"
-    d = LabelDict({"skin": 1})
+    d = label_dict({"skin": 1})
     assert d["Skin"] == 1 and d.canonical("SKIN") == "skin"
 
 

@@ -17,7 +17,7 @@ or Gy (IsoE), is compared with **single-fraction** limits. Four sets of limits a
 
 >>> import phitskit as pk
 >>> pk.tolerance_table()                           # every limit, its effect and source
->>> chk = res.tolerance_check(proto, minutes=45)   # res: a BNCTDoseResult
+>>> chk = res.tolerance_check(proto, minutes=45)   # res: a bnct_dose_result
 >>> chk[chk.status == "exceeded"]                  # organs over a limit and the effect expected
 >>> print(res.tolerance_report(proto, minutes=45))
 >>> res.max_irradiation_time(proto)                # minutes until the first BNCT/TG-101 limit
@@ -25,7 +25,7 @@ or Gy (IsoE), is compared with **single-fraction** limits. Four sets of limits a
 Limitations
 -----------
 * A ``max`` limit (point or small-volume dose) is compared with the organ's **peak** dose from
-  the organ dose mesh of the run (:meth:`phitskit.BNCTDoseResult.organ_peak`; highest 0.5 cm
+  the organ dose mesh of the run (:meth:`phitskit.bnct_dose_result.organ_peak`; highest 0.5 cm
   bin by default, ``peak="D0.1cc"`` etc. for a volume metric), column ``basis``. Organs outside
   the mesh, and runs without one, fall back to the organ **mean**, a lower bound of the peak:
   ``exceeded`` is then certain, but ``ok`` does not prove that the peak is below the limit
@@ -35,7 +35,7 @@ Limitations
   about 8-10 Gy per fraction; the ``tg101`` and ``bnct`` limits are measured single-session data
   and take priority where they exist.
 * Limits are for photon-isoeffective doses. The BNCT weighted dose uses fixed RBE and CBE
-  factors (:class:`phitskit.BNCTProtocol`), which carry their own uncertainty.
+  factors (:class:`phitskit.bnct_protocol`), which carry their own uncertainty.
 * Not for clinical decisions: the values are for research and teaching.
 """
 from __future__ import annotations
@@ -44,7 +44,7 @@ import math
 import re
 from dataclasses import dataclass, replace
 
-__all__ = ["ToleranceLimit", "TOLERANCE_LIMITS", "TOLERANCE_SOURCES", "TOLERANCE_SETS",
+__all__ = ["tolerance_limit", "TOLERANCE_LIMITS", "TOLERANCE_SOURCES", "TOLERANCE_SETS",
            "tolerance_table", "eqd2", "single_fraction_dose", "check_tolerance",
            "tolerance_report", "max_irradiation_time"]
 
@@ -81,7 +81,7 @@ TOLERANCE_SOURCES = {
 
 
 @dataclass(frozen=True)
-class ToleranceLimit:
+class tolerance_limit:
     """One normal-tissue dose limit.
 
     Parameters
@@ -141,7 +141,7 @@ class ToleranceLimit:
         return single_fraction_dose(self.value, self.alpha_beta)
 
     def organs(self, organs) -> list:
-        """The :class:`phitskit.Organ` objects of ``organs`` (a dict or list) this limit covers."""
+        """The :class:`phitskit.organ` objects of ``organs`` (a dict or list) this limit covers."""
         vals = organs.values() if isinstance(organs, dict) else organs
         inc, exc = re.compile(self.match, re.I), re.compile(self.exclude, re.I) if self.exclude else None
         return [o for o in vals if inc.search(o.name) and not (exc and exc.search(o.name))]
@@ -161,11 +161,11 @@ def single_fraction_dose(eqd2_value: float, alpha_beta: float) -> float:
 
 
 def _L(*a, **k):
-    return ToleranceLimit(*a, **k)
+    return tolerance_limit(*a, **k)
 
 
 _CONT = r"content|air|blood"
-TOLERANCE_LIMITS: list[ToleranceLimit] = [
+TOLERANCE_LIMITS: list[tolerance_limit] = [
     # ---- BNCT clinical (single session, Gy-Eq)
     _L("brain", r"^brain$|^brain_|_brain$", 12.0, "max",
        "Symptomatic brain radiation necrosis and brain edema (headache, seizures, neurological "
@@ -326,18 +326,18 @@ def tolerance_table(sets=None, limits=None):
 
 def check_tolerance(result, protocol, minutes=None, sets=None, limits=None, margin: float = 0.8,
                     phantom_only: bool = True, peak: str = "max"):
-    """Compare the weighted organ doses of a :class:`phitskit.BNCTDoseResult` with the limits.
+    """Compare the weighted organ doses of a :class:`phitskit.bnct_dose_result` with the limits.
 
     Parameters
     ----------
-    result : BNCTDoseResult
-    protocol : BNCTProtocol
+    result : bnct_dose_result
+    protocol : bnct_protocol
         Boron concentrations and RBE/CBE factors of the weighted dose.
     minutes : float, optional
         Irradiation time. Without it only ``time_to_limit_min`` is meaningful (the doses are for
         one minute).
     sets, limits
-        As in :func:`tolerance_table`; add your own :class:`ToleranceLimit` objects with
+        As in :func:`tolerance_table`; add your own :class:`tolerance_limit` objects with
         ``limits=pk.TOLERANCE_LIMITS + [...]``.
     margin : float
         Fraction of a limit from which the status is ``near`` (default 0.8).
@@ -447,3 +447,7 @@ def max_irradiation_time(result, protocol, sets=("bnct", "tg101"), limits=None, 
         raise ValueError("no limit of these sets matches an organ of this phantom")
     i = df["time_to_limit_min"].idxmin()
     return float(df.loc[i, "time_to_limit_min"]), df.loc[i]
+
+
+# CamelCase names of phitskit < 0.16, kept as aliases
+ToleranceLimit = tolerance_limit

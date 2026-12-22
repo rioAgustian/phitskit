@@ -10,17 +10,17 @@
 
 ## Common interface
 
-::: phitskit.phantom.PhantomBase
+::: phitskit.phantom.phantom_base
 
 ## MRCP (ICRP 145)
 
-::: phitskit.phantom.MRCPPhantom
+::: phitskit.phantom.mrcp_phantom
     options:
       inherited_members: false
 
 ## Voxel (ICRP 110)
 
-::: phitskit.voxel.VoxelPhantom
+::: phitskit.voxel.voxel_phantom
     options:
       inherited_members: false
 

@@ -1,19 +1,19 @@
 # Working with results
 
-`simulate_water` returns a `WaterResult`. This page lists what it contains. The second part
+`simulate_water` returns a `water_result`. This page lists what it contains. The second part
 shows how to read any PHITS tally file yourself, including tallies phitskit did not write.
 
 ## The result object
 
 ```python
-res = pk.simulate_water(pk.ProtonBeam(150), lateral=True, let=True)
+res = pk.simulate_water(pk.proton_beam(150), lateral=True, let=True)
 ```
 
 | Attribute | Content |
 |---|---|
 | `res.z` | center of each depth bin [cm] |
 | `res.dose` | energy deposited per bin per source proton [MeV] (relative units for the model) |
-| `res.err` | relative statistical error of each bin (0.01 = 1 %) |
+| `res.err` | relative statistical error of each bin (0.01 = 1 %); `to_dataframe()` gives it in % as `rel_err_%` |
 | `res.relative_dose` | `dose` divided by its maximum |
 | `res.dose_gy` | mean absorbed dose of each bin [Gy per source proton] (PHITS only) |
 | `res.metrics` | Bragg-peak metrics: `r80`, `r90`, `peak_depth`, ... (see below) |
@@ -172,6 +172,6 @@ lines, and Fortran numbers written without `E` (such as `1.2345-100`). It has be
 PHITS's own sample outputs.
 
 API: [`read_tally`](../../../api/proton.md#phitskit.tally.read_tally),
-[`Table`](../../../api/proton.md#phitskit.tally.Table),
-[`Map`](../../../api/proton.md#phitskit.tally.Map),
-[`WaterResult`](../../../api/proton.md#phitskit.simulate.WaterResult).
+[`tally_table`](../../../api/proton.md#phitskit.tally.tally_table),
+[`tally_map`](../../../api/proton.md#phitskit.tally.tally_map),
+[`water_result`](../../../api/proton.md#phitskit.simulate.water_result).

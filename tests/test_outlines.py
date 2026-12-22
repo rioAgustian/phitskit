@@ -5,7 +5,7 @@ matplotlib.use("Agg")
 import numpy as np  # noqa: E402
 
 import phitskit as pk  # noqa: E402
-from phitskit.organs import Organ  # noqa: E402
+from phitskit.organs import organ  # noqa: E402
 from phitskit.plotting import slice_outlines  # noqa: E402
 from test_bnct_dose import FAKE, FakeSpectrum, phantom, phantom_dir  # noqa: E402,F401
 
@@ -25,8 +25,8 @@ def _voxel():
     lab = np.zeros((4, 3, 2), np.uint16)
     lab[1:3, :, :] = 1
     lab[2, 1, :] = 2
-    organs = {1: Organ(1, "muscle"), 2: Organ(2, "brain")}
-    return pk.VoxelPhantom(lab, (1.0, 1.0, 1.0), (0.0, 0.0, 0.0), organs)
+    organs = {1: organ(1, "muscle"), 2: organ(2, "brain")}
+    return pk.voxel_phantom(lab, (1.0, 1.0, 1.0), (0.0, 0.0, 0.0), organs)
 
 
 def test_voxel_outlines():
@@ -47,9 +47,9 @@ def test_plot_map_draws_outlines(phantom, tmp_path, monkeypatch):
     res = pk.simulate_bnct(FakeSpectrum(), phantom, direction="+x", position=(-6.0, 0.0, 0.0),
                            radius=3.0, histories=100, folder=tmp_path / "m", verbose=False)
     assert res.phantom is phantom
-    ax = res.plot_map("weighted", pk.BNCTProtocol())
+    ax = res.plot_map("weighted", pk.bnct_protocol())
     assert any(isinstance(c, LineCollection) for c in ax.collections)
-    ax = res.plot_map("weighted", pk.BNCTProtocol(), outlines=None)
+    ax = res.plot_map("weighted", pk.bnct_protocol(), outlines=None)
     assert not any(isinstance(c, LineCollection) for c in ax.collections)
     # a result without the phantom object loads the MRCP phantom from its files
     res.phantom = None

@@ -151,7 +151,7 @@ def slice_outlines(ph, axis="z", value=0.0, level="organ", resolution=0.1):
 
     Parameters
     ----------
-    ph : MRCPPhantom, VoxelPhantom or ORNLPhantom
+    ph : mrcp_phantom, voxel_phantom or ornl_phantom
     axis, value : the cutting plane, as :func:`plot_slice`.
     level : ``"organ"`` (every region boundary), ``"group"`` (between tissue groups) or
         ``"body"`` (the skin outline only).
@@ -245,7 +245,7 @@ def plot_slice(ph, axis="z", value=0.0, ax=None, color_by="group", values=None,
 
     Parameters
     ----------
-    ph : MRCPPhantom or VoxelPhantom
+    ph : mrcp_phantom or voxel_phantom
     axis : {"x", "y", "z"}
         Normal of the cutting plane: ``"x"`` sagittal, ``"y"`` coronal, ``"z"`` transverse.
     value : float
@@ -332,7 +332,7 @@ def plot_orthogonal(ph, point=(0.0, 0.0, 0.0), color_by="group", figsize=(14, 7.
 
     Parameters
     ----------
-    ph : MRCPPhantom or VoxelPhantom
+    ph : mrcp_phantom or voxel_phantom
     point : tuple of float
         ``(x, y, z)`` in cm.
     color_by : {"group", "organ", "value"}
@@ -380,7 +380,7 @@ def plot_projection(ph, view="front", ax=None, color_by="group", values=None, cm
 
     Parameters
     ----------
-    ph : MRCPPhantom or VoxelPhantom
+    ph : mrcp_phantom or voxel_phantom
     view : {"front", "back", "left", "right"}
         Viewing side. ``"left"`` means the viewer stands on the phantom's left (+x).
         In the front view the phantom's right side is on the image left.
@@ -476,7 +476,7 @@ def plot_organ_3d(ph, organs, ax=None, color_by="group", alpha=1.0, max_faces=30
 
     Parameters
     ----------
-    ph : MRCPPhantom or VoxelPhantom
+    ph : mrcp_phantom or voxel_phantom
     organs : int, str or list
         Organ IDs, name patterns (case-insensitive regular expressions, e.g. ``"^Liver"``,
         ``"Kidney"``) or tissue-group names (e.g. ``"Lungs"``), in any mix.

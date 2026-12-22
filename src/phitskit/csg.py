@@ -15,7 +15,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-__all__ = ["Surface", "CellDef", "CSGModel", "parse_csg_input", "phits_sections"]
+__all__ = ["csg_surface", "csg_cell", "csg_model", "parse_csg_input", "phits_sections"]
 
 
 # --------------------------------------------------------------------------- reading
@@ -58,7 +58,7 @@ def _cards(lines, first_token=r"^\S"):
 
 # --------------------------------------------------------------------------- surfaces
 @dataclass
-class Surface:
+class csg_surface:
     """One surface card: ``number [tr] type params``."""
 
     number: int
@@ -132,7 +132,7 @@ class Surface:
 
 
 @dataclass
-class CellDef:
+class csg_cell:
     """One cell card."""
 
     number: int
@@ -215,13 +215,13 @@ def _surfaces_in(tree, out=None):
 
 
 # --------------------------------------------------------------------------- model
-class CSGModel:
+class csg_model:
     """Surfaces + transforms + cells of a PHITS input, evaluable on point arrays."""
 
     def __init__(self, surfaces, transforms, cells):
-        self.surfaces: dict[int, Surface] = surfaces
+        self.surfaces: dict[int, csg_surface] = surfaces
         self.transforms: dict[int, tuple] = transforms
-        self.cells: dict[int, CellDef] = cells
+        self.cells: dict[int, csg_cell] = cells
         self._trees = {n: _parse_expr(c.expr) for n, c in cells.items()}
 
     def surface_value(self, n, x, y, z):
@@ -277,7 +277,7 @@ class CSGModel:
 def parse_csg_input(path) -> dict:
     """Parse the geometry of a PHITS input built from surfaces and cells.
 
-    Returns ``{"model": CSGModel, "materials": {mat: comment}, "volumes": {cell: cm3},
+    Returns ``{"model": csg_model, "materials": {mat: comment}, "volumes": {cell: cm3},
     "sections": {...}, "lines": [...], "title": str}``.
     """
     lines = open(path, encoding="latin-1").read().replace("\r", "").split("\n")
@@ -305,7 +305,7 @@ def parse_csg_input(path) -> dict:
         if re.fullmatch(r"-?\d+", t[1]):
             tr = int(t[1])
             t = [t[0]] + t[2:]
-        surfaces[n] = Surface(n, t[1].lower(), [float(a) for a in t[2:]], tr, cm)
+        surfaces[n] = csg_surface(n, t[1].lower(), [float(a) for a in t[2:]], tr, cm)
 
     cells = {}
     for txt, cm, no in _cards(num("cell"), first_token=r"^\s{0,4}\d"):
@@ -320,7 +320,7 @@ def parse_csg_input(path) -> dict:
             dens, expr = None, " ".join(t[2:])
         else:
             dens, expr = abs(float(t[2])), " ".join(t[3:])
-        cells[n] = CellDef(n, mat, dens, expr, cm, params, no)
+        cells[n] = csg_cell(n, mat, dens, expr, cm, params, no)
 
     mats = {}
     if "material" in sec:
@@ -343,5 +343,11 @@ def parse_csg_input(path) -> dict:
     if "title" in sec:
         tl = [lines[i].strip() for i in range(sec["title"][0] + 1, sec["title"][1]) if lines[i].strip()]
         title = tl[0] if tl else ""
-    return {"model": CSGModel(surfaces, transforms, cells), "materials": mats,
+    return {"model": csg_model(surfaces, transforms, cells), "materials": mats,
             "volumes": vols, "sections": sec, "lines": lines, "title": title}
+
+
+# CamelCase names of phitskit < 0.16, kept as aliases
+Surface = csg_surface
+CellDef = csg_cell
+CSGModel = csg_model

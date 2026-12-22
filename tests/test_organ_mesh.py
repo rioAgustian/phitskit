@@ -53,7 +53,7 @@ def test_dose_volume_helpers():
 
 
 def test_voxel_run_with_organ_mesh(vox, tmp_path):
-    tum = pk.TumorSphere.at(vox, "liver", 0.4, 0.2, 0.1)
+    tum = pk.tumor_sphere.at(vox, "liver", 0.4, 0.2, 0.1)
     res = pk.simulate_bnct(FakeSpectrum(), vox, direction="+x", tumor=tum, gap=1.0, radius=1.0,
                            histories=100, folder=tmp_path / "v", verbose=False,
                            organ_mesh_resolution=0.5)
@@ -61,7 +61,7 @@ def test_voxel_run_with_organ_mesh(vox, tmp_path):
     assert om is not None and set(om.organ_ids()) == {95, 128}
     assert om.coverage(95) == pytest.approx(1.0) and om.coverage(128) == pytest.approx(1.0)
     assert (tmp_path / "v" / "organ_mesh_fractions.npz").exists()
-    proto = pk.BNCTProtocol()
+    proto = pk.bnct_protocol()
     tab = res.organ_dvh_table(proto).set_index("organ_id")
     r = tab.loc[95]
     assert r["mesh_cm3"] == pytest.approx(8.0)
@@ -101,8 +101,8 @@ def test_tolerance_uses_peak(vox, tmp_path):
     res = pk.simulate_bnct(FakeSpectrum(), vox, (-3.0, 0.0, 0.0), "+x", radius=1.0,
                            histories=100, folder=tmp_path / "p", verbose=False)
     assert res.organ_mesh is not None                    # auto: on the axis under the skin
-    proto = pk.BNCTProtocol()
-    lim = pk.ToleranceLimit("liver", r"liver", 10.0, "max", set="custom")
+    proto = pk.bnct_protocol()
+    lim = pk.tolerance_limit("liver", r"liver", 10.0, "max", set="custom")
     chk = res.tolerance_check(proto, 1.0, limits=[lim])
     row = chk.iloc[0]
     assert row["basis"] == "mesh max" and row["status"] in ("ok", "near", "exceeded")
@@ -111,7 +111,7 @@ def test_tolerance_uses_peak(vox, tmp_path):
     assert row["dose_GyEq"] == pytest.approx(max(peak, mean))
     t, worst = res.max_irradiation_time(proto, sets=None, limits=[lim])
     assert t == pytest.approx(10.0 / max(peak, mean))
-    mean_lim = pk.ToleranceLimit("liver", r"liver", 10.0, "mean", set="custom")
+    mean_lim = pk.tolerance_limit("liver", r"liver", 10.0, "mean", set="custom")
     assert res.tolerance_check(proto, 1.0, limits=[mean_lim]).iloc[0]["basis"] == "organ mean"
 
 
@@ -123,7 +123,7 @@ def test_old_runs_load_without_mesh(vox, tmp_path):
     again = pk.simulate_bnct(FakeSpectrum(), vox, **kw)   # default "auto": reuses the old run
     assert again.cached and again.organ_mesh is None
     with pytest.raises(ValueError):
-        again.organ_dvh_table(pk.BNCTProtocol())
+        again.organ_dvh_table(pk.bnct_protocol())
     new = pk.simulate_bnct(FakeSpectrum(), vox, rerun=True, **kw)
     assert not new.cached and new.organ_mesh is not None
     rec = json.loads((tmp_path / "old" / "phitskit_run.json").read_text())
@@ -131,11 +131,11 @@ def test_old_runs_load_without_mesh(vox, tmp_path):
 
 
 def test_isoe_label_and_report(vox, tmp_path):
-    p = pk.BNCTProtocol()
+    p = pk.bnct_protocol()
     assert p.isoe_label(tumor=True) == ("Gy (IsoE; RBE_H = 3.2, RBE_N = 3.2, RBE_gamma = 1, "
                                         "CBE = 3.8)")
     assert "CBE = 1.3" in p.isoe_label() and "25 ppm" in p.describe()
-    tum = pk.TumorSphere.at(vox, "liver", 0.4, 0.2, 0.1)
+    tum = pk.tumor_sphere.at(vox, "liver", 0.4, 0.2, 0.1)
     res = pk.simulate_bnct(FakeSpectrum(), vox, direction="+x", tumor=tum, gap=1.0, radius=1.0,
                            histories=100, folder=tmp_path / "r", verbose=False)
     text = res.report(p, path=tmp_path / "report.md")
@@ -146,7 +146,7 @@ def test_isoe_label_and_report(vox, tmp_path):
                  "## 6. Absorbed dose components", "## 7. Calculation", "PHITS",
                  "## 8. Uncertainty", "Gy (IsoE; RBE_H = 3.2"):
         assert part in text, part
-    lim = pk.ToleranceLimit("liver", r"liver", 10.0, "max", source="test", set="custom")
+    lim = pk.tolerance_limit("liver", r"liver", 10.0, "max", source="test", set="custom")
     limited = res.report(p, sets=None, limits=[lim])
     t, _ = res.max_irradiation_time(p, sets=None, limits=[lim])
     assert f"{t:.4g} min (first limit reached: liver max 10 Gy (IsoE), test)" in limited

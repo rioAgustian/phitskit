@@ -2,12 +2,12 @@
 
 :func:`beam_setup` places the beam exactly as :func:`phitskit.simulate_bnct` will, from the
 same arguments (``angle``/``tilt`` or ``direction``, ``tumor``, ``gap``, ``position``), and
-returns a :class:`BeamSetup`. Its figures show the phantom, the tumor (GTV, CTV, PTV), the beam
+returns a :class:`beam_setup_result`. Its figures show the phantom, the tumor (GTV, CTV, PTV), the beam
 port, the beam and the beam shaping assembly (BSA) behind the port:
 
 >>> import phitskit as pk
 >>> ph = pk.load_mrcp("AM")
->>> tum = pk.TumorSphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
+>>> tum = pk.tumor_sphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
 >>> setup = pk.beam_setup("ardana-sardjono", ph, angle=60, tilt=20, tumor=tum)
 >>> print(setup)                 # port position, depth of the target, BSA clearance
 >>> setup.plot()                 # axial cut through the tumor, front and side views
@@ -15,7 +15,7 @@ port, the beam and the beam shaping assembly (BSA) behind the port:
 >>> res = pk.simulate_bnct(pk.load_dump("ardana-sardjono"), ph, angle=60, tilt=20, tumor=tum)
 
 The BSA is drawn as its envelope cylinder (static views) or its real layers (3D), and
-:attr:`BeamSetup.clearance` tells whether that cylinder would cut into the body, which a real
+:attr:`beam_setup_result.clearance` tells whether that cylinder would cut into the body, which a real
 treatment cannot do: move the angle, the gap or the target then.
 """
 from __future__ import annotations
@@ -26,18 +26,18 @@ from dataclasses import dataclass, field
 import numpy as np
 
 from ._compat import deprecate_fields, renamed_kwargs
-from .bnct_dose import (TumorSphere, _centers_and_points, _direction, _inside_body, _rotation,
+from .bnct_dose import (tumor_sphere, _centers_and_points, _direction, _inside_body, _rotation,
                         _spec, aim_beam, beam_angles, beam_direction, organ_centroid)
 
-__all__ = ["BeamSetup", "BeamSetupWarning", "BSACollisionError", "beam_setup", "plot_beam_setup",
+__all__ = ["beam_setup_result", "beam_setup_warning", "bsa_collision_error", "beam_setup", "plot_beam_setup",
            "plot_beam_setup_3d"]
 
 
-class BeamSetupWarning(UserWarning):
+class beam_setup_warning(UserWarning):
     """The BSA would cut into the body, or the beam port is inside it."""
 
 
-class BSACollisionError(ValueError):
+class bsa_collision_error(ValueError):
     """:func:`phitskit.simulate_bnct` refuses a set-up where the BSA cuts into the body."""
 
 _BEAM = "#C0392B"
@@ -47,7 +47,7 @@ _TUMOR = {"GTV": "#C0392B", "CTV": "#E67E22", "PTV": "#F1C40F"}
 
 # --------------------------------------------------------------------------- beam and BSA
 def _bsa_model(beam):
-    """The BSA model behind ``beam`` (a name, BSA, BSAResult or dump), or None."""
+    """The BSA model behind ``beam`` (a name, BSA, bsa_result or dump), or None."""
     from .bnct import load_bsa
 
     for obj in (beam, getattr(beam, "bsa", None)):
@@ -79,7 +79,7 @@ def _port_radius(beam, model, radius):
 
 # --------------------------------------------------------------------------- set-up
 @dataclass
-class BeamSetup:
+class beam_setup_result:
     """Where the beam goes: made by :func:`beam_setup`.
 
     Attributes
@@ -89,7 +89,7 @@ class BeamSetup:
     angle, tilt : the same direction in degrees (:func:`phitskit.beam_angles`).
     radius : beam (aperture) radius [cm].
     target : the point the beam is aimed at (tumor center or organ centroid), or None.
-    tumor : the :class:`phitskit.TumorSphere`, or None.
+    tumor : the :class:`phitskit.tumor_sphere`, or None.
     bsa : the BSA model drawn behind the port, or None.
     depth : distance [cm] from the skin to the target along the axis (None without a target).
     clearance : smallest distance [cm] from the BSA envelope cylinder to the body; negative
@@ -102,7 +102,7 @@ class BeamSetup:
     direction: np.ndarray
     radius: float
     target: np.ndarray | None = None
-    tumor: TumorSphere | None = None
+    tumor: tumor_sphere | None = None
     bsa: object = None
     gap: float | None = None
     depth: float | None = None
@@ -133,7 +133,7 @@ class BeamSetup:
     def __repr__(self):
         p = ", ".join(f"{v:.1f}" for v in self.position)
         d = ", ".join(f"{v:.3f}" for v in self.direction)
-        lines = [f"BeamSetup: angle {self.angle:g} deg, tilt {self.tilt:g} deg "
+        lines = [f"beam_setup_result: angle {self.angle:g} deg, tilt {self.tilt:g} deg "
                  f"(direction {d})",
                  f"  beam port center ({p}) cm, beam radius {self.radius:g} cm"]
         if self.target is not None:
@@ -400,20 +400,20 @@ class BeamSetup:
         return fig
 
 
-deprecate_fields(BeamSetup, tumour="tumor")
+deprecate_fields(beam_setup_result, tumour="tumor")
 
 
 @renamed_kwargs(tumour="tumor")
 def beam_setup(beam=None, phantom=None, position=None, direction="+x", tumor=None,
                gap: float = 2.0, angle=None, tilt=None, target=None, radius=None,
                chunk: int = 1_000_000, warn: bool = True, phits_path=None,
-               phantom_dir=None) -> BeamSetup:
+               phantom_dir=None) -> beam_setup_result:
     """Place the beam as :func:`phitskit.simulate_bnct` will, without running PHITS.
 
     Parameters
     ----------
     beam : what goes to ``simulate_bnct``: a dump (``pk.load_dump(...)``), a BSA model
-        (``pk.load_bsa(...)``), a :class:`phitskit.BSAResult`, or just the BSA name
+        (``pk.load_bsa(...)``), a :class:`phitskit.bsa_result`, or just the BSA name
         (``"kansai"``, ``"ardana-sardjono"``). It gives the beam radius and the BSA drawn
         behind the port; None draws the beam only.
     phantom : any loaded phitskit phantom: MRCP (ICRP 145 mesh, :func:`phitskit.load_mrcp`),
@@ -424,7 +424,7 @@ def beam_setup(beam=None, phantom=None, position=None, direction="+x", tumor=Non
         the skin.
     target : what to aim at when there is no tumor: organ name, tissue group or a point.
     radius : beam radius [cm] (default: the BSA aperture).
-    warn : issue a :class:`BeamSetupWarning` when the BSA cuts into the body or the port is
+    warn : issue a :class:`beam_setup_warning` when the BSA cuts into the body or the port is
         inside it.
 
     Notes
@@ -435,7 +435,7 @@ def beam_setup(beam=None, phantom=None, position=None, direction="+x", tumor=Non
 
     Returns
     -------
-    BeamSetup
+    beam_setup_result
         ``print(setup)``, ``setup.plot()``, ``setup.plot_3d()``.
     """
     if phantom is None:
@@ -451,12 +451,12 @@ def beam_setup(beam=None, phantom=None, position=None, direction="+x", tumor=Non
     d = _direction(direction)
     model = _bsa_model(beam)
     rad = _port_radius(beam, model, radius)
-    if tumor is not None and not isinstance(tumor, TumorSphere):
-        raise TypeError("tumor must be a TumorSphere")
+    if tumor is not None and not isinstance(tumor, tumor_sphere):
+        raise TypeError("tumor must be a tumor_sphere")
     aim = tumor if tumor is not None else target
     point = None
     if aim is not None:
-        if isinstance(aim, TumorSphere):
+        if isinstance(aim, tumor_sphere):
             point = np.asarray(aim.center, float)
         elif np.ndim(aim) == 1 and len(aim) == 3 and not isinstance(aim, str):
             point = np.asarray(aim, float)
@@ -497,17 +497,17 @@ def beam_setup(beam=None, phantom=None, position=None, direction="+x", tumor=Non
         if miss > rad:
             notes.append(f"the beam axis passes {miss:.1f} cm from the target")
     in_body = bool(_inside_body(_spec(phantom), position))
-    setup = BeamSetup(phantom, position, d, rad, point, tumor, model, gap, depth,
+    setup = beam_setup_result(phantom, position, d, rad, point, tumor, model, gap, depth,
                       None if span is None else float(clear), in_body,
                       beam_length=max(t_far + 5.0, 20.0), notes=notes)
     if warn and setup.collides:
         warnings.warn(f"at angle {setup.angle:g} deg, tilt {setup.tilt:g} deg the BSA cuts "
                       f"{-setup.clearance:.1f} cm into the body: this set-up is not possible. "
-                      "Change the angle or tilt, or increase gap.", BeamSetupWarning,
+                      "Change the angle or tilt, or increase gap.", beam_setup_warning,
                       stacklevel=3)
     if warn and in_body:
         warnings.warn("the beam port is inside the body; simulate_bnct will refuse it",
-                      BeamSetupWarning, stacklevel=3)
+                      beam_setup_warning, stacklevel=3)
     return setup
 
 
@@ -565,8 +565,8 @@ def _surface_points(phantom, chunk=1_000_000):
 
 def plot_beam_setup(beam=None, phantom=None, views=("axial", "front", "side"), window=35.0,
                     **kw):
-    """:func:`beam_setup` and :meth:`BeamSetup.plot` in one call; returns the
-    :class:`BeamSetup` (its axes are ``setup.axes``)."""
+    """:func:`beam_setup` and :meth:`beam_setup_result.plot` in one call; returns the
+    :class:`beam_setup_result` (its axes are ``setup.axes``)."""
     plot_kw = {k: kw.pop(k) for k in ("axes", "show_bsa", "figsize", "legend") if k in kw}
     s = beam_setup(beam, phantom, **kw)
     s.axes = s.plot(views=views, window=window, **plot_kw)
@@ -574,9 +574,15 @@ def plot_beam_setup(beam=None, phantom=None, views=("axial", "front", "side"), w
 
 
 def plot_beam_setup_3d(beam=None, phantom=None, **kw):
-    """:func:`beam_setup` and :meth:`BeamSetup.plot_3d` in one call; returns the Plotly
+    """:func:`beam_setup` and :meth:`beam_setup_result.plot_3d` in one call; returns the Plotly
     figure."""
     names = ("show_bsa", "cutaway", "opacity", "bsa_opacity", "include", "exclude",
              "include_groups", "exclude_groups", "resolution", "height", "width", "title")
     plot_kw = {k: kw.pop(k) for k in names if k in kw}
     return beam_setup(beam, phantom, **kw).plot_3d(**plot_kw)
+
+
+# CamelCase names of phitskit < 0.16, kept as aliases
+BeamSetupWarning = beam_setup_warning
+BSACollisionError = bsa_collision_error
+BeamSetup = beam_setup_result

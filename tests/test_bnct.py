@@ -16,7 +16,7 @@ def _section(text, name):
 
 def test_dimensions_and_layer_order():
     bsa = pk.load_bsa("kansai")
-    assert isinstance(bsa, pk.KansaiBSA)
+    assert isinstance(bsa, pk.kansai_bsa)
     df = bsa.dimensions()
     assert set(df["status"]) <= {"published", "inferred", "estimated from IAEA Fig. X-1", "assumed"}
     assert df.set_index("parameter").loc["t_target", "status"] == "published"
@@ -26,18 +26,18 @@ def test_dimensions_and_layer_order():
     assert mats == ["void", "Be", "water", "Pb", "Fe", "Al", "CaF2", "Al", "Cd", "Pb", "air"]
     assert m.port_z == 0.0 and m.port_radius == 6.0
     assert abs(bsa.target_z + 68.65) < 1e-9
-    ext = pk.KansaiBSA(collimator_extension=10).model()
+    ext = pk.kansai_bsa(collimator_extension=10).model()
     assert ext.port_z == 10.0 and ext.slabs[-1].segments[1].material == "LiF-polyethylene"
 
 
 @pytest.mark.parametrize("kw", [{}, {"collimator_extension": 5}, {"collimator_diameter": 15}])
 def test_geometry_has_no_gaps_or_overlaps(kw):
-    chk = pk.KansaiBSA(**kw).model().csg_check(step=1.0)
+    chk = pk.kansai_bsa(**kw).model().csg_check(step=1.0)
     assert chk["gaps"] == 0 and chk["overlaps"] == 0
 
 
 def test_input_follows_phits_rules(tmp_path):
-    inp = pk.write_bsa_input(tmp_path / "k.inp", pk.KansaiBSA())
+    inp = pk.write_bsa_input(tmp_path / "k.inp", pk.kansai_bsa())
     text = inp.read_text()
     for sec in ("Parameters", "Source", "Material", "Surface", "Cell", "T-Track"):
         assert f"[ {sec} ]" in text
@@ -52,7 +52,7 @@ def test_input_follows_phits_rules(tmp_path):
     planes = [float(l.split()[2]) for l in surf.strip().splitlines() if " pz " in l]
     assert min(abs(z0 - p) for p in planes) > 0.01
     # the x-z map covers the whole assembly
-    m = pk.KansaiBSA().model()
+    m = pk.kansai_bsa().model()
     tr = next(t for t in text.split("[ T-Track ]") if "_flux_xz.out" in t)
     get = lambda k: float(re.search(rf"{k}\s*=\s*(\S+)", tr).group(1))
     assert get("xmin") <= -m.radius and get("xmax") >= m.radius
@@ -131,11 +131,11 @@ def test_criteria_with_weight_window_run(tmp_path, monkeypatch):
     assert q["J_phi"][0] == pytest.approx(0.8)
     assert q["th_epi"][0] == pytest.approx(0.01)
     df = r.criteria("iaea2023", k=2)
-    assert list(df.columns) == ["criterion", "symbol", "value", "rel_err", "limit", "adjusted",
+    assert list(df.columns) == ["criterion", "symbol", "value", "rel_err_%", "limit", "adjusted",
                                 "pass"]
     assert list(df["symbol"]) == ["φ_epi", "φ_th/φ_epi", "J/φ", "D_f/φ", "D_γ/φ"]
     row = df.set_index("symbol").loc["J/φ"]
-    assert row["pass"] and row["adjusted"] == pytest.approx(row["value"] * (1 - 2 * row["rel_err"]))
+    assert row["pass"] and row["adjusted"] == pytest.approx(row["value"] * (1 - 2 * row["rel_err_%"] / 100))
     hard = dict(pk.BEAM_LIMITS["iaea2023"], J_phi=("min", 0.9))
     assert list(r.criteria(hard)["pass"]) == [True, True, False, True, True]
     text = r.summary()
@@ -156,7 +156,7 @@ def test_criteria_undetermined_when_nothing_was_counted(tmp_path, monkeypatch):
     r.quantities["D_gamma"] = (0.0, 0.0)
     row = r.criteria().set_index("symbol").loc["D_γ/φ"]
     assert row["pass"] == "undetermined" and row["value"] == 0
-    assert math.isnan(row["rel_err"]) and math.isnan(row["adjusted"])
+    assert math.isnan(row["rel_err_%"]) and math.isnan(row["adjusted"])
     text = r.summary()
     assert "undetermined (nothing counted): D_γ/φ" in text and "all met" not in text
     r.quantities["J_epi"] = (1e-9, 0.1)                       # one failed, one undetermined
@@ -183,13 +183,13 @@ def test_simulate_bsa_default_batches_and_old_runs(tmp_path, monkeypatch):
 # ---- Ardana & Sardjono optimized BSA (design R-0223)
 def test_ardana_sardjono_design_and_loading():
     b = pk.load_bsa("ardana-sardjono")
-    assert isinstance(b, pk.ArdanaSardjonoBSA) and b.design == "R-0223"
+    assert isinstance(b, pk.ardana_sardjono_bsa) and b.design == "R-0223"
     assert b.reflector_radius == pytest.approx(24.15 + 34.89)
     assert b.port_z == pytest.approx(59.68 + 29.26 + 7.478 + 0.1329 + 2.962 + 22.8)
-    custom = pk.ArdanaSardjonoBSA.from_vars((59.42, 9.139, 10.98, 0.7256, 11.21, 18.77, 33.57,
+    custom = pk.ardana_sardjono_bsa.from_vars((59.42, 9.139, 10.98, 0.7256, 11.21, 18.77, 33.57,
                                              9.218, 28.15))
     assert custom.design == "custom" and custom.var_9 == 28.15
-    lit = pk.ArdanaSardjonoBSA(reflector_is_margin=False)
+    lit = pk.ardana_sardjono_bsa(reflector_is_margin=False)
     assert lit.reflector_radius == 34.89 and lit.outer_radius == pytest.approx(34.89 + 7.598)
     m = b.model()
     assert m.surroundings == "void" and "air" not in m.materials_used()
@@ -200,18 +200,18 @@ def test_ardana_sardjono_design_and_loading():
     # the cone reaches the 5 cm aperture at the end of the LiF filter
     assert m.slabs[5].segments[0].r_hi == pytest.approx(5.0)
     with pytest.raises(ValueError):
-        pk.ArdanaSardjonoBSA(var_6=4.0)
+        pk.ardana_sardjono_bsa(var_6=4.0)
 
 
-@pytest.mark.parametrize("bsa", [pk.ArdanaSardjonoBSA(), pk.ArdanaSardjonoBSA(reflector_is_margin=False),
-                                 pk.ArdanaSardjonoBSA.from_vars("R-0223")])
+@pytest.mark.parametrize("bsa", [pk.ardana_sardjono_bsa(), pk.ardana_sardjono_bsa(reflector_is_margin=False),
+                                 pk.ardana_sardjono_bsa.from_vars("R-0223")])
 def test_ardana_sardjono_geometry_has_no_gaps_or_overlaps(bsa):
     chk = bsa.model().csg_check(step=0.5)
     assert chk["gaps"] == 0 and chk["overlaps"] == 0
 
 
 def test_ardana_sardjono_input(tmp_path):
-    text = pk.write_bsa_input(tmp_path / "a.inp", pk.ArdanaSardjonoBSA()).read_text()
+    text = pk.write_bsa_input(tmp_path / "a.inp", pk.ardana_sardjono_bsa()).read_text()
     surf, cell = _section(text, "Surface"), _section(text, "Cell")
     kz = [l for l in surf.splitlines() if " kz " in l]
     assert len(kz) == 1                                              # one cone for both parts
@@ -237,7 +237,7 @@ def test_ardana_sardjono_with_fake_phits(tmp_path, monkeypatch):
 
 
 def test_ardana_sardjono_only_r0223_and_plain_dimensions():
-    assert list(pk.ArdanaSardjonoBSA.DESIGNS) == ["R-0223"]
+    assert list(pk.ardana_sardjono_bsa.DESIGNS) == ["R-0223"]
     assert pk.load_bsa("R-0223").design == "R-0223"
     with pytest.raises(ValueError):
         pk.load_bsa("S1-0307")
@@ -246,7 +246,7 @@ def test_ardana_sardjono_only_r0223_and_plain_dimensions():
             pk.load_bsa(other)
     assert pk.load_bsa("Ardana_Sardjono").design == "R-0223"
     with pytest.raises(ValueError):
-        pk.ArdanaSardjonoBSA.from_vars("S1-0307")
+        pk.ardana_sardjono_bsa.from_vars("S1-0307")
     df = pk.load_bsa("ardana-sardjono").dimensions()
     assert "status" not in df.columns and "design" not in set(df["parameter"])
 

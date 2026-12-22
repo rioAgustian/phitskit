@@ -45,7 +45,7 @@ directly onto every phantom type.
 | lengths, coordinates | cm |
 | volume | cm³ |
 | density | g/cm³ |
-| mass | g (`Organ.mass`, `mass_g` column) |
+| mass | g (`organ.mass`, `mass_g` column) |
 | `[t-deposit] unit = 0` doses | Gy per source particle |
 
 ## Tissue groups

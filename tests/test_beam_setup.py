@@ -11,7 +11,7 @@ from test_bnct_dose import phantom, phantom_dir  # noqa: E402,F401
 
 
 def test_setup_matches_aim_beam(phantom):
-    tum = pk.TumorSphere((0.0, 0.0, 0.0), gtv_radius=0.5, ctv_margin=0.2, ptv_margin=0.2)
+    tum = pk.tumor_sphere((0.0, 0.0, 0.0), gtv_radius=0.5, ctv_margin=0.2, ptv_margin=0.2)
     s = pk.beam_setup(None, phantom, angle=270, tumor=tum, gap=1.0, radius=1.0)
     assert s.position == pytest.approx(pk.aim_beam(phantom, tum, angle=270, gap=1.0))
     assert s.direction == pytest.approx([1, 0, 0])
@@ -30,7 +30,7 @@ def test_setup_with_bsa(phantom):
     assert s.bsa is not None and s.clearance is not None
     assert s.clearance == pytest.approx(1.0, abs=1e-6)       # flat BSA face 1 cm from the skin
     assert not s.collides
-    with pytest.warns(pk.BeamSetupWarning, match="not possible"):
+    with pytest.warns(pk.beam_setup_warning, match="not possible"):
         close = pk.beam_setup("kansai", phantom, angle=90, target=(0.0, 0.0, 0.0),
                               position=(1.0, 0.0, 0.0))       # face inside the body
     assert close.collides and close.port_in_body
@@ -45,7 +45,7 @@ def test_setup_needs_aim(phantom):
 
 @pytest.mark.parametrize("views", [("axial", "front", "side"), ("coronal", "sagittal")])
 def test_plot(phantom, views):
-    tum = pk.TumorSphere((0.0, 0.0, 0.0), gtv_radius=0.5, ctv_margin=0.2, ptv_margin=0.2)
+    tum = pk.tumor_sphere((0.0, 0.0, 0.0), gtv_radius=0.5, ctv_margin=0.2, ptv_margin=0.2)
     s = pk.plot_beam_setup("kansai", phantom, views=views, angle=30, tilt=10, tumor=tum,
                            window=None)
     assert len(s.axes) == len(views)
@@ -57,7 +57,7 @@ def test_plot(phantom, views):
 def test_plot_3d(phantom):
     pytest.importorskip("plotly")
     pytest.importorskip("skimage")
-    tum = pk.TumorSphere((0.0, 0.0, 0.0), gtv_radius=0.5, ctv_margin=0.2, ptv_margin=0.2)
+    tum = pk.tumor_sphere((0.0, 0.0, 0.0), gtv_radius=0.5, ctv_margin=0.2, ptv_margin=0.2)
     fig = pk.plot_beam_setup_3d("ardana-sardjono", phantom, angle=45, tumor=tum, cutaway=0)
     names = [t.name for t in fig.data]
     assert "beam" in names and "GTV" in names and any(n.startswith("BSA:") for n in names)
@@ -66,7 +66,7 @@ def test_plot_3d(phantom):
 
 
 def test_mrcp_by_name(phantom_dir):
-    tum = pk.TumorSphere((0.0, 0.0, 0.0), gtv_radius=0.5, ctv_margin=0.2, ptv_margin=0.2)
+    tum = pk.tumor_sphere((0.0, 0.0, 0.0), gtv_radius=0.5, ctv_margin=0.2, ptv_margin=0.2)
     s = pk.beam_setup("kansai", "AM", angle=270, tumor=tum, gap=1.0, phantom_dir=phantom_dir)
     assert s.phantom.kind == "mrcp" and s.clearance == pytest.approx(1.0, abs=1e-6)
     with pytest.raises(ValueError):
@@ -82,11 +82,11 @@ def test_voxel_phantom_collision(tmp_path):
     (d / "male-lattice.inp").write_text(LAT)
     (d / "tiny-lattice.inp").write_text(LAT)
     vox = pk.load_voxel("AM", voxel_dir=d, cache=False, verbose=False)
-    tum = pk.TumorSphere.at(vox, "liver", 0.4, 0.2, 0.1)
+    tum = pk.tumor_sphere.at(vox, "liver", 0.4, 0.2, 0.1)
     s = pk.beam_setup("kansai", vox, angle=270, tumor=tum, gap=1.0, radius=1.0)
     assert s.position == pytest.approx(pk.aim_beam(vox, tum, angle=270, gap=1.0, radius=2.0))
     assert s.clearance == pytest.approx(1.0, abs=1e-6) and not s.collides
-    with pytest.warns(pk.BeamSetupWarning):
+    with pytest.warns(pk.beam_setup_warning):
         bad = pk.beam_setup("kansai", vox, angle=270, tumor=tum, position=s.position + [1.5, 0, 0])
     assert bad.collides and bad.clearance == pytest.approx(-0.5, abs=1e-6)
     ax = bad.plot(views=("axial", "sagittal"), window=None)
@@ -102,13 +102,13 @@ def test_simulate_bnct_refuses_collision(phantom, tmp_path, monkeypatch):
     class KansaiSpectrum(FakeSpectrum):
         bsa = pk.load_bsa("kansai")
 
-    tum = pk.TumorSphere((0.0, 0.0, 0.0), gtv_radius=0.5, ctv_margin=0.2, ptv_margin=0.2)
+    tum = pk.tumor_sphere((0.0, 0.0, 0.0), gtv_radius=0.5, ctv_margin=0.2, ptv_margin=0.2)
     kw = dict(radius=1.0, histories=100, verbose=False, tumor=tum)
     ok = pk.simulate_bnct(KansaiSpectrum(), phantom, angle=270, gap=2.0,
                           folder=tmp_path / "ok", **kw)
     assert ok.angle == 270
     # port beside the body (above it): the flat BSA face cuts 0.5 cm into it
-    with pytest.raises(pk.BSACollisionError, match="not possible"):
+    with pytest.raises(pk.bsa_collision_error, match="not possible"):
         pk.simulate_bnct(KansaiSpectrum(), phantom, position=(-3.5, 0.0, 3.5), angle=270,
                          folder=tmp_path / "bad", **kw)
     assert not (tmp_path / "bad").exists()
@@ -124,8 +124,8 @@ def test_refused_before_bsa_run(phantom, monkeypatch):
         raise AssertionError("simulate_bsa must not run for a refused set-up")
 
     monkeypatch.setattr(bnct, "simulate_bsa", boom)
-    tum = pk.TumorSphere((0.0, 0.0, 0.0), gtv_radius=0.5, ctv_margin=0.2, ptv_margin=0.2)
-    with pytest.raises(pk.BSACollisionError):
+    tum = pk.tumor_sphere((0.0, 0.0, 0.0), gtv_radius=0.5, ctv_margin=0.2, ptv_margin=0.2)
+    with pytest.raises(pk.bsa_collision_error):
         pk.simulate_bnct(pk.load_bsa("kansai"), phantom, position=(-3.5, 0.0, 3.5), angle=270,
                          tumor=tum, verbose=False)
 
@@ -142,7 +142,7 @@ def test_surface_scan_matches_full_scan(tmp_path):
     (d / "male-lattice.inp").write_text(LAT)
     (d / "tiny-lattice.inp").write_text(LAT)
     vox = pk.load_voxel("AM", voxel_dir=d, cache=False, verbose=False)
-    tum = pk.TumorSphere.at(vox, "liver", 0.4, 0.2, 0.1)
+    tum = pk.tumor_sphere.at(vox, "liver", 0.4, 0.2, 0.1)
     model = pk.load_bsa("kansai").model()
     span = (model.z_rear - model.port_z, max(model.z_front - model.port_z, 0.0))
     for angle in (0, 90, 200, 270):

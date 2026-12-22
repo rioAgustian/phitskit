@@ -17,12 +17,12 @@ from pathlib import Path
 
 import numpy as np
 
-from .organs import Organ
-from .phantom import PhantomBase
+from .organs import organ
+from .phantom import phantom_base
 from .paths import cache_dir, find_phits_path
 
 __all__ = ["ICRP110_ORGANS", "voxel_files", "read_voxel_input", "read_lattice",
-           "VoxelPhantom", "load_voxel"]
+           "voxel_phantom", "load_voxel"]
 
 # ICRP Publication 110, Annex A: organ identification numbers of the adult phantoms.
 ICRP110_ORGANS = {
@@ -241,7 +241,7 @@ def read_lattice(path, shape) -> np.ndarray:
     return a.reshape(shape[2], shape[1], shape[0]).transpose(2, 1, 0).astype(np.uint16).copy()
 
 
-class VoxelPhantom(PhantomBase):
+class voxel_phantom(phantom_base):
     """An ICRP 110 adult voxel phantom (``"AM"`` or ``"AF"``).
 
     ``labels[i, j, k]`` is the organ ID of the voxel whose lower corner is
@@ -289,7 +289,7 @@ class VoxelPhantom(PhantomBase):
         counts = np.bincount(labels.ravel(), minlength=max(ICRP110_ORGANS) + 1)
         organs = {}
         for u, c in sorted(geo["cells"].items()):
-            organs[u] = Organ(id=u, name=ICRP110_ORGANS.get(u, f"Organ_{u}"),
+            organs[u] = organ(id=u, name=ICRP110_ORGANS.get(u, f"Organ_{u}"),
                               density=c["density"], volume=float(counts[u]) * dv
                               if u < len(counts) else 0.0)
         return cls(labels, geo["spacing"], geo["origin"], organs, sex=sex.upper(),
@@ -299,7 +299,7 @@ class VoxelPhantom(PhantomBase):
     def __repr__(self):
         b = self.bounds
         nx, ny, nz = self.labels.shape
-        return (f"<VoxelPhantom {self.sex} (ICRP 110): {nx}x{ny}x{nz} voxels of "
+        return (f"<voxel_phantom {self.sex} (ICRP 110): {nx}x{ny}x{nz} voxels of "
                 f"{self.spacing[0]:.4f}x{self.spacing[1]:.4f}x{self.spacing[2]:.4f} cm, "
                 f"{len(self.organs)} organs/tissues, bbox x[{b[0,0]:.1f},{b[1,0]:.1f}] "
                 f"y[{b[0,1]:.1f},{b[1,1]:.1f}] z[{b[0,2]:.1f},{b[1,2]:.1f}] cm>")
@@ -388,7 +388,11 @@ def load_voxel(sex="AM", phits_path=None, voxel_dir=None, cache=True, verbose=Tr
 
     Returns
     -------
-    VoxelPhantom
+    voxel_phantom
     """
-    return VoxelPhantom.load(sex, phits_path=phits_path, voxel_dir=voxel_dir,
+    return voxel_phantom.load(sex, phits_path=phits_path, voxel_dir=voxel_dir,
                              cache=cache, verbose=verbose)
+
+
+# CamelCase names of phitskit < 0.16, kept as aliases
+VoxelPhantom = voxel_phantom

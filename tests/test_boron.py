@@ -5,7 +5,7 @@ import numpy as np
 import pytest
 
 import phitskit as pk
-from phitskit.boron import BoronLoading
+from phitskit.boron import boron_loading
 from phitskit.bnct_dose import _material_blocks, _spec
 from phitskit.csg import parse_csg_input
 from test_bnct_dose import FAKE, FakeSpectrum, phantom, phantom_dir  # noqa: F401
@@ -33,15 +33,15 @@ def _b10(text):
     return out
 
 
-PROTO = pk.BNCTProtocol(blood_ppm=20.0, tumor_to_blood=4.0, tissue_to_blood={"skin": 1.5})
+PROTO = pk.bnct_protocol(blood_ppm=20.0, tumor_to_blood=4.0, tissue_to_blood={"skin": 1.5})
 
 
 def test_ornl_geometry_is_a_partition(ornl, tmp_path):
     """The GTV crosses brain, skull and scalp: every point stays in exactly one cell, in the
     tissue it had, and the GTV cells fill the sphere."""
     c = np.asarray(pk.organ_centroid(ornl, "brain")) + [4.3, 4.5, -1.5]
-    tum = pk.TumorSphere(tuple(c), 2.2, 0.0, 0.0)
-    load = BoronLoading.build(_spec(ornl), PROTO, tum)
+    tum = pk.tumor_sphere(tuple(c), 2.2, 0.0, 0.0)
+    load = boron_loading.build(_spec(ornl), PROTO, tum)
     inp = pk.write_bnct_input(tmp_path / "run.inp", "   s-type = 1", ornl, tumor=tum, loading=load)
     text = inp.read_text().replace("infl:{ORNL-AMALE_B10.material}",
                                    (tmp_path / "ORNL-AMALE_B10.material").read_text())
@@ -75,8 +75,8 @@ def test_ornl_geometry_is_a_partition(ornl, tmp_path):
 
 
 def test_mesh_ppm_and_organ_doses(ornl):
-    tum = pk.TumorSphere.at(ornl, "brain", 1.0, 0.0, 0.0)
-    load = BoronLoading.build(_spec(ornl), pk.BNCTProtocol(blood_ppm=20.0, tissue_to_blood={}), tum)
+    tum = pk.tumor_sphere.at(ornl, "brain", 1.0, 0.0, 0.0)
+    load = boron_loading.build(_spec(ornl), pk.bnct_protocol(blood_ppm=20.0, tissue_to_blood={}), tum)
     edges = tum.grid(0.25)
     p = load.mesh_ppm(edges)
     mid = tuple(n // 2 for n in p.shape)
@@ -93,7 +93,7 @@ def test_mesh_ppm_and_organ_doses(ornl):
 
 
 def test_simulate_explicit_ornl(ornl, fake):
-    tum = pk.TumorSphere.at(ornl, "brain", 1.0, 0.0, 0.0)
+    tum = pk.tumor_sphere.at(ornl, "brain", 1.0, 0.0, 0.0)
     kw = dict(tumor=tum, tilt=90, radius=5.0, histories=1000, verbose=False)
     ref = pk.simulate_bnct(FakeSpectrum(), ornl, boron_method="scaled", **kw)
     assert ref.boron_method == "scaled"
@@ -117,23 +117,23 @@ def test_simulate_explicit_ornl(ornl, fake):
     with warnings.catch_warnings():
         warnings.simplefilter("error")
         res.table(PROTO)
-        res.target_table(pk.BNCTProtocol(blood_ppm=20.0, tumor_to_blood=4.0, cbe_tumor=3.0))
+        res.target_table(pk.bnct_protocol(blood_ppm=20.0, tumor_to_blood=4.0, cbe_tumor=3.0))
     with pytest.warns(UserWarning, match="explicit 10B"):
-        res.target_table(pk.BNCTProtocol(blood_ppm=30.0))
+        res.target_table(pk.bnct_protocol(blood_ppm=30.0))
     # cached per set of concentrations
     assert pk.simulate_bnct(FakeSpectrum(), ornl, boron_method="explicit", protocol=PROTO,
                             **kw).cached
     other = pk.simulate_bnct(FakeSpectrum(), ornl, boron_method="explicit",
-                             protocol=pk.BNCTProtocol(blood_ppm=30.0), **kw)
+                             protocol=pk.bnct_protocol(blood_ppm=30.0), **kw)
     assert not other.cached and other.folder != res.folder
     with pytest.raises(ValueError, match="outside the body"):
-        BoronLoading.build(_spec(ornl), PROTO, pk.TumorSphere((0.0, -60.0, 0.0), 1.0))
+        boron_loading.build(_spec(ornl), PROTO, pk.tumor_sphere((0.0, -60.0, 0.0), 1.0))
 
 
 def test_simulate_explicit_mrcp(phantom, phantom_dir, fake):  # noqa: F811
     liver = phantom.organs[phantom.find("liver")[0]]
     c = pk.organ_centroid(phantom, "liver")
-    tum = pk.TumorSphere(tuple(c), 0.1, 0.0, 0.0)
+    tum = pk.tumor_sphere(tuple(c), 0.1, 0.0, 0.0)
     kw = dict(sex="AM", position=(-10.0, 0.0, 0.0), direction="+x", phantom=phantom, tumor=tum,
               phantom_dir=phantom_dir, radius=3.0, histories=1000, verbose=False)
     res = pk.simulate_bnct_mrcp(FakeSpectrum(), boron_method="explicit", protocol=PROTO, **kw)
@@ -151,12 +151,12 @@ def test_voxel_not_supported():
     class V:
         kind = "voxel"
     with pytest.raises(NotImplementedError, match="scaled"):
-        BoronLoading.build(V(), PROTO)
+        boron_loading.build(V(), PROTO)
 
 
 def test_default_method(ornl, phantom, phantom_dir, fake, tmp_path):  # noqa: F811
     """None = explicit with the default protocol; an old scaled run in folder= is kept."""
-    tum = pk.TumorSphere.at(ornl, "brain", 1.0, 0.0, 0.0)
+    tum = pk.tumor_sphere.at(ornl, "brain", 1.0, 0.0, 0.0)
     kw = dict(tumor=tum, tilt=90, radius=5.0, histories=1000, verbose=False)
     res = pk.simulate_bnct(FakeSpectrum(), ornl, **kw)
     assert res.boron_method == "explicit" and res.boron.tumor_ppm == pytest.approx(87.5)
@@ -169,7 +169,7 @@ def test_default_method(ornl, phantom, phantom_dir, fake, tmp_path):  # noqa: F8
     assert (d / "run_boron_reg.out").stat().st_mtime_ns == stamp
     with pytest.warns(UserWarning, match="not available for an MRCP phantom"):
         r = pk.simulate_bnct_mrcp(FakeSpectrum(), "AM", (-40.0, 0.0, 0.0), "+x", radius=3.0,
-                                  tumor=pk.TumorSphere((0.0, 0.0, 0.0), 0.1),
+                                  tumor=pk.tumor_sphere((0.0, 0.0, 0.0), 0.1),
                                   phantom_dir=phantom_dir, histories=1000, verbose=False)
     assert r.boron_method == "scaled"
 
@@ -188,7 +188,7 @@ def test_error_of_the_target_mean(ornl, fake):
     assert _correlated_error(sig, edges) == pytest.approx(exact)
     assert np.sqrt((s ** 2).sum()) < exact < s.sum()
     # explicit: the GTV error is that of the region tally (stand-in: same error in all components)
-    tum = pk.TumorSphere.at(ornl, "brain", 1.0, 0.5, 0.0)
+    tum = pk.tumor_sphere.at(ornl, "brain", 1.0, 0.5, 0.0)
     kw = dict(tumor=tum, tilt=90, radius=5.0, histories=1000, verbose=False)
     res = pk.simulate_bnct(FakeSpectrum(), ornl, protocol=PROTO, **kw)
     t = res.target_table(PROTO).set_index("volume")
@@ -196,8 +196,8 @@ def test_error_of_the_target_mean(ornl, fake):
     fac = PROTO.factors(tumor=True)
     x = {c: res.tumor_region[c][0] * res.tumor_region[c][1] * fac[c] for c in fac}
     ph = x.pop("photon")
-    assert t.loc["GTV", "mean_rel_err"] * t.loc["GTV", "mean_GyEq_per_min"] == pytest.approx(
+    assert t.loc["GTV", "mean_rel_err_%"] / 100 * t.loc["GTV", "mean_GyEq_per_min"] == pytest.approx(
         k * np.hypot(sum(x.values()), ph))
-    assert 0 < t.loc["CTV", "mean_rel_err"] < 0.05                # every bin has 5 %
+    assert 0 < t.loc["CTV", "mean_rel_err_%"] < 5                # every bin has 5 %
     m60 = res.target_table(PROTO, minutes=60).set_index("volume")
-    assert m60.loc["CTV", "mean_rel_err"] == pytest.approx(t.loc["CTV", "mean_rel_err"])
+    assert m60.loc["CTV", "mean_rel_err_%"] == pytest.approx(t.loc["CTV", "mean_rel_err_%"])

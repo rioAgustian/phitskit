@@ -1,12 +1,56 @@
-"""Deprecated British spellings (phitskit <= 0.11.0) kept as aliases of the American names.
+"""Old names kept as aliases: CamelCase classes and deprecated British spellings.
 
-phitskit uses American spelling from 0.12.0 (``tumor``, ``center``, ``color``). The old names
+phitskit uses snake_case for every public name from 0.16.0 (:data:`CAMEL_CASE`) and American
+spelling from 0.12.0 (``tumor``, ``center``, ``color``). The British names
 still work for a while and emit a :class:`DeprecationWarning`.
 """
 from __future__ import annotations
 
 import functools
 import warnings
+
+#: CamelCase class names of phitskit < 0.16 -> the snake_case names. The old names stay as plain
+#: aliases (the same class, no warning), so existing notebooks keep working.
+CAMEL_CASE = {
+    "ProtonBeam": "proton_beam",
+    "WaterPhantom": "water_phantom",
+    "BeamSetupWarning": "beam_setup_warning",
+    "BSACollisionError": "bsa_collision_error",
+    "BeamSetup": "beam_setup_result",
+    "BSAMaterial": "bsa_material",
+    "Segment": "bsa_segment",
+    "Slab": "bsa_slab",
+    "BSAModel": "bsa_model",
+    "KansaiBSA": "kansai_bsa",
+    "ArdanaSardjonoBSA": "ardana_sardjono_bsa",
+    "BSAResult": "bsa_result",
+    "BNCTProtocol": "bnct_protocol",
+    "TumorSphere": "tumor_sphere",
+    "BNCTDoseResult": "bnct_dose_result",
+    "BraggMetrics": "bragg_metrics_result",
+    "CSGModel": "csg_model",
+    "BeamDump": "beam_dump",
+    "DumpSpectrum": "dump_spectrum",
+    "TissueCylinder": "tissue_cylinder",
+    "DumpDoseResult": "dump_dose_result",
+    "NeutronBeam": "neutron_beam",
+    "OrganMesh": "organ_dose_mesh",
+    "Organ": "organ",
+    "ORNLPhantom": "ornl_phantom",
+    "PhantomBase": "phantom_base",
+    "MRCPPhantom": "mrcp_phantom",
+    "PHITSRunError": "phits_run_error",
+    "WaterResult": "water_result",
+    "SOBPResult": "sobp_result",
+    "BraggLibrary": "bragg_library",
+    "SOBPPlan": "sobp_plan",
+    "Table": "tally_table",
+    "Map": "tally_map",
+    "Tally": "tally_result",
+    "TetMesh": "tet_mesh",
+    "ToleranceLimit": "tolerance_limit",
+    "VoxelPhantom": "voxel_phantom",
+}
 
 
 def _warn(old, new, stacklevel=3):

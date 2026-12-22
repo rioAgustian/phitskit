@@ -20,7 +20,7 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-__all__ = ["BoronLoading", "BORON_METHODS"]
+__all__ = ["boron_loading", "BORON_METHODS"]
 
 BORON_METHODS = ("scaled", "explicit")
 #: lowest concentration put in a material, so that a boron-free tissue still scores a dose per ppm
@@ -54,7 +54,7 @@ def _sphere_points(center, radius, n=121):
 
 
 @dataclass
-class BoronLoading:
+class boron_loading:
     """The 10B concentrations of a run and the geometry changes that carry them.
 
     ``ppm[organ_id]`` and ``tumor_ppm`` are the concentrations in the materials; ``tumor_cells``
@@ -79,7 +79,7 @@ class BoronLoading:
 
     # ---- set-up
     @classmethod
-    def build(cls, sp, protocol, tumor=None) -> "BoronLoading":
+    def build(cls, sp, protocol, tumor=None) -> "boron_loading":
         """Concentrations of ``protocol`` in the phantom ``sp`` (a ``_Spec``), with the tumor
         concentration in the GTV of ``tumor``."""
         if sp.kind == "voxel":
@@ -360,3 +360,7 @@ class BoronLoading:
                 "the boron dose is rescaled, but the neutron field is that of the loaded "
                 "concentrations. Run simulate_bnct again with protocol= this protocol.",
                 stacklevel=4)
+
+
+# CamelCase names of phitskit < 0.16, kept as aliases
+BoronLoading = boron_loading

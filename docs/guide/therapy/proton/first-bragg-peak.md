@@ -23,7 +23,7 @@ still do the whole tutorial: phitskit then uses the analytical model.
 ## Step 2. Define the beam
 
 ```python
-beam = pk.ProtonBeam(energy=150)      # 150 MeV protons
+beam = pk.proton_beam(energy=150)      # 150 MeV protons
 print(f"spot FWHM      : {beam.fwhm:.2f} cm")
 print(f"expected range : {beam.range_csda:.2f} cm")
 ```
@@ -42,7 +42,7 @@ where the Bragg peak will be. All the options are in
 ## Step 3. Define the water phantom
 
 ```python
-water = pk.WaterPhantom()             # 30 x 30 x 30 cm water cube
+water = pk.water_phantom()             # 30 x 30 x 30 cm water cube
 water.plot(beam)
 ```
 
@@ -157,8 +157,8 @@ pk.simulate_water(beam, backend="phits")   # always PHITS; error if it is not in
 ## Exercises
 
 1. Simulate 100 MeV and 200 MeV beams. Does R80 follow `pk.csda_range_water`? (For 200 MeV,
-   use a deeper phantom: `pk.WaterPhantom(size=(30, 30, 40))`.)
-2. Set `energy_spread=0` and then `0.02` in `ProtonBeam`. What happens to the peak height, the
+   use a deeper phantom: `pk.water_phantom(size=(30, 30, 40))`.)
+2. Set `energy_spread=0` and then `0.02` in `proton_beam`. What happens to the peak height, the
    fall-off and R80?
 3. Find the energy that puts the range at exactly 10 cm with `pk.energy_for_range(10)`, then
    check it with `simulate_water`.

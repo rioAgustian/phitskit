@@ -4,23 +4,23 @@
 
 ::: phitskit.simulate.simulate_water
 
-::: phitskit.simulate.WaterResult
+::: phitskit.simulate.water_result
 
 ::: phitskit.simulate.simulate_sobp
 
-::: phitskit.simulate.SOBPResult
+::: phitskit.simulate.sobp_result
 
 ::: phitskit.simulate.run_bragg_library
 
 ::: phitskit.simulate.check_phits
 
-::: phitskit.simulate.PHITSRunError
+::: phitskit.simulate.phits_run_error
 
 ## Beams and water phantoms
 
-::: phitskit.beam.ProtonBeam
+::: phitskit.beam.proton_beam
 
-::: phitskit.beam.WaterPhantom
+::: phitskit.beam.water_phantom
 
 ::: phitskit.beam.write_water_input
 
@@ -34,7 +34,7 @@
 
 ::: phitskit.bragg.bragg_metrics
 
-::: phitskit.bragg.BraggMetrics
+::: phitskit.bragg.bragg_metrics_result
 
 ::: phitskit.bragg.bortfeld_bragg
 
@@ -44,11 +44,11 @@
 
 ::: phitskit.sobp.sobp_energies
 
-::: phitskit.sobp.BraggLibrary
+::: phitskit.sobp.bragg_library
 
 ::: phitskit.sobp.design_sobp
 
-::: phitskit.sobp.SOBPPlan
+::: phitskit.sobp.sobp_plan
 
 ::: phitskit.sobp.sobp_metrics
 
@@ -56,11 +56,11 @@
 
 ::: phitskit.tally.read_tally
 
-::: phitskit.tally.Tally
+::: phitskit.tally.tally_result
 
-::: phitskit.tally.Table
+::: phitskit.tally.tally_table
 
-::: phitskit.tally.Map
+::: phitskit.tally.tally_map
 
 ::: phitskit.tally.read_depth_dose
 

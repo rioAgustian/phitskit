@@ -24,7 +24,7 @@ A PbF2 reflector and a Pb gamma shield surround the stack. The outside is vacuum
 ```python
 import phitskit as pk
 
-bsa = pk.load_bsa("ardana-sardjono")          # design R-0223 (= pk.ArdanaSardjonoBSA())
+bsa = pk.load_bsa("ardana-sardjono")          # design R-0223 (= pk.ardana_sardjono_bsa())
 bsa.dimensions()                              # the nine design variables and the fixed parts
 bsa.plot()
 bsa.plot_3d()                                 # interactive 3D cut-away
@@ -35,7 +35,7 @@ res.criteria()                                # the five IAEA criteria with erro
 ```
 
 Every tool for the Kansai BSA works the same way: `write_bsa_input`, `simulate_bsa`,
-`BSAResult`, `criteria`, weight windows and `csg_check`
+`bsa_result`, `criteria`, weight windows and `csg_check`
 (see [Kansai beam shaping assembly](kansai.md)).
 
 ## Design variables
@@ -66,7 +66,7 @@ is `var_6 + var_7` (59.04 cm for R-0223). `False` uses `var_7` as the reflector 
 (122.31 cm for R-0223). The proton beam line (Al pipe, 7.5 cm outer and 5 cm inner radius)
 starts 35 cm upstream. The cone is a single one-sheet `kz` surface: apex
 `z = (var_6 (var_1+var_2+var_3) - 5 var_1) / (var_6 - 5)` and `tan²θ = ((var_6 - 5)/(var_2 + var_3))²`.
-For this, `Segment` gained `r_out_hi` (a tapered outer boundary), and `BSAModel` gained
+For this, `bsa_segment` gained `r_out_hi` (a tapered outer boundary), and `bsa_model` gained
 `surroundings="void"`. `csg_check()` finds no gaps or overlaps for R-0223 with
 either reading of `var_7`.
 

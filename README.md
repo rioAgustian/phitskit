@@ -57,7 +57,7 @@ import phitskit as pk
 
 pk.use_style()                                 # serif, inside ticks on all four sides
 am = pk.load_mrcp("AM", phits_path="C:/phits") # or set the PHITSPATH environment variable
-print(am)          # <MRCPPhantom AM: 8,233,413 tetrahedra, 1,222,593 nodes, 187 organs/tissues ...>
+print(am)          # <mrcp_phantom AM: 8,233,413 tetrahedra, 1,222,593 nodes, 187 organs/tissues ...>
 
 am.organ_table()                               # pandas DataFrame
 am.plot_orthogonal(point=(0, 0, 30))           # coronal / sagittal / transverse cuts
@@ -72,7 +72,7 @@ am.plot_organ_3d(["^Liver", "Kidney", "spleen"])
 
 ```python
 vam = pk.load_voxel("AM")                      # <PHITSPATH>/sample/icrp/voxel/male*.inp
-print(vam)         # <VoxelPhantom AM (ICRP 110): 254x127x222 voxels of 0.2137x0.2137x0.8000 cm ...>
+print(vam)         # <voxel_phantom AM (ICRP 110): 254x127x222 voxels of 0.2137x0.2137x0.8000 cm ...>
 vam.plot_orthogonal(point=(0, 0, 30))
 vam.plot_projection("front", exclude_groups=["skin", "muscle", "adipose/RST", "breast"])
 inp = pk.write_voxel_input("runs/ICRP110-AM_dose.inp", "AM", mode="dose", ivoxel=2)
@@ -118,7 +118,7 @@ One call writes the PHITS input, runs PHITS, checks it and reads every tally. No
 `.out` files to handle; finished runs are reused automatically.
 
 ```python
-res = pk.simulate_water(pk.ProtonBeam(150), lateral=True, let=True)   # 30 cm water cube
+res = pk.simulate_water(pk.proton_beam(150), lateral=True, let=True)   # 30 cm water cube
 res.plot(model=True)            # depth dose with error band, plus the analytical model
 res.metrics.r80                 # range [cm]
 res.plot_lateral(); res.plot_let()

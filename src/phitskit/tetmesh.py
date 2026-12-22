@@ -8,7 +8,7 @@ from pathlib import Path
 
 import numpy as np
 
-__all__ = ["TetMesh", "read_node", "read_ele"]
+__all__ = ["tet_mesh", "read_node", "read_ele"]
 
 
 def _read_table(path: Path, dtype) -> np.ndarray:
@@ -76,7 +76,7 @@ def read_ele(path) -> tuple[np.ndarray, np.ndarray, np.ndarray | None]:
 
 
 @dataclass
-class TetMesh:
+class tet_mesh:
     """A tetrahedral mesh: node coordinates, connectivity and per-element universe tag.
 
     Attributes
@@ -92,7 +92,7 @@ class TetMesh:
 
     # ------------------------------------------------------------------ I/O
     @classmethod
-    def from_files(cls, node_file, ele_file) -> "TetMesh":
+    def from_files(cls, node_file, ele_file) -> "tet_mesh":
         """Read ``.node``/``.ele`` text files directly (no cache)."""
         nid, xyz = read_node(node_file)
         _, conn, attr = read_ele(ele_file)
@@ -109,7 +109,7 @@ class TetMesh:
 
     @classmethod
     def load(cls, node_file, ele_file, cache: bool | str | os.PathLike = True,
-             verbose: bool = True) -> "TetMesh":
+             verbose: bool = True) -> "tet_mesh":
         """Read ``.node``/``.ele``, using a binary ``.npz`` cache after the first read."""
         node_file, ele_file = Path(node_file), Path(ele_file)
         cache_file = None
@@ -214,3 +214,7 @@ class TetMesh:
         from .render import boundary_faces
 
         return boundary_faces(self.tets[mask])[0]
+
+
+# CamelCase names of phitskit < 0.16, kept as aliases
+TetMesh = tet_mesh

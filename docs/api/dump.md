@@ -2,7 +2,7 @@
 
 ::: phitskit.dump.load_bsa_dump
 
-::: phitskit.dump.BeamDump
+::: phitskit.dump.beam_dump
 
 `pk.load_dump` is a short name of `pk.load_bsa_dump`.
 
@@ -10,15 +10,15 @@
 
 ::: phitskit.dump.plot_dump_spectra
 
-::: phitskit.dump.DumpSpectrum
+::: phitskit.dump.dump_spectrum
 
 ## Dose in a tissue cylinder
 
 ::: phitskit.dump.simulate_dump
 
-::: phitskit.dump.TissueCylinder
+::: phitskit.dump.tissue_cylinder
 
-::: phitskit.dump.DumpDoseResult
+::: phitskit.dump.dump_dose_result
 
 ::: phitskit.dump.write_dump_input
 

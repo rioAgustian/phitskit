@@ -2,7 +2,7 @@
 
 ::: phitskit.organ_mesh
 
-::: phitskit.organ_mesh.OrganMesh
+::: phitskit.organ_mesh.organ_dose_mesh
 
 ::: phitskit.organ_mesh.organ_mesh_grid
 

@@ -13,7 +13,7 @@ row (relative errors are then written to ``<file>_err.out``)::
     hc:  y =  37.25 to -37.25 by 1.26 ; x = -97.46 to 97.46 by 1.09 ;
      0.000E+00  0.000E+00 ...
 
-:func:`read_tally` handles both and returns a :class:`Tally`.
+:func:`read_tally` handles both and returns a :class:`tally_result`.
 """
 from __future__ import annotations
 
@@ -25,7 +25,7 @@ import numpy as np
 
 from ._compat import renamed_kwargs
 
-__all__ = ["Table", "Map", "Tally", "read_tally", "read_depth_dose", "read_let_spectra",
+__all__ = ["tally_table", "tally_map", "tally_result", "read_tally", "read_depth_dose", "read_let_spectra",
            "dose_averaged_let"]
 
 _NUM = r"[-+]?(?:\d+\.\d*|\.\d+|\d+)(?:[eEdD][-+]?\d+|[-+]\d{3})?"
@@ -35,7 +35,7 @@ _FORTRAN_EXP = re.compile(r"^([-+]?(?:\d+\.\d*|\.\d+|\d+))([-+]\d{3})$")
 
 
 @dataclass
-class Table:
+class tally_table:
     """A 1D result: ``columns`` (names), ``data`` (2D array), and the page header."""
 
     columns: list
@@ -90,7 +90,7 @@ class Table:
 
 
 @dataclass
-class Map:
+class tally_map:
     """A 2D result: ``values[row, col]`` with row coordinates ``y`` and column coordinates ``x``
     (bin centers in the plot's own axes, as written in the ``hc:`` line).
 
@@ -124,7 +124,7 @@ class Map:
 
 
 @dataclass
-class Tally:
+class tally_result:
     """A parsed PHITS tally output file."""
 
     header: dict
@@ -200,7 +200,7 @@ def _parse_page_line(l, page):
     return False
 
 
-def read_tally(path, errors: bool = True) -> Tally:
+def read_tally(path, errors: bool = True) -> tally_result:
     """Read any PHITS tally output (1D tables and/or 2D ``hc:`` maps, all pages).
 
     Parameters
@@ -209,11 +209,11 @@ def read_tally(path, errors: bool = True) -> Tally:
         The tally file written by PHITS (the ``file =`` of the tally).
     errors : bool
         For 2D results, also read the relative errors from ``<file>_err.<ext>`` when it
-        exists (``Map.error``).
+        exists (``tally_map.error``).
 
     Notes
     -----
-    Each page's header comments are parsed into ``Table.page`` / ``Map.page``:
+    Each page's header comments are parsed into ``tally_table.page`` / ``tally_map.page``:
     ``#   no. = 3   iz = 3   part. = all`` gives ``{"no": 3, "iz": 3, "part": "all"}`` and
     ``#   z = ( 2.0E-01 - 3.0E-01 )`` adds ``"z_range": (0.2, 0.3)`` and ``"z": 0.25``.
     The axis titles (``x: z [cm]``, ``y: x [cm]``) are kept as ``xlabel`` / ``ylabel``, so
@@ -224,7 +224,7 @@ def read_tally(path, errors: bool = True) -> Tally:
     if not path.exists():
         raise FileNotFoundError(f"{path}: tally file not found (did PHITS run and finish?)")
     lines = path.read_text(errors="replace").splitlines()
-    tally = Tally(_header(lines), [], [], path)
+    tally = tally_result(_header(lines), [], [], path)
     page: dict = {}
     labels = {"x": "", "y": ""}
     i, n = 0, len(lines)
@@ -253,7 +253,7 @@ def read_tally(path, errors: bool = True) -> Tally:
                 j += 1
             if rows:
                 w = min(len(r) for r in rows)
-                tally.tables.append(Table(cols[:w], np.array([r[:w] for r in rows], float),
+                tally.tables.append(tally_table(cols[:w], np.array([r[:w] for r in rows], float),
                                           dict(page), labels["x"], labels["y"]))
             i = j
             continue
@@ -270,7 +270,7 @@ def read_tally(path, errors: bool = True) -> Tally:
                     vals += _nums(lines[j])
                     j += 1
                 if len(vals) == need and not (nx == 1 and dx == 1):   # skip color-legend blocks
-                    tally.maps.append(Map(np.array(vals, float).reshape(ny, nx),
+                    tally.maps.append(tally_map(np.array(vals, float).reshape(ny, nx),
                                           np.linspace(x0, x1, nx), np.linspace(y0, y1, ny),
                                           dict(page), labels["x"], labels["y"]))
                 i = j
@@ -358,3 +358,9 @@ def dose_averaged_let(let_center, spectra, let_width=None):
     den = (S * w).sum(1)
     with np.errstate(invalid="ignore", divide="ignore"):
         return np.where(den > 0, num / den, np.nan)
+
+
+# CamelCase names of phitskit < 0.16, kept as aliases
+Table = tally_table
+Map = tally_map
+Tally = tally_result

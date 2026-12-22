@@ -32,12 +32,12 @@ The first load takes about 20 s per phantom; later loads take about 1 s from the
 
 ## The phantom object
 
-[`MRCPPhantom`](../../api/phantoms.md#phitskit.phantom.MRCPPhantom) holds:
+[`mrcp_phantom`](../../api/phantoms.md#phitskit.phantom.mrcp_phantom) holds:
 
 | Attribute | Meaning |
 |---|---|
-| `mesh` | a [`TetMesh`](../../api/tetmesh.md#phitskit.tetmesh.TetMesh): `nodes` (M, 3) float32 cm, `tets` (N, 4) int32 0-based, `tags` (N,) organ IDs |
-| `organs` | `{organ_id: Organ}` from `.cell` + `.material` |
+| `mesh` | a [`tet_mesh`](../../api/tetmesh.md#phitskit.tetmesh.tet_mesh): `nodes` (M, 3) float32 cm, `tets` (N, 4) int32 0-based, `tags` (N,) organ IDs |
+| `organs` | `{organ_id: organ}` from `.cell` + `.material` |
 | `sex` | `"AM"` or `"AF"` |
 | `files` | paths of the four source files |
 | `bounds` | `[[xmin, ymin, zmin], [xmax, ymax, zmax]]` cm |
@@ -68,17 +68,17 @@ sum(o.mass for o in am.organs.values()) / 1000      # 73.0
 
 ## Working with the mesh directly
 
-[`TetMesh`](../../api/tetmesh.md#phitskit.tetmesh.TetMesh) is independent of the ICRP data and
+[`tet_mesh`](../../api/tetmesh.md#phitskit.tetmesh.tet_mesh) is independent of the ICRP data and
 works for any PHITS tetrahedral geometry:
 
 ```python
-from phitskit import TetMesh
+from phitskit import tet_mesh
 
-mesh = TetMesh.load("my_model.node", "my_model.ele")   # cached like the MRCP
+mesh = tet_mesh.load("my_model.node", "my_model.ele")   # cached like the MRCP
 poly, tags, idx, axes = mesh.slice("z", 10.0)          # exact cut polygons (K, 4, 2)
 faces = mesh.boundary_faces(mesh.tags == 2)            # outer surface of universe 2
 ```
 
 To draw a custom tetrahedral model with the phitskit plotting functions, wrap it in
-`MRCPPhantom(mesh, organs)` with an `organs` dict of [`Organ`](../../api/organs.md#phitskit.organs.Organ)
+`mrcp_phantom(mesh, organs)` with an `organs` dict of [`organ`](../../api/organs.md#phitskit.organs.organ)
 objects.

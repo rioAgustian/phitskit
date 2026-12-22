@@ -66,6 +66,6 @@ pk.load_bsa("ardana-sardjono").plot_3d(exclude=["Pb", "void", "air"])   # withou
 | `view` | initial camera: `"iso"`, `"side"`, `"top"` or `"port"` (looking into the port) |
 
 The axes are the PHITS axes of the model, with the beam (+z) drawn horizontally. The same view is
-available for any custom coaxial assembly through `BSAModel.plot_3d()` or `pk.plot_bsa_3d(model)`,
+available for any custom coaxial assembly through `bsa_model.plot_3d()` or `pk.plot_bsa_3d(model)`,
 and the meshes themselves through `pk.bsa_meshes(bsa)`. The flat section from `bsa.plot()`
 remains the reference drawing with exact dimensions.

@@ -1,13 +1,13 @@
 """Phase-space (dump) sources at the exit face of a BSA, for fast BNCT dosimetry.
 
 Transporting 30 MeV protons through a target and a moderator takes hours; the neutrons and
-photons that leave the assembly can be stored once and reused. A :class:`BeamDump` holds them.
+photons that leave the assembly can be stored once and reused. A :class:`beam_dump` holds them.
 
 >>> import phitskit as pk
->>> dump = pk.load_bsa_dump("kansai")             # or pk.BeamDump.load("kansai.npz")
+>>> dump = pk.load_bsa_dump("kansai")             # or pk.beam_dump.load("kansai.npz")
 >>> print(dump.summary())
 >>> dump.plot_spectrum()                          # neutron spectrum at the beam port
->>> res = pk.simulate_dump(dump, phantom=pk.TissueCylinder(10, 20))   # dose components in tissue
+>>> res = pk.simulate_dump(dump, phantom=pk.tissue_cylinder(10, 20))   # dose components in tissue
 >>> res.plot()
 >>> pk.write_mrcp_input("head.inp", mode="dose",                      # any other phantom
 ...                     source=dump.source("head_source", position=(0, -15, 80), direction="+y"))
@@ -35,7 +35,7 @@ import numpy as np
 from .bnct import (BSA_MATERIALS, DUMP_IDS, E_MAX, EPITHERMAL_MAX, PROTONS_PER_MA, THERMAL_MAX,
                    kerma_constant, load_bsa)
 
-__all__ = ["BeamDump", "DumpSpectrum", "TissueCylinder", "DumpDoseResult", "load_bsa_dump",
+__all__ = ["beam_dump", "dump_spectrum", "tissue_cylinder", "dump_dose_result", "load_bsa_dump",
            "load_dump", "plot_dump_spectra", "simulate_dump", "write_dump_input",
            "BSA_DUMPS", "DUMP_CALIBRATION", "boron_kerma_constant"]
 
@@ -144,7 +144,7 @@ def _rotation(direction) -> np.ndarray:
 
 
 @dataclass
-class BeamDump:
+class beam_dump:
     """Neutrons and photons crossing the exit face of a beam shaping assembly.
 
     All arrays have one entry per stored particle. ``x, y`` [cm] are on the exit plane
@@ -188,7 +188,7 @@ class BeamDump:
 
     # ---- reading and writing
     @classmethod
-    def read_phits(cls, summary_file, bsa=None, **info) -> "BeamDump":
+    def read_phits(cls, summary_file, bsa=None, **info) -> "beam_dump":
         """Read the dump of a BSA run: ``run_dump.out`` (and ``run_dump_dmp.out`` next to it).
 
         ``bsa`` is the model of the run (:func:`phitskit.load_bsa`); it gives the port position,
@@ -223,7 +223,7 @@ class BeamDump:
         return self
 
     @classmethod
-    def merge(cls, dumps) -> "BeamDump":
+    def merge(cls, dumps) -> "beam_dump":
         """Join independent runs (different ``seed``) of the same BSA with equal ``maxcas``."""
         dumps = list(dumps)
         a = dumps[0]
@@ -254,7 +254,7 @@ class BeamDump:
         return path
 
     @classmethod
-    def load(cls, path) -> "BeamDump":
+    def load(cls, path) -> "beam_dump":
         """Load a dump saved with :meth:`save`."""
         with np.load(path, allow_pickle=False) as z:
             info = json.loads(str(z["info"]))
@@ -299,7 +299,7 @@ class BeamDump:
         return out
 
     # ---- subsets
-    def scale(self, factor: float, particle=None, emin=None, emax=None) -> "BeamDump":
+    def scale(self, factor: float, particle=None, emin=None, emax=None) -> "beam_dump":
         """A copy with the weights of some particles multiplied by ``factor`` (one ``particle``,
         energy range [MeV]); the others and the normalization are unchanged. Used to calibrate a
         modeled beam to measured beam-quality figures (see :data:`DUMP_CALIBRATION`)."""
@@ -316,11 +316,11 @@ class BeamDump:
         meta = dict(self.meta)
         meta.setdefault("scaled", []).append(
             {"factor": float(factor), "particle": particle, "emin": emin, "emax": emax})
-        return BeamDump(**arr, wt=wt, maxcas=self.maxcas, maxbch=self.maxbch, port_z=self.port_z,
+        return beam_dump(**arr, wt=wt, maxcas=self.maxcas, maxbch=self.maxbch, port_z=self.port_z,
                         port_radius=self.port_radius, bsa=self.bsa, current_mA=self.current_mA,
                         meta=meta)
 
-    def calibrate(self, calibration: dict) -> "BeamDump":
+    def calibrate(self, calibration: dict) -> "beam_dump":
         """Apply a calibration of the form of :data:`DUMP_CALIBRATION` entries."""
         c = calibration
         split = c["neutron_split_MeV"]
@@ -331,7 +331,7 @@ class BeamDump:
         d.meta["calibration"] = {k: v for k, v in c.items()}
         return d
 
-    def select(self, particle=None, rmax=None, emin=None, emax=None) -> "BeamDump":
+    def select(self, particle=None, rmax=None, emin=None, emax=None) -> "beam_dump":
         """Keep only some particles (the number of source protons, and so the normalization, is
         unchanged): one ``particle``, radius up to ``rmax`` [cm], energy range [MeV]."""
         m = np.ones(len(self), bool)
@@ -345,7 +345,7 @@ class BeamDump:
             m &= self.e <= emax
         return self._with(m, self.maxbch)
 
-    def roulette(self, keep: float, radius: float | None = None, seed: int = 0) -> "BeamDump":
+    def roulette(self, keep: float, radius: float | None = None, seed: int = 0) -> "beam_dump":
         """Russian roulette on the particles that leave the exit face outside the beam aperture.
 
         Each particle farther than ``radius`` [cm] from the axis (default: the aperture radius,
@@ -371,7 +371,7 @@ class BeamDump:
         sub.meta = dict(sub.meta, roulette={"keep": keep, "radius": r0, "seed": int(seed)})
         return sub
 
-    def first(self, histories: int) -> "BeamDump":
+    def first(self, histories: int) -> "beam_dump":
         """The part of the dump from the first ``histories`` source protons, for quick tests.
 
         Whole batches are kept (rounded up), except below one batch, where exactly the first
@@ -384,8 +384,25 @@ class BeamDump:
         nb = min(self.maxbch, int(math.ceil(histories / self.maxcas)))
         return self._with(self.batch <= nb, nb)
 
+    def rebatch(self, batches: int) -> "beam_dump":
+        """The same dump, particle by particle, counted in at least ``batches`` batches.
+
+        PHITS reports its progress at the end of a batch, so a short run needs small ones. The
+        source protons keep their order and number: only the batch labels change. A dump that has
+        enough batches, or whose number of protons cannot be split evenly, is returned as is."""
+        total = self.histories
+        n = next((k for k in range(int(batches), 5 * int(batches) + 1) if total % k == 0), None)
+        if self.maxbch >= batches or n is None:
+            return self
+        hist = (self.batch.astype(np.int64) - 1) * self.maxcas + self.cas - 1
+        out = self._with(slice(None), n)
+        out.maxcas = total // n
+        out.cas = (hist % out.maxcas + 1).astype(np.int32)
+        out.batch = (hist // out.maxcas + 1).astype(np.int32)
+        return out
+
     def _with(self, mask, maxbch):
-        return BeamDump(**{k: getattr(self, k)[mask] for k in self._ARR}, maxcas=self.maxcas,
+        return beam_dump(**{k: getattr(self, k)[mask] for k in self._ARR}, maxcas=self.maxcas,
                         maxbch=int(maxbch), port_z=self.port_z, port_radius=self.port_radius,
                         bsa=self.bsa, current_mA=self.current_mA, meta=dict(self.meta))
 
@@ -423,8 +440,8 @@ class BeamDump:
         return self._mean(np.where(m, self.wt, 0.0) / (math.pi * r * r))
 
     def spectrum(self, particle="neutron", radius=None, bins_per_decade: int = 10,
-                 edges=None) -> "DumpSpectrum":
-        """Energy spectrum of the flux at the beam port, as a :class:`DumpSpectrum`.
+                 edges=None) -> "dump_spectrum":
+        """Energy spectrum of the flux at the beam port, as a :class:`dump_spectrum`.
 
         Same estimator as :meth:`flux`: averaged over the aperture, or over a disc of ``radius``
         cm. The default bins are logarithmic with edges exactly at 0.5 eV and 10 keV, so they add
@@ -456,7 +473,7 @@ class BeamDump:
         flux = np.bincount(b, per, minlength=nb) / n
         var = np.clip(np.bincount(b, per ** 2, minlength=nb) / n - flux ** 2, 0, None) / (n - 1)
         err = np.divide(np.sqrt(var), flux, out=np.full(nb, np.nan), where=flux > 0)
-        return DumpSpectrum(edges[:-1], edges[1:], flux, err, particle, self.current_mA, self.bsa)
+        return dump_spectrum(edges[:-1], edges[1:], flux, err, particle, self.current_mA, self.bsa)
 
     def plot_spectrum(self, ax=None, lethargy=True, photon=False, per_mA=True, **kw):
         """Plot the neutron spectrum at the port, per unit lethargy (E dφ/dE) by default, with
@@ -479,7 +496,7 @@ class BeamDump:
             row("  photon flux    ", self.flux(particle="photon"))])
 
     def __repr__(self):
-        return f"<BeamDump '{self.bsa}', {len(self):,} particles, {self.histories:,} protons>"
+        return f"<beam_dump '{self.bsa}', {len(self):,} particles, {self.histories:,} protons>"
 
     # ---- [Source]
     def source(self, path, position=None, direction="+z", multiply: float = 1.0,
@@ -551,8 +568,8 @@ def _spectrum_edges(per_decade: int) -> np.ndarray:
 
 
 @dataclass
-class DumpSpectrum:
-    """Energy spectrum of a :class:`BeamDump` at the beam port: ``flux`` of each bin
+class dump_spectrum:
+    """Energy spectrum of a :class:`beam_dump` at the beam port: ``flux`` of each bin
     ``e_lo`` to ``e_hi`` [MeV] in 1/cm² per source proton, and its relative error ``err``."""
 
     e_lo: np.ndarray
@@ -585,7 +602,7 @@ class DumpSpectrum:
 
     def to_dataframe(self):
         """One row per bin: energies [MeV], flux per proton and at the beam current, flux per
-        unit lethargy, relative error."""
+        unit lethargy, relative error in % (``rel_err_%``)."""
         import pandas as pd
 
         k = PROTONS_PER_MA * self.current_mA
@@ -593,7 +610,7 @@ class DumpSpectrum:
                            "flux_per_cm2_per_proton": self.flux, "flux_per_cm2_s": self.flux * k})
         if self.e_lo[0] > 0:
             df["flux_per_lethargy_per_cm2_s"] = self.values()
-        df["rel_err"] = self.err
+        df["rel_err_%"] = 100 * self.err
         return df
 
 
@@ -610,7 +627,7 @@ def plot_dump_spectra(*dumps, labels=None, ax=None, lethargy=True, photon=False,
 
     Parameters
     ----------
-    dumps : :class:`BeamDump` or a name
+    dumps : :class:`beam_dump` or a name
         Names (``"kansai"``, ``"ardana-sardjono"``) go to :func:`load_bsa_dump`, which downloads
         the dump the first time.
     labels : list of str, optional
@@ -623,7 +640,7 @@ def plot_dump_spectra(*dumps, labels=None, ax=None, lethargy=True, photon=False,
         Flux at the beam current of each BSA; ``False`` = per source proton.
     normalize : bool
         Divide each spectrum by its total flux, to compare shapes.
-    radius, bins_per_decade : see :meth:`BeamDump.spectrum`.
+    radius, bins_per_decade : see :meth:`beam_dump.spectrum`.
     decades : float, optional
         Height of the flux axis below the highest point (default 6, or 14 per MeV).
     """
@@ -676,7 +693,7 @@ def plot_dump_spectra(*dumps, labels=None, ax=None, lethargy=True, photon=False,
 
 # --------------------------------------------------------------------------- tissue phantom
 @dataclass(frozen=True)
-class TissueCylinder:
+class tissue_cylinder:
     """Cylinder of ICRU four-component soft tissue on the beam axis: ``radius`` and ``length``
     [cm], front face ``gap`` cm downstream of the beam port."""
 
@@ -778,17 +795,17 @@ def write_dump_input(path, dump, bsa=None, phantom=None, dump_path="source", mul
     Parameters
     ----------
     path : output ``.inp`` path.
-    dump : :class:`BeamDump`
+    dump : :class:`beam_dump`
     bsa : the model the dump was made with (default: found from ``dump.bsa``).
-    phantom : :class:`TissueCylinder` or None
+    phantom : :class:`tissue_cylinder` or None
         ``None`` scores the free beam with the same port tallies as
         :func:`phitskit.write_bsa_input`. A phantom scores the depth profile on the axis of the
         boron (per ppm of 10B), thermal-neutron, fast-neutron and photon kerma.
     dump_path : path of the PHITS dump files, relative to the folder of ``path``.
-    multiply, threads : see :meth:`BeamDump.source` and :func:`phitskit.write_bsa_input`.
+    multiply, threads : see :meth:`beam_dump.source` and :func:`phitskit.write_bsa_input`.
     reproducible : with ``threads`` other than 1: False (default) lets the threads read the dump
         in turn (fast, ``idmpomp = 1``); True gives the same numbers whatever the thread count
-        but scales badly (see :meth:`BeamDump.source`).
+        but scales badly (see :meth:`beam_dump.source`).
     depth_step, tally_radius : depth bins [cm] and radius [cm] of the on-axis tallies.
     variance_reduction : {"none", "wwg-generate", "wwg-refine", "wwg"}
         ``"wwg-generate"`` adds ``[T-WWG]`` tallies over the phantom, which write
@@ -863,12 +880,12 @@ def _phantom_section(phantom, port_z, stem, depth_step, tally_radius, matno):
 
 
 @dataclass
-class DumpDoseResult:
-    """Dose components on the beam axis of a :class:`TissueCylinder`, from :func:`simulate_dump`.
+class dump_dose_result:
+    """Dose components on the beam axis of a :class:`tissue_cylinder`, from :func:`simulate_dump`.
 
     ``depth`` [cm] from the phantom surface. ``boron`` is Gy per source proton **per ppm of
     10B**; ``thermal``, ``fast`` and ``photon`` are Gy per source proton in ICRU soft tissue
-    (kerma approximation). ``errors`` holds the relative errors.
+    (kerma approximation). ``errors`` holds the relative errors as fractions (0.01 = 1 %).
     """
 
     depth: np.ndarray
@@ -877,7 +894,7 @@ class DumpDoseResult:
     fast: np.ndarray
     photon: np.ndarray
     errors: dict
-    phantom: TissueCylinder
+    phantom: tissue_cylinder
     current_mA: float = 1.0
     folder: Path | None = None
     cached: bool = False
@@ -900,7 +917,7 @@ class DumpDoseResult:
         for k, *_ in _DOSES:
             unit = "Gy_per_proton_per_ppm" if k == "boron" else "Gy_per_proton"
             df[f"{k}_{unit}"] = getattr(self, k)
-            df[f"{k}_rel_err"] = self.errors[k]
+            df[f"{k}_rel_err_%"] = 100 * np.asarray(self.errors[k], float)
         return df
 
     def plot(self, ax=None, boron_ppm=24.0):
@@ -931,12 +948,12 @@ def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0,
                   reproducible: bool = False):
     """Restart a dump, run PHITS and read the results, in one call.
 
-    ``phantom=None`` returns the free beam as a :class:`phitskit.BSAResult` (compare it with the
-    run that made the dump); a :class:`TissueCylinder` returns a :class:`DumpDoseResult`.
+    ``phantom=None`` returns the free beam as a :class:`phitskit.bsa_result` (compare it with the
+    run that made the dump); a :class:`tissue_cylinder` returns a :class:`dump_dose_result`.
     Finished runs with the same settings are loaded again unless ``rerun``.
 
     ``histories`` (optional) runs only the particles of the first ``histories`` source protons
-    of the dump (see :meth:`BeamDump.first`), for quick tests; default the whole dump. Results
+    of the dump (see :meth:`beam_dump.first`), for quick tests; default the whole dump. Results
     stay per source proton, so only the statistical errors grow.
 
     ``variance_reduction="wwg"`` makes weight windows in the phantom automatically: two short runs
@@ -952,9 +969,9 @@ def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0,
     """
     import tempfile
 
-    from .bnct import BSAResult, read_beam_quantities, read_port_spectrum
+    from .bnct import bsa_result, read_beam_quantities, read_port_spectrum
     from .phits_io import run_phits
-    from .simulate import DEFAULT_RUN_DIR, PHITSRunError, _tail
+    from .simulate import DEFAULT_RUN_DIR, phits_run_error, _tail
     from .tally import read_tally
 
     from .phits_io import resolve_threads
@@ -998,7 +1015,7 @@ def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0,
             for name, lo, hi in (("J_th", 0.0, THERMAL_MAX), ("J_epi", THERMAL_MAX, EPITHERMAL_MAX),
                                  ("J_fast", EPITHERMAL_MAX, np.inf)):
                 q[name] = dump.current(lo, hi)
-            return BSAResult(sp["e_lo"], sp["e_hi"], sp["neutron"], sp["neutron_err"],
+            return bsa_result(sp["e_lo"], sp["e_hi"], sp["neutron"], sp["neutron_err"],
                              sp.get("photon"), sp.get("photon_err"), dump.current_mA,
                              dump.histories, cached, run_dir, run_dir / "run.inp", bsa,
                              q, "dump")
@@ -1007,7 +1024,7 @@ def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0,
             tab = read_tally(run_dir / f"run_depth_{k}.out").tables[0]
             val[k], err[k] = tab.value(), tab.error()
             depth = 0.5 * (tab.lower + tab.upper) - dump.port_z - phantom.gap
-        return DumpDoseResult(depth, errors=err, phantom=phantom, current_mA=dump.current_mA,
+        return dump_dose_result(depth, errors=err, phantom=phantom, current_mA=dump.current_mA,
                               folder=run_dir, cached=cached, **val)
 
     if not rerun and done.exists() and json.loads(done.read_text()).get("key") == key.hexdigest():
@@ -1041,7 +1058,7 @@ def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0,
             run_phits(g, phits_path=phits_path, timeout=timeout)
             (gen / "source_dmp.out").unlink(missing_ok=True)
             if not all((gen / f).exists() for f in _WW_FILES):
-                raise PHITSRunError(f"PHITS wrote no weight windows in {gen}\n\nLast lines of "
+                raise phits_run_error(f"PHITS wrote no weight windows in {gen}\n\nLast lines of "
                                     f"phits.out:\n{_tail(gen / 'phits.out')}")
             windows = {f: _fast_windows((gen / f).read_text(), _aperture_weight(short) / wwg_split)
                        for f in _WW_FILES}
@@ -1056,7 +1073,7 @@ def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0,
     try:
         res = load(False)
     except (FileNotFoundError, ValueError, IndexError) as e:
-        raise PHITSRunError(f"{e}\n\nLast lines of phits.out:\n{_tail(run_dir / 'phits.out')}") from None
+        raise phits_run_error(f"{e}\n\nLast lines of phits.out:\n{_tail(run_dir / 'phits.out')}") from None
     done.write_text(json.dumps({"seconds": round(time.time() - t0, 1), "key": key.hexdigest()}))
     if verbose:
         print(f"Done in {time.time() - t0:.0f} s.")
@@ -1065,7 +1082,7 @@ def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0,
 
 # --------------------------------------------------------------------------- ready-made dumps
 def load_bsa_dump(name: str = "kansai", path=None, download: bool = True,
-                  calibrated: bool = True) -> BeamDump:
+                  calibrated: bool = True) -> beam_dump:
     """A ready-made dump of one of phitskit's BSAs: ``"kansai"`` or ``"ardana-sardjono"``.
 
     Looks for ``<BSA>.npz`` (``bsa_kansai.npz``, ``bsa_ardana_sardjono.npz``) in ``path`` (a file
@@ -1084,16 +1101,16 @@ def load_bsa_dump(name: str = "kansai", path=None, download: bool = True,
     return d
 
 
-def _load_bsa_dump_raw(key, path, download) -> BeamDump:
+def _load_bsa_dump_raw(key, path, download) -> beam_dump:
     from .paths import cache_dir
 
     if path is not None and Path(path).is_file():
-        return BeamDump.load(path)
+        return beam_dump.load(path)
     cache = cache_dir() / "dumps"
     folders = [Path(p) for p in (path, os.environ.get("PHITSKIT_DUMPS"), cache) if p]
     for d in folders:
         if (d / f"{key}.npz").is_file():
-            return BeamDump.load(d / f"{key}.npz")
+            return beam_dump.load(d / f"{key}.npz")
     entry = BSA_DUMPS.get(key)
     if entry is None or not download:
         raise FileNotFoundError(
@@ -1113,7 +1130,14 @@ def _load_bsa_dump_raw(key, path, download) -> BeamDump:
         tmp.unlink()
         raise OSError(f"the download of {key}.npz is damaged (wrong checksum); try again")
     tmp.replace(cache / f"{key}.npz")
-    return BeamDump.load(cache / f"{key}.npz")
+    return beam_dump.load(cache / f"{key}.npz")
 
 
 load_dump = load_bsa_dump
+
+
+# CamelCase names of phitskit < 0.16, kept as aliases
+BeamDump = beam_dump
+DumpSpectrum = dump_spectrum
+TissueCylinder = tissue_cylinder
+DumpDoseResult = dump_dose_result

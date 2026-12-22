@@ -35,7 +35,7 @@ from pathlib import Path
 
 import numpy as np
 
-__all__ = ["OrganMesh", "organ_mesh_grid", "organ_mesh_fractions"]
+__all__ = ["organ_dose_mesh", "organ_mesh_grid", "organ_mesh_fractions"]
 
 DEFAULT_SIZE = 24.0
 DEFAULT_RESOLUTION = 0.5
@@ -43,7 +43,7 @@ MAX_BINS = 80
 
 
 @dataclass
-class OrganMesh:
+class organ_dose_mesh:
     """The organ dose mesh of a BNCT run.
 
     ``edges = (ex, ey, ez)`` bin edges [cm]; ``dose[component] = (values[ix, iy, iz], rel_err)``
@@ -135,7 +135,7 @@ def _elements(phantom, chunk=1_000_000):
 
 def organ_mesh_fractions(phantom, edges, cache=None):
     """``(organ_id, bin, volume, total_volume)`` of a phantom on the mesh ``edges`` (see
-    :class:`OrganMesh`). Each element (tetrahedron or voxel) counts in the bin of its center.
+    :class:`organ_dose_mesh`). Each element (tetrahedron or voxel) counts in the bin of its center.
     ``cache``: an ``.npz`` file to reuse."""
     h = hashlib.sha1(b"".join(np.asarray(e, float).tobytes() for e in edges))
     # the phantom too, so a run folder reused for another phantom does not mix them
@@ -200,3 +200,7 @@ def dose_at_fraction(dose, volume, q):
     if not len(d):
         return float("nan")
     return float(np.interp(q, cum / cum[-1], d))
+
+
+# CamelCase names of phitskit < 0.16, kept as aliases
+OrganMesh = organ_dose_mesh

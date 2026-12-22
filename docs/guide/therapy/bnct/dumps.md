@@ -72,7 +72,7 @@ below about 10⁻⁸ MeV hold few neutrons and are noisy.
 ## Dose in a tissue cylinder
 
 ```python
-res = pk.simulate_dump(dump, pk.TissueCylinder(radius=10, length=20), threads=8)
+res = pk.simulate_dump(dump, pk.tissue_cylinder(radius=10, length=20), threads=8)
 res.plot()
 res.to_dataframe()
 ```
@@ -88,7 +88,7 @@ Few fast neutrons reach depth, so the fast-neutron dose there is the noisiest co
 `variance_reduction="wwg"` makes PHITS `[Weight Window]` for the phantom by itself:
 
 ```python
-res = pk.simulate_dump(dump, pk.TissueCylinder(), threads=8, variance_reduction="wwg")
+res = pk.simulate_dump(dump, pk.tissue_cylinder(), threads=8, variance_reduction="wwg")
 ```
 
 1. A short run with `[T-WWG]` on the first tenth of the dump writes the first windows.
@@ -142,7 +142,7 @@ this lowers the noise of the transport in the phantom, not the uncertainty of th
 ```python
 res = pk.simulate_bsa(pk.load_bsa("kansai", collimator_diameter=10), dump=True, threads=8)
 res.read_dump().save("my_kansai_10cm.npz")
-dump = pk.BeamDump.load("my_kansai_10cm.npz")
+dump = pk.beam_dump.load("my_kansai_10cm.npz")
 ```
 
-Runs with different `seed` can be joined with `pk.BeamDump.merge([...])`.
+Runs with different `seed` can be joined with `pk.beam_dump.merge([...])`.

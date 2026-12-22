@@ -4,8 +4,8 @@ The simplest set-up, good for learning: a **water cube**, a pencil beam entering
 middle of its front face along +z, and the dose scored along the beam axis.
 
 >>> import phitskit as pk
->>> beam = pk.ProtonBeam(energy=150)                  # MeV, Gaussian spot, 1 % energy spread
->>> water = pk.WaterPhantom()                         # 30 cm water cube, front face at z = 0
+>>> beam = pk.proton_beam(energy=150)                  # MeV, Gaussian spot, 1 % energy spread
+>>> water = pk.water_phantom()                         # 30 cm water cube, front face at z = 0
 >>> water.plot(beam)                                  # see the set-up before running PHITS
 >>> inp = pk.write_water_input("runs/p150.inp", beam, water)
 >>> pk.run_phits(inp)
@@ -24,7 +24,7 @@ from pathlib import Path
 
 import numpy as np
 
-__all__ = ["ProtonBeam", "WaterPhantom", "write_water_input", "write_bragg_library",
+__all__ = ["proton_beam", "water_phantom", "write_water_input", "write_bragg_library",
            "csda_range_water", "energy_for_range", "WATER_I_EV"]
 
 WATER_I_EV = 75.0   # mean excitation energy of water used by PHITS (ATIMA) [eV]
@@ -34,7 +34,7 @@ _ME = 0.51099895    # electron rest energy [MeV]
 
 # --------------------------------------------------------------------------- beam
 @dataclass
-class ProtonBeam:
+class proton_beam:
     """A Gaussian pencil beam traveling along +z.
 
     Parameters
@@ -105,7 +105,7 @@ class ProtonBeam:
 
 # --------------------------------------------------------------------------- phantom
 @dataclass
-class WaterPhantom:
+class water_phantom:
     """A homogeneous water phantom with its front (beam-entrance) face at ``z = 0``.
 
     Parameters
@@ -141,7 +141,7 @@ class WaterPhantom:
                     "   $ water cube"]
         return [f"  10   rcc  0 0 0   0 0 {wz:.4f}   {wx/2:.4f}   $ water cylinder"]
 
-    def plot(self, beam: "ProtonBeam | None" = None, ax=None, tally_radius: float | None = None):
+    def plot(self, beam: "proton_beam | None" = None, ax=None, tally_radius: float | None = None):
         """Side view (x-z) of the phantom, the beam and its expected range."""
         import matplotlib.pyplot as plt
         from matplotlib.patches import Rectangle
@@ -175,7 +175,7 @@ class WaterPhantom:
 
 
 # --------------------------------------------------------------------------- input
-def write_water_input(path, beam, phantom: WaterPhantom | None = None, maxcas=20000, maxbch=10,
+def write_water_input(path, beam, phantom: water_phantom | None = None, maxcas=20000, maxbch=10,
                       dz=0.1, tally_radius=None, lateral=False, let=False, rz_bins=(40, 4.0),
                       title=None) -> Path:
     """Write a PHITS input for a beam (or weighted beams) in a water phantom.
@@ -183,9 +183,9 @@ def write_water_input(path, beam, phantom: WaterPhantom | None = None, maxcas=20
     Parameters
     ----------
     path : output ``.inp`` path; tally files are named after its stem.
-    beam : ProtonBeam, or list of (ProtonBeam, weight) for a multi-energy field (e.g. a
+    beam : proton_beam, or list of (proton_beam, weight) for a multi-energy field (e.g. a
         spread-out Bragg peak). Weights become ``<source> =`` subsections.
-    phantom : WaterPhantom, optional
+    phantom : water_phantom, optional
         Default: the 30 cm water cube.
     maxcas, maxbch : histories per batch, number of batches.
     dz : depth-bin width [cm] of the depth-dose tally.
@@ -212,13 +212,13 @@ def write_water_input(path, beam, phantom: WaterPhantom | None = None, maxcas=20
     PHITS writes the tallies to the run folder: ``<stem>_idd.out`` (depth dose, MeV/source
     per bin) and, optionally, ``<stem>_rz.out`` and ``<stem>_let.out``.
     """
-    phantom = phantom or WaterPhantom()
+    phantom = phantom or water_phantom()
     path = Path(path)
     stem = path.stem
-    if isinstance(beam, ProtonBeam):
+    if isinstance(beam, proton_beam):
         beams = [(beam, None)]
     else:
-        beams = [(b, None) if isinstance(b, ProtonBeam) else (b[0], float(b[1])) for b in beam]
+        beams = [(b, None) if isinstance(b, proton_beam) else (b[0], float(b[1])) for b in beam]
     wx, wy, wz = phantom.dims
     for b, _ in beams:
         if b.particle == "proton" and b.range_csda > wz - 1.0:
@@ -226,7 +226,7 @@ def write_water_input(path, beam, phantom: WaterPhantom | None = None, maxcas=20
 
             warnings.warn(f"{b.energy:g} MeV protons have a {b.range_csda:.1f} cm range: the Bragg "
                           f"peak will not fit in the {wz:g} cm deep phantom. Use a deeper phantom, "
-                          "e.g. WaterPhantom(size=(30, 30, 40)).", stacklevel=2)
+                          "e.g. water_phantom(size=(30, 30, 40)).", stacklevel=2)
     rmax = tally_radius or float(min(wx, wy) / 2)
     nz = int(round(wz / dz))
     first = beams[0][0]
@@ -304,7 +304,7 @@ def write_water_input(path, beam, phantom: WaterPhantom | None = None, maxcas=20
     return path
 
 
-def write_bragg_library(folder, energies, phantom: WaterPhantom | None = None, energy_spread=0.01,
+def write_bragg_library(folder, energies, phantom: water_phantom | None = None, energy_spread=0.01,
                         spot_sigma=0.3, maxcas=20000, maxbch=10, dz=0.1, let=False,
                         particle="proton") -> list[Path]:
     """Write one water-phantom input per energy (a library of pristine Bragg peaks).
@@ -313,11 +313,11 @@ def write_bragg_library(folder, energies, phantom: WaterPhantom | None = None, e
     one after another. Returns the list of input paths ``<folder>/p<E>/p<E>.inp``.
     """
     folder = Path(folder)
-    phantom = phantom or WaterPhantom()
+    phantom = phantom or water_phantom()
     out = []
     for E in energies:
         tag = f"p{E:07.3f}".replace(".", "_") if particle == "proton" else f"{particle}{E:g}"
-        b = ProtonBeam(energy=float(E), energy_spread=energy_spread, spot_sigma=spot_sigma,
+        b = proton_beam(energy=float(E), energy_spread=energy_spread, spot_sigma=spot_sigma,
                        particle=particle)
         out.append(write_water_input(folder / tag / f"{tag}.inp", b, phantom, maxcas=maxcas,
                                      maxbch=maxbch, dz=dz, let=let))
@@ -376,3 +376,8 @@ def energy_for_range(range_cm, I_eV=WATER_I_EV):
     E = np.linspace(1.0, 400.0, 4000)
     R = csda_range_water(E, I_eV)
     return np.interp(range_cm, R, E)
+
+
+# CamelCase names of phitskit < 0.16, kept as aliases
+ProtonBeam = proton_beam
+WaterPhantom = water_phantom

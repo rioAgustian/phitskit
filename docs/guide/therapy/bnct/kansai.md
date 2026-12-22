@@ -65,7 +65,7 @@ beam.
 ```python
 import phitskit as pk
 
-bsa = pk.load_bsa("kansai")                 # or pk.KansaiBSA(collimator_diameter=12)
+bsa = pk.load_bsa("kansai")                 # or pk.kansai_bsa(collimator_diameter=12)
 bsa.dimensions()                            # every dimension with its source
 bsa.plot()                                  # section through the beam axis
 bsa.plot_3d()                               # interactive 3D cut-away
@@ -123,7 +123,7 @@ IAEA criteria:
 | `Dg_phi` | gamma kerma dose / epithermal flux, Gy cm² | ≤ 2 × 10⁻¹³ | ≤ 2 × 10⁻¹³ |
 
 Pass `limits="tecdoc1223"` or your own dict (same form as `pk.BEAM_LIMITS`). The relative error
-of each ratio is `sqrt(rA² + rB²)`. The table gives the value, its relative error, the value moved
+of each ratio is `sqrt(rA² + rB²)`. The table gives the value, its relative error in %, the value moved
 by `k` standard deviations towards failing (`adjusted`) and whether the value meets the limit
 (`pass`; `"undetermined"` if the run counted nothing for it, so it needs more histories). If `adjusted` meets the limit too, statistics do not put the result in doubt. The table
 and `res.summary()` show the symbols φ_epi, φ_th/φ_epi, J/φ, D_f/φ and D_γ/φ; the keys above are
@@ -173,7 +173,7 @@ surrounds the reflector.
 | `run_flux_xz.out` | neutron fluence map in the x-z plane (read with `pk.read_tally`) |
 | `wwg.out` | weight window used by the main run (with `variance_reduction="wwg"`) |
 
-Multiply by `pk.PROTONS_PER_MA` (6.24 × 10¹⁵ protons/s) for the flux at 1 mA; `BSAResult`
+Multiply by `pk.PROTONS_PER_MA` (6.24 × 10¹⁵ protons/s) for the flux at 1 mA; `bsa_result`
 does it for you. `pk.read_beam_quantities(folder)` reads the four criterion tallies of any run
 folder.
 

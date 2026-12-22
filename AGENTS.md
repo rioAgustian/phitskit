@@ -5,7 +5,7 @@ Humans may find it useful too. The longer brief is in [`project-brief/`](project
 
 ## What this is
 
-**phitskit** is a Python library (MIT, on PyPI as `phitskit`, currently 0.15.3) that wraps the
+**phitskit** is a Python library (MIT, on PyPI as `phitskit`, currently 0.16.0) that wraps the
 [PHITS](https://phits.jaea.go.jp/) Monte Carlo particle-transport code. It writes PHITS inputs,
 runs PHITS, caches the runs, reads the tallies back and plots them. Its focus is medical physics:
 
@@ -19,7 +19,13 @@ runs PHITS, caches the runs, reads the tallies back and plots them. Its focus is
 ## Ground rules (from the maintainer)
 
 - **American spelling** everywhere (tumor, color, modeled). Old British names stay as aliases
-  only (`TumourSphere` → `TumorSphere`); `tests/test_spelling_compat.py` checks this.
+  only (`TumourSphere`, `centre=`); `tests/test_spelling_compat.py` checks this.
+- **snake_case for every public name, classes and exceptions included** (`tumor_sphere`,
+  `bnct_protocol`, `phits_run_error`); constants stay `UPPER_CASE` and units keep their case
+  (`current_mA`). The CamelCase names of phitskit < 0.16 are plain aliases (`_compat.CAMEL_CASE`);
+  add no new ones.
+- **Relative errors are shown in %**: table columns end in `rel_err_%`. Arrays and
+  `(value, rel_err)` tuples stay fractions.
 - **User-facing names are lowercase with no spaces; acronyms stay uppercase**: `"kansai"`,
   `"ardana-sardjono"`, `"adipose/RST"`, `"muscle"`, `"AM"`, `"MRCP"`.
 - **No media on `main`.** Images, interactive HTML and executed notebooks live on the orphan
@@ -29,7 +35,7 @@ runs PHITS, caches the runs, reads the tallies back and plots them. Its focus is
   The library reads it from the user's PHITS installation (`PHITSPATH`).
 - Physics numbers in docs or the changelog must come from real PHITS runs, never be invented.
   Say which PHITS version and settings produced them.
-- `simulate_bnct` must **refuse** a BSA that cuts into the body (`BSACollisionError`) unless
+- `simulate_bnct` must **refuse** a BSA that cuts into the body (`bsa_collision_error`) unless
   `allow_collision=True`. Default threads = logical cores − 2 (`pk.default_threads()`,
   env `PHITSKIT_THREADS`).
 - Every user-visible change: bump the version in `pyproject.toml` **and**

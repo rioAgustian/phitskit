@@ -14,7 +14,7 @@ writes the input, runs PHITS and reads the results.
     Pencil beams in water, Bragg-peak metrics, the Bortfeld model and spread-out Bragg peak
     (SOBP) design.
 
-    `pk.simulate_water(pk.ProtonBeam(150))`
+    `pk.simulate_water(pk.proton_beam(150))`
 
 -   **[BNCT](bnct/index.md)**
 
