@@ -9,7 +9,7 @@ afterwards, without running PHITS again.
 >>> import phitskit as pk
 >>> ph = pk.load_mrcp("AF")                      # or pk.load_voxel("AM"), pk.load_ornl("AMALE")
 >>> tum = pk.TumorSphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
->>> res = pk.simulate_bnct(pk.load_bsa("ardana-sardjono"), ph, direction="+x", tumor=tum)
+>>> res = pk.simulate_bnct(pk.load_bsa("ardana-sardjono"), ph, direction="-z", tumor=tum)
 >>> proto = pk.BNCTProtocol()                    # 25 ppm blood, tumor/blood 3.5, ...
 >>> res.target_table(proto)                      # GTV/CTV/PTV mean, D90, ... (Gy-Eq/min)
 >>> t = res.prescription_time(20.0, proto, "GTV", "D90")    # minutes for D90 = 20 Gy-Eq
@@ -369,6 +369,12 @@ def aim_beam(phantom, target, direction="+x", gap: float = 2.0, radius: float = 
     -------
     numpy.ndarray
         ``(x, y, z)`` of the center of the beam port [cm], for :func:`simulate_bnct`.
+
+    Raises
+    ------
+    ValueError
+        If the beam axis misses the body. The message gives the target point and the range of
+        the phantom's coordinates.
     """
     d = _direction(_resolve_direction(direction, angle, tilt))
     if isinstance(target, TumorSphere):
@@ -392,8 +398,22 @@ def _skin_t(phantom, point, d, radius=2.0, chunk=1_000_000) -> float:
         if m.any():
             t_min = min(t_min, float(((p[m] - point) @ d).min()))
     if not np.isfinite(t_min):
-        raise ValueError("the beam axis misses the phantom")
+        raise ValueError(_miss_message(phantom, point, d))
     return t_min
+
+
+def _miss_message(phantom, point, d) -> str:
+    """Why a beam axis through ``point`` along ``d`` meets no part of the body."""
+    def xyz(v):
+        return "(" + ", ".join(f"{c:.4g}" for c in np.asarray(v, float) + 0.0) + ")"
+
+    lo, hi = np.asarray(phantom.bounds, float)
+    span = ", ".join(f"{a} {l:.1f} to {h:.1f}" for a, l, h in zip("xyz", lo, hi))
+    outside = [a for a, c, l, h in zip("xyz", point, lo, hi) if not l <= c <= h]
+    where = f" The point is outside this range in {' and '.join(outside)}." if outside else ""
+    return (f"the beam axis misses the phantom: it passes through {xyz(point)} cm along "
+            f"{xyz(d)}, and the phantom spans {span} cm.{where} To place a tumor in an organ, "
+            "use pk.TumorSphere.at(phantom, \"brain\", offset=(0, 0, 0)).")
 
 
 # --------------------------------------------------------------------------- tumor
@@ -403,7 +423,9 @@ class TumorSphere:
 
     Parameters
     ----------
-    center : (x, y, z) [cm] in phantom coordinates. :meth:`at` puts it at an organ's centroid.
+    center : (x, y, z) [cm] in phantom coordinates (``print(phantom)`` shows their range; z = 0
+        is near the middle of the body, not at the feet). :meth:`at` puts it at an organ's
+        centroid.
     gtv_radius : radius of the gross tumor volume (GTV) [cm].
     ctv_margin : margin [cm] from the GTV to the clinical target volume (CTV, microscopic
         spread). The CTV is a sphere of radius ``gtv_radius + ctv_margin`` and contains the GTV.

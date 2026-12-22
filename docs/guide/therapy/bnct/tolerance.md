@@ -21,7 +21,7 @@ is compared with single-session limits from four sets:
 ```python
 import phitskit as pk
 
-res = pk.simulate_bnct(pk.load_dump("kansai"), pk.load_mrcp("AM"), angle=90, tumor=tum)
+res = pk.simulate_bnct(pk.load_dump("kansai"), pk.load_mrcp("AM"), angle=90, tilt=30, tumor=tum)
 proto = pk.BNCTProtocol()
 
 t = res.prescription_time(20.0, proto, "GTV", "D90")   # minutes for GTV D90 = 20 Gy-Eq

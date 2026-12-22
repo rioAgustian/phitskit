@@ -36,8 +36,8 @@ import phitskit as pk
 ph = pk.load_mrcp("AF")                  # or pk.load_voxel("AM"), pk.load_ornl("AFEMALE") ...
 beam = pk.load_dump("ardana-sardjono")   # or "kansai"; downloaded once, then cached
 
-tum = pk.TumorSphere(center=(4.0, -2.0, 160.0), gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
-res = pk.simulate_bnct(beam, ph, direction="+x", tumor=tum)  # port aimed at the tumor, 2 cm gap
+tum = pk.TumorSphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
+res = pk.simulate_bnct(beam, ph, direction="-z", tumor=tum)  # from the top of the head, 2 cm gap
 
 proto = pk.BNCTProtocol()                 # 25 ppm blood, tumor/blood 3.5, CBE/RBE defaults
 res.target_table(proto)                   # GTV, CTV, PTV: mean, min, max, D98 ... D2
@@ -47,14 +47,25 @@ res.plot_dvh(proto, minutes=t)
 res.plot_map("weighted", proto, tumor=True)          # GTV/CTV/PTV outlined
 ```
 
+`TumorSphere.at` works in every phantom. Add `offset=(x, y, z)` in cm to move the tumor away from
+the center of the organ: +x is the phantom's left, +y its back and +z its head. To give the
+`center` yourself, look up the coordinate range first with `print(ph)`: it differs between
+phantoms, and z = 0 is near the middle of the body, not at the feet. If the beam axis misses the
+body, the error message shows the target point and this range.
+
+A lateral beam at the brain (`direction="+x"` or `"-x"`) is refused in the adult phantoms, because
+the BSA would cut into the shoulder. Raise the beam instead, for example `angle=270, tilt=30`
+(from the phantom's right) or `angle=90, tilt=30` (from its left), and
+[preview the set-up](#preview-the-beam-set-up).
+
 Without a tumor, give the beam port `position` (for example from `pk.aim_beam(ph, "brain",
-"+x", gap=2.0)`). `pk.simulate_bnct_mrcp(beam, "AM", ...)` does the same for an MRCP phantom
+"-z", gap=2.0)`). `pk.simulate_bnct_mrcp(beam, "AM", ...)` does the same for an MRCP phantom
 without loading its mesh.
 
 ### Run length and CPU threads
 
 ```python
-res = pk.simulate_bnct(beam, ph, direction="+x", tumor=tum, histories=500_000, threads=8)
+res = pk.simulate_bnct(beam, ph, direction="-z", tumor=tum, histories=500_000, threads=8)
 ```
 
 - `histories`: with a dump, the whole dump is run by default (`beam.histories` source protons,
@@ -108,8 +119,8 @@ angle 60, tilt 20, brain tumor, 500,000 source protons):
 Defaults: GTV radius 1.5 cm, CTV margin 0.5 cm and PTV margin 0.3 cm. Every value can be set:
 
 ```python
-tum = pk.TumorSphere((0.0, 5.0, 75.0), gtv_radius=2.5, ctv_margin=1.0, ptv_margin=0.5)
-tum = pk.TumorSphere.at(ph, "parotid", gtv_radius=1.5, offset=(0.0, 0.5, 0.0))
+tum = pk.TumorSphere((0.0, 0.0, 78.0), gtv_radius=2.5, ctv_margin=1.0, ptv_margin=0.5)
+tum = pk.TumorSphere.at(ph, "thyroid", gtv_radius=1.5, offset=(0.0, 0.5, 0.0))
 tum.radii, tum.volumes                  # cm and cm3
 ```
 
@@ -129,23 +140,23 @@ ph = pk.load_mrcp("AM")                           # any phantom
 bsa = pk.load_dump("kansai")                      # either BSA
 proto = pk.BNCTProtocol()
 
-# Brain tumor, lateral field
+# Brain tumor, from the right, raised 30 degrees to clear the shoulder
 tum = pk.TumorSphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
-brain = pk.simulate_bnct(bsa, ph, direction="+x", tumor=tum)
+brain = pk.simulate_bnct(bsa, ph, angle=270, tilt=30, tumor=tum)
 t = brain.prescription_time(20.0, proto, "GTV", "D90")
 brain.table(proto, minutes=t).head(10)              # check the skin and normal brain doses
 brain.plot_organs(proto, organs=["brain", "skin", "eye", "lens", "spinal_cord"], minutes=t)
 
-# Head and neck (e.g. parotid tumor), lateral field
-tum = pk.TumorSphere.at(ph, "parotid", gtv_radius=1.5, ctv_margin=0.5, ptv_margin=0.3)
-hn = pk.simulate_bnct(bsa, ph, direction="-x", tumor=tum)
+# Head and neck (salivary gland tumor), from behind and above to clear the shoulder
+tum = pk.TumorSphere.at(ph, "salivary_glands_left", gtv_radius=1.5, ctv_margin=0.5, ptv_margin=0.3)
+hn = pk.simulate_bnct(bsa, ph, angle=180, tilt=60, tumor=tum)
 t = min(hn.prescription_time(20.0, proto, "GTV", "D90"),
         hn.treatment_time(limit=12.0, organ="mucosa", protocol=proto))   # mucosa constraint
 hn.target_table(proto, minutes=t)
 hn.plot_dvh(proto, minutes=t)
 ```
 
-Organ names are those of each phantom in the phitskit naming convention; `ph.find("parotid")`
+Organ names are those of each phantom in the phitskit naming convention; `ph.find("salivary")`
 lists matching organs. Mean organ doses understate peak doses, so check small organs (lens,
 mucosa) and the dose map as well.
 
@@ -314,15 +325,16 @@ bsa = pk.load_dump("ardana-sardjono")
 tum = pk.TumorSphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
 proto = pk.BNCTProtocol()
 
-res = pk.simulate_bnct(bsa, ph, angle=60, tumor=tum)            # oblique, from front-left
+res = pk.simulate_bnct(bsa, ph, angle=60, tilt=30, tumor=tum)   # front-left, raised 30 degrees
 res = pk.simulate_bnct(bsa, ph, angle=90, tilt=30, tumor=tum)   # left, raised 30 degrees
 
-# Scan the beam angle as a variable: the port is aimed at the tumor every time
+# Scan the beam angle as a variable: the port is aimed at the tumor every time. At tilt=0 most
+# angles are refused for a brain tumor (the BSA hits the shoulder); tilt=30 clears the body
 import pandas as pd
 
 rows = []
 for angle in range(0, 360, 30):
-    r = pk.simulate_bnct(bsa, ph, angle=angle, tumor=tum)
+    r = pk.simulate_bnct(bsa, ph, angle=angle, tilt=30, tumor=tum)
     t = r.prescription_time(20.0, proto, "GTV", "D90")          # minutes for GTV D90 = 20 Gy-Eq
     rows.append({"angle": angle, "minutes": t,
                  "skin_GyEq": r.weighted_rate("skin", proto) * t,

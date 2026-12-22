@@ -1,12 +1,26 @@
 # Changelog
 
-## 0.15.2 — unreleased
+## 0.15.3 — 2026-12-22
+
+The first release after 0.15.0; it includes the changes of 0.15.1 and 0.15.2.
+
+**Clearer error when the beam misses the phantom**
+
+- "the beam axis misses the phantom" now also gives the target point, the beam direction and the
+  range of the phantom's coordinates, and points to `pk.TumorSphere.at`.
+- The "In one call" example of the BNCT dosimetry guide placed its tumor at z = 160 cm, above
+  the head of the phantoms. It now uses `pk.TumorSphere.at(ph, "brain", ...)`.
+- Several examples of the BNCT guide used beam directions that `simulate_bnct` refuses because the
+  BSA would cut into the shoulder, and an organ name that the MRCP phantoms do not have. They now
+  use directions that clear the body (`direction="-z"`, or a tilt of 30 degrees or more).
+
+## 0.15.2 — released with 0.15.3
 
 - `res.criteria()` and `res.summary()` of a BSA run mark a criterion `"undetermined"` when the run
   counted nothing for it. Before, a gamma or fast-neutron dose of exactly 0 in a short run was
   marked as a pass. Its relative error is now `nan`.
 
-## 0.15.1 — unreleased
+## 0.15.1 — released with 0.15.3
 
 **Progress and stopping of PHITS runs, simpler BSA tables and names**
 

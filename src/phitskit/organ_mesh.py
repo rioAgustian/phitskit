@@ -10,7 +10,7 @@ skin, scoring the same five dose components. Each bin is split among the organs 
 of the phantom elements (tetrahedra or voxels) whose center lies in it, so every organ in the box
 gets its own DVH, weighted with its own boron concentration and CBE.
 
->>> res = pk.simulate_bnct(beam, ph, angle=90, tumor=tum)          # organ_mesh="auto"
+>>> res = pk.simulate_bnct(beam, ph, angle=90, tilt=30, tumor=tum)          # organ_mesh="auto"
 >>> res.organ_dvh_table(proto, minutes=40)        # mean, max, D0.1cc, D1cc, D2, D50, D98
 >>> res.plot_organ_dvh(proto, minutes=40)         # DVH of the organs with the highest doses
 >>> res.plot_organ_dvh(proto, organs=["brain", "lens", "skin"], cumulative=False)

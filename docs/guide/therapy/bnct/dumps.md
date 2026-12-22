@@ -118,8 +118,8 @@ The dump is also the beam of [`pk.simulate_bnct`](dosimetry.md):
 
 ```python
 ph = pk.load_mrcp("AM")
-pos = pk.aim_beam(ph, "brain", "+x", gap=2.0)
-res = pk.simulate_bnct(dump, ph, position=pos, direction="+x")
+pos = pk.aim_beam(ph, "brain", "-z", gap=2.0)
+res = pk.simulate_bnct(dump, ph, position=pos, direction="-z")
 ```
 
 For your own PHITS input, `dump.source(path, position=..., direction=...)` writes the PHITS files

@@ -5,7 +5,7 @@ Humans may find it useful too. The longer brief is in [`project-brief/`](project
 
 ## What this is
 
-**phitskit** is a Python library (MIT, on PyPI as `phitskit`, currently 0.15.0) that wraps the
+**phitskit** is a Python library (MIT, on PyPI as `phitskit`, currently 0.15.3) that wraps the
 [PHITS](https://phits.jaea.go.jp/) Monte Carlo particle-transport code. It writes PHITS inputs,
 runs PHITS, caches the runs, reads the tallies back and plots them. Its focus is medical physics:
 
