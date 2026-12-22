@@ -1424,10 +1424,13 @@ def read_beam_quantities(folder, stem="run") -> dict:
 
 
 def _ratio(a, b):
-    """(A/B, relative error) for independent tallies (r = sqrt(rA^2 + rB^2))."""
+    """(A/B, relative error) for independent tallies (r = sqrt(rA^2 + rB^2)). The error is
+    ``nan`` when A is 0: nothing was counted, so its statistical error is unknown."""
     (va, ra), (vb, rb) = a, b
     if vb == 0:
         return float("nan"), float("nan")
+    if va == 0:
+        return 0.0, float("nan")
     return va / vb, math.sqrt(ra ** 2 + rb ** 2)
 
 
@@ -1514,6 +1517,9 @@ class BSAResult:
         ``adjusted`` is the value moved by ``k`` standard uncertainties towards failing
         (value - k σ for a minimum, value + k σ for a maximum): if it also meets the limit,
         the statistical error of the run does not put the result in doubt.
+
+        ``pass`` is ``"undetermined"`` when a quantity is exactly 0 or not a number: the run
+        counted nothing for it, so it needs more histories.
         """
         import pandas as pd
 
@@ -1521,12 +1527,14 @@ class BSAResult:
         rows = []
         for name, (v, r) in self.beam_quality().items():
             sense, L = lim[name]
-            sig = abs(v) * r if np.isfinite(r) else float("nan")
+            counted = bool(np.isfinite(v) and v != 0)
+            sig = abs(v) * r if counted and np.isfinite(r) else float("nan")
             label, symbol = _CRITERIA[name]
             rows.append({"criterion": label, "symbol": symbol, "value": v, "rel_err": r,
                          "limit": f"{'≥' if sense == 'min' else '≤'} {L:g}",
                          "adjusted": v - k * sig if sense == "min" else v + k * sig,
-                         "pass": bool(v >= L if sense == "min" else v <= L)})
+                         "pass": (bool(v >= L if sense == "min" else v <= L) if counted
+                                  else "undetermined")})
         return pd.DataFrame(rows)
 
     def summary(self) -> str:
@@ -1534,7 +1542,8 @@ class BSAResult:
                  + (" (loaded)" if self.cached else "")]
         if self.quantities:
             bq = self.beam_quality()
-            f = lambda k: f"{bq[k][0]:.3e} ({100 * bq[k][1]:.1f} %)"
+            f = lambda k: (f"{bq[k][0]:.3e} ({100 * bq[k][1]:.1f} %)" if bq[k][0]
+                           else "0 (nothing counted)")
             lines += [f"epithermal flux φ_epi {f('phi_epi')} /cm²/s at {self.current_mA:g} mA",
                       f"thermal/epithermal {f('th_epi')}   J/φ {f('J_phi')}",
                       f"fast dose/flux {f('Df_phi')} Gy cm²   gamma dose/flux {f('Dg_phi')} Gy cm²"]
@@ -1542,8 +1551,12 @@ class BSAResult:
             if ref:
                 lines.append(f"reference: {ref}")
             c = self.criteria()
-            failed = list(c.loc[~c["pass"], "symbol"])
-            lines.append("IAEA 2023 limits: " + ("all met" if not failed else "not met: " + ", ".join(failed)))
+            failed = [s for s, p in zip(c["symbol"], c["pass"]) if p is False]
+            unknown = [s for s, p in zip(c["symbol"], c["pass"]) if p == "undetermined"]
+            text = [f"not met: {', '.join(failed)}"] if failed else []
+            if unknown:
+                text.append(f"undetermined (nothing counted): {', '.join(unknown)}")
+            lines.append("IAEA 2023 limits: " + ("; ".join(text) or "all met"))
         else:
             c = self.components
             lines.append(f"epithermal flux {c['epithermal']:.3e} /cm²/s at {self.current_mA:g} mA")

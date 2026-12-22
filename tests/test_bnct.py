@@ -145,6 +145,26 @@ def test_criteria_with_weight_window_run(tmp_path, monkeypatch):
     assert imp.folder != r.folder and not (imp.folder / "wwg_generation").exists()
 
 
+def test_criteria_undetermined_when_nothing_was_counted(tmp_path, monkeypatch):
+    """A gamma dose of exactly 0 in a short run is not a pass."""
+    import math
+
+    monkeypatch.setenv("PHITSPATH", str(FAKE))
+    monkeypatch.chdir(tmp_path)
+    r = pk.simulate_bsa(histories=1000, verbose=False)
+    assert "all met" in r.summary() and all(p is True for p in r.criteria()["pass"])
+    r.quantities["D_gamma"] = (0.0, 0.0)
+    row = r.criteria().set_index("symbol").loc["D_γ/φ"]
+    assert row["pass"] == "undetermined" and row["value"] == 0
+    assert math.isnan(row["rel_err"]) and math.isnan(row["adjusted"])
+    text = r.summary()
+    assert "undetermined (nothing counted): D_γ/φ" in text and "all met" not in text
+    r.quantities["J_epi"] = (1e-9, 0.1)                       # one failed, one undetermined
+    assert "not met: J/φ; undetermined" in r.summary()
+    r.quantities["phi_epi"] = (0.0, 0.0)                      # nothing at all: every ratio is nan
+    assert set(r.criteria()["pass"]) == {"undetermined"} and r.summary()
+
+
 def test_simulate_bsa_default_batches_and_old_runs(tmp_path, monkeypatch):
     """Many batches by default (the bar moves once per batch); 10-batch runs are still loaded."""
     monkeypatch.setenv("PHITSPATH", str(FAKE))

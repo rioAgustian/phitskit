@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.15.2 — unreleased
+
+- `res.criteria()` and `res.summary()` of a BSA run mark a criterion `"undetermined"` when the run
+  counted nothing for it. Before, a gamma or fast-neutron dose of exactly 0 in a short run was
+  marked as a pass. Its relative error is now `nan`.
+
 ## 0.15.1 — unreleased
 
 **Progress and stopping of PHITS runs, simpler BSA tables and names**
