@@ -184,8 +184,13 @@ def bnct_report(result, protocol, minutes=None, n_organs: int = 10, sets=("bnct"
             ("Nuclear data", meta.get("nuclear_data") or "as configured in PHITS"),
             ("Physics", meta.get("physics", "-")),
             ("Histories", cas),
-            ("Boron reference", f"{_fmt(meta.get('boron_ref_ppm'))} ppm 10B in every organ "
-                                "material, scaled to the protocol afterwards"),
+            ("Boron reference", (
+                f"{_fmt(meta.get('boron_ref_ppm'))} ppm 10B in every organ "
+                "material, scaled to the protocol afterwards"
+                if meta.get("boron_method", "scaled") == "scaled" else
+                "explicit: real 10B concentration in every organ material"
+                + (f" and {_fmt(res.boron.tumor_ppm)} ppm in the GTV" if res.boron is not None
+                   and res.boron.tumor is not None else ""))),
             ("Dose map", f"plane {meta.get('map_plane')}, {_fmt(meta.get('map_resolution'))} cm"),
             ("Tumor mesh", f"{_fmt(meta.get('tumor_resolution'))} cm"),
             ("Organ dose mesh", f"{_fmt(meta.get('organ_mesh_resolution'))} cm"),

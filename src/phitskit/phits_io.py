@@ -74,7 +74,7 @@ def _link_tetra_files(stem, run_dir) -> str:
 def write_mrcp_input(path, sex="AM", phantom=None, phits_path=None, phantom_dir=None,
                      mode="gshow", source=None, maxcas=10000, maxbch=10, itetra=0,
                      gshow_axis="xz", nmesh=(150, 1, 400), title=None, material=None,
-                     parameters=None, tallies=None, beam_cut=None) -> Path:
+                     parameters=None, tallies=None, beam_cut=None, loading=None) -> Path:
     """Write a PHITS input that loads the MRCP phantom from your PHITS install.
 
     Parameters
@@ -98,6 +98,9 @@ def write_mrcp_input(path, sex="AM", phantom=None, phits_path=None, phantom_dir=
         tetrahedron makes PHITS lose particles ("error in region check"); with the cut the
         beam starts in empty space and enters the mesh as from outside. The radius must
         leave the body out (see ``write_bnct_input``).
+    loading : :class:`phitskit.boron.BoronLoading`, optional
+        Real 10B concentrations: changes the cell materials and cuts the GTV out of the mesh
+        container as a cell of its own.
     """
     f = mrcp_files(sex, phantom_dir=phantom_dir, phits_path=phits_path)
     pdir = f["cell"].parent.as_posix()
@@ -157,9 +160,13 @@ def write_mrcp_input(path, sex="AM", phantom=None, phits_path=None, phantom_dir=
         L.append(f"  11  rcc {base[0]:.6f} {base[1]:.6f} {base[2]:.6f} "
                  f"{h[0]:.6f} {h[1]:.6f} {h[2]:.6f} {float(brad):.4f}"
                  "  $ beam path cut out of the mesh container")
+    if loading is not None:
+        L.extend(loading.surface_lines)
     L.append("")
     L.append("[ Cell ]")
     cells = [l for l in out_cells if not l.lstrip().startswith("$ CELLS")]
+    if loading is not None:
+        cells = loading.cells("\n".join(cells)).splitlines()
     if beam_cut is not None:
         import re
         n = 0
@@ -340,7 +347,7 @@ def _ornl_source_cell_to_air(cells: str) -> str:
 
 def write_ornl_input(path, name="AMALE", ornl_dir=None, file=None, mode="gshow", source=None,
                      maxcas=100000, maxbch=10, gshow_axis="xz", nmesh=(200, 1, 400),
-                     title=None, material=None, parameters=None, tallies=None) -> Path:
+                     title=None, material=None, parameters=None, tallies=None, loading=None) -> Path:
     """Write a PHITS input for an ORNL stylized phantom.
 
     ``[Material]``, ``[Transform]``, ``[Surface]``, ``[Cell]`` and ``[Volume]`` are taken from
@@ -359,7 +366,7 @@ def write_ornl_input(path, name="AMALE", ornl_dir=None, file=None, mode="gshow",
         cell). A dict replaces it, e.g. ``{"s-type": 1, "proj": "photon", "e0": 1.0,
         "r0": 0, "x0": 0, "y0": -100, "z0": 40, "z1": 40, "dir": "all"}``.
 
-    material, parameters, tallies
+    material, parameters, tallies, loading
         See :func:`write_mrcp_input`.
 
     Notes
@@ -407,6 +414,13 @@ def write_ornl_input(path, name="AMALE", ornl_dir=None, file=None, mode="gshow",
             text = rng(nm)
             if nm == "cell" and source is not None:
                 text = _ornl_source_cell_to_air(text)
+            if loading is not None:
+                if nm == "cell":
+                    text = loading.cells(text)
+                elif nm == "surface":
+                    text = "\n".join([text.rstrip(), *loading.surface_lines])
+                elif nm == "volume":
+                    text = "\n".join([text.rstrip(), *loading.volume_lines])
             L.append(text)
             L.append("")
     if mode == "gshow":

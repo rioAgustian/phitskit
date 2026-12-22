@@ -1,5 +1,26 @@
 # Changelog
 
+## 0.15.0 — unreleased
+
+**Real boron concentrations in the transport**
+
+- `pk.simulate_bnct(..., protocol=proto)` now puts the 10B concentration of the protocol in every
+  organ material and makes the GTV a region of its own with the tumor concentration, so the
+  neutrons absorbed by the boron are taken out of the field (`boron_method="explicit"`, the new
+  default; ORNL and MRCP phantoms; one PHITS run per set of concentrations). Without `protocol`
+  it uses `pk.BNCTProtocol()`.
+- **Changed default:** `boron_method="scaled"` is the method of the earlier versions: 1 ppm
+  everywhere, the boron dose scaled afterwards, one run for every concentration. In the ORNL
+  adult male it overestimates the mean GTV dose by 5 % at 40 ppm and 20 % at 150 ppm.
+  Pass it to reproduce earlier results or to scan concentrations.
+- The ICRP 110 voxel phantoms support `"scaled"` only: they use it by default, with a warning.
+- A finished scaled run in an explicit `folder=` is loaded with a warning, never overwritten.
+- Fixed: `mean_rel_err` of `target_table` (and of the report) treated the mesh bins as
+  independent and was 2 to 7 times too small. It now comes from the GTV region tally of an
+  explicit run, else from the bins with their correlation. The doses do not change.
+- `res.boron_method` and the dose report say which method was used. An explicit run warns when
+  it is evaluated with a protocol of other concentrations.
+
 ## 0.14.4 — 2026-12-21
 
 **Clearer BSA tables and plots**

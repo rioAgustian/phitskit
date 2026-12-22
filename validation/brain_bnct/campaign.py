@@ -115,7 +115,8 @@ def cases(histories, mrcp):
 def run_case(c, verbose=True):
     ph = phantom(c["phantom"])
     folder = RUNS / c["id"]
-    common = dict(folder=folder, verbose=verbose)
+    # one run serves every concentration; boron_method.py compares it with the real ones
+    common = dict(folder=folder, verbose=verbose, boron_method="scaled")
     if c["study"] == "V1":
         tumor = vertex_tumor(ph, c["depth"], 1.5)
         beam = pk.NeutronBeam(energy=MeV[c["energy"]], radius=10.5)

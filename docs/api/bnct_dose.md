@@ -43,3 +43,5 @@
 ::: phitskit.bnct_dose.spectrum_source
 
 ::: phitskit.bnct_dose.read_bnct_doses
+
+::: phitskit.boron.BoronLoading

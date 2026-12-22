@@ -21,6 +21,7 @@ About 12 000 lines of Python in `src/phitskit/`. Everything public is re-exporte
 | `neutron_beam.py` | `NeutronBeam`: idealized disc beams for benchmarks |
 | `beam_setup.py` | Beam angle/tilt geometry, preview plots, BSA–body collision check |
 | `bnct_dose.py` | `simulate_bnct`: dose components in phantoms, tumor spheres, protocols (CBE/RBE, boron), `BNCTDoseResult` |
+| `boron.py` | `boron_method="explicit"`: real 10B concentrations in the materials, GTV as a region, per-ppm normalization |
 | `organ_mesh.py` | Fine dose mesh around the tumor for organ DVH and peak doses |
 | `tolerance.py` | Organ tolerance tables, EQD2, single-fraction conversions |
 | `bnct_report.py` | `res.report()`: text summary of a BNCT run |
@@ -45,7 +46,8 @@ BNCTDoseResult: organ table, tumor target table, DVH, dose maps (jet palette, or
 ```
 
 Dose weighting is done after the run, so protocols (boron concentration, CBE/RBE) can be
-changed without re-running PHITS.
+changed without re-running PHITS when `boron_method="scaled"`. By default (`"explicit"`) the
+concentrations are in the materials and only CBE/RBE can be changed.
 
 ## Run cache
 
