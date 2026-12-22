@@ -369,6 +369,12 @@ def aim_beam(phantom, target, direction="+x", gap: float = 2.0, radius: float = 
     -------
     numpy.ndarray
         ``(x, y, z)`` of the center of the beam port [cm], for :func:`simulate_bnct`.
+
+    Raises
+    ------
+    ValueError
+        If the beam axis misses the body. The message gives the target point and the range of
+        the phantom's coordinates.
     """
     d = _direction(_resolve_direction(direction, angle, tilt))
     if isinstance(target, TumorSphere):
@@ -392,8 +398,22 @@ def _skin_t(phantom, point, d, radius=2.0, chunk=1_000_000) -> float:
         if m.any():
             t_min = min(t_min, float(((p[m] - point) @ d).min()))
     if not np.isfinite(t_min):
-        raise ValueError("the beam axis misses the phantom")
+        raise ValueError(_miss_message(phantom, point, d))
     return t_min
+
+
+def _miss_message(phantom, point, d) -> str:
+    """Why a beam axis through ``point`` along ``d`` meets no part of the body."""
+    def xyz(v):
+        return "(" + ", ".join(f"{c:.4g}" for c in np.asarray(v, float) + 0.0) + ")"
+
+    lo, hi = np.asarray(phantom.bounds, float)
+    span = ", ".join(f"{a} {l:.1f} to {h:.1f}" for a, l, h in zip("xyz", lo, hi))
+    outside = [a for a, c, l, h in zip("xyz", point, lo, hi) if not l <= c <= h]
+    where = f" The point is outside this range in {' and '.join(outside)}." if outside else ""
+    return (f"the beam axis misses the phantom: it passes through {xyz(point)} cm along "
+            f"{xyz(d)}, and the phantom spans {span} cm.{where} To place a tumor in an organ, "
+            "use pk.TumorSphere.at(phantom, \"brain\", offset=(0, 0, 0)).")
 
 
 # --------------------------------------------------------------------------- tumor
@@ -403,7 +423,9 @@ class TumorSphere:
 
     Parameters
     ----------
-    center : (x, y, z) [cm] in phantom coordinates. :meth:`at` puts it at an organ's centroid.
+    center : (x, y, z) [cm] in phantom coordinates (``print(phantom)`` shows their range; z = 0
+        is not at the feet in the MRCP and ORNL phantoms). :meth:`at` puts it at an organ's
+        centroid.
     gtv_radius : radius of the gross tumor volume (GTV) [cm].
     ctv_margin : margin [cm] from the GTV to the clinical target volume (CTV, microscopic
         spread). The CTV is a sphere of radius ``gtv_radius + ctv_margin`` and contains the GTV.

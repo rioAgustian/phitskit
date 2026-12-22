@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.15.3 — unreleased
+
+**Clearer error when the beam misses the phantom**
+
+- "the beam axis misses the phantom" now also gives the target point, the beam direction and the
+  range of the phantom's coordinates, and points to `pk.TumorSphere.at`.
+- The "In one call" example of the BNCT dosimetry guide placed its tumor at z = 160 cm, outside
+  the MRCP and ORNL phantoms. It now uses `pk.TumorSphere.at(ph, "brain", ...)`.
+
 ## 0.15.1 — unreleased
 
 **Progress and stopping of PHITS runs, simpler BSA tables and names**

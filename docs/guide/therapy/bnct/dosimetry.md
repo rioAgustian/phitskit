@@ -36,7 +36,7 @@ import phitskit as pk
 ph = pk.load_mrcp("AF")                  # or pk.load_voxel("AM"), pk.load_ornl("AFEMALE") ...
 beam = pk.load_dump("ardana-sardjono")   # or "kansai"; downloaded once, then cached
 
-tum = pk.TumorSphere(center=(4.0, -2.0, 160.0), gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
+tum = pk.TumorSphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
 res = pk.simulate_bnct(beam, ph, direction="+x", tumor=tum)  # port aimed at the tumor, 2 cm gap
 
 proto = pk.BNCTProtocol()                 # 25 ppm blood, tumor/blood 3.5, CBE/RBE defaults
@@ -46,6 +46,12 @@ res.table(proto, minutes=t)               # organ doses for that irradiation
 res.plot_dvh(proto, minutes=t)
 res.plot_map("weighted", proto, tumor=True)          # GTV/CTV/PTV outlined
 ```
+
+`TumorSphere.at` works in every phantom. Add `offset=(x, y, z)` in cm to move the tumor away from
+the center of the organ: +x is the phantom's left, +y its back and +z its head. To give the
+`center` yourself, look up the coordinate range first with `print(ph)`: it differs between
+phantoms, and z = 0 is not at the feet in the MRCP and ORNL phantoms. If the beam axis misses the
+body, the error message shows the target point and this range.
 
 Without a tumor, give the beam port `position` (for example from `pk.aim_beam(ph, "brain",
 "+x", gap=2.0)`). `pk.simulate_bnct_mrcp(beam, "AM", ...)` does the same for an MRCP phantom
@@ -108,7 +114,7 @@ angle 60, tilt 20, brain tumor, 500,000 source protons):
 Defaults: GTV radius 1.5 cm, CTV margin 0.5 cm and PTV margin 0.3 cm. Every value can be set:
 
 ```python
-tum = pk.TumorSphere((0.0, 5.0, 75.0), gtv_radius=2.5, ctv_margin=1.0, ptv_margin=0.5)
+tum = pk.TumorSphere((0.0, 0.0, 78.0), gtv_radius=2.5, ctv_margin=1.0, ptv_margin=0.5)
 tum = pk.TumorSphere.at(ph, "parotid", gtv_radius=1.5, offset=(0.0, 0.5, 0.0))
 tum.radii, tum.volumes                  # cm and cm3
 ```

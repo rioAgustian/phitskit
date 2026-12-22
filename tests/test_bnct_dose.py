@@ -120,6 +120,21 @@ def test_aim_beam(phantom):
         pk.aim_beam(phantom, "spleen", "+x")
 
 
+def test_beam_miss_message(phantom):
+    lo, hi = phantom.bounds
+    tum = pk.TumorSphere((0.0, 0.0, 160.0))
+    with pytest.raises(ValueError) as e:
+        pk.aim_beam(phantom, tum, "+x")
+    msg = str(e.value)
+    assert "the beam axis misses the phantom" in msg and "(0, 0, 160) cm" in msg
+    assert f"z {lo[2]:.1f} to {hi[2]:.1f} cm" in msg
+    assert "outside this range in z." in msg and "TumorSphere.at" in msg
+    # a point inside the range whose axis still misses the body
+    with pytest.raises(ValueError) as e:
+        pk.aim_beam(phantom, tuple(hi), "+x", radius=1e-6)
+    assert "outside this range" not in str(e.value)
+
+
 def test_write_input(phantom_dir, phantom, tmp_path):
     src = pk.spectrum_source(FakeSpectrum(), (-10, 0, 0), "+x", radius=3.0)
     inp = pk.write_bnct_mrcp_input(tmp_path / "r" / "run.inp", src, "AM", phantom,
