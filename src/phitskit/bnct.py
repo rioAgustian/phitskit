@@ -1598,7 +1598,8 @@ class BSAResult:
         return ax
 
 
-def simulate_bsa(bsa=None, histories: int = 10_000_000, batches: int = 10, folder=None,
+def simulate_bsa(bsa=None, histories: int = 10_000_000,
+                 batches: int | None = None, folder=None,
                  name: str | None = None, rerun: bool = False, variance_reduction: str = "wwg",
                  wwg_histories: int | None = None, wwg_batches: int = 20,
                  predefined_materials: bool = True, phits_path=None, timeout=None,
@@ -1609,7 +1610,12 @@ def simulate_bsa(bsa=None, histories: int = 10_000_000, batches: int = 10, folde
     Parameters
     ----------
     bsa : :class:`KansaiBSA` (default) or a :class:`BSAModel`.
-    histories, batches : source protons of the production run and their batches.
+    histories : source protons of the production run.
+    batches : int, optional
+        Batches of the production run. PHITS reports its progress, and rewrites the tallies,
+        only at the end of a batch. Default: 10,000 protons or more per batch, 10 to 100
+        batches (100 for the default ``histories``). A finished run made with the earlier
+        default of 10 batches is still loaded.
     variance_reduction : {"wwg", "importance", "none"}
         ``"wwg"`` (default) runs PHITS twice: first with ``[T-WWG]`` (``wwg_histories``
         protons in ``wwg_batches`` short batches; PHITS stops early once the windows are
@@ -1651,24 +1657,43 @@ def simulate_bsa(bsa=None, histories: int = 10_000_000, batches: int = 10, folde
     if variance_reduction not in ("wwg", "importance", "none"):
         raise ValueError("variance_reduction must be 'wwg', 'importance' or 'none'")
     bsa = bsa if bsa is not None else KansaiBSA()
-    batches = max(1, int(batches))
-    maxcas = int(math.ceil(int(histories) / batches))
     wwg_batches = max(2, int(wwg_batches))
     wwg_hist = int(wwg_histories or max(int(histories) // 10, wwg_batches))
     wwg_cas = int(math.ceil(wwg_hist / wwg_batches))
     stem = "run"
-    with tempfile.TemporaryDirectory() as td:
-        text = write_bsa_input(Path(td) / f"{stem}.inp", bsa, maxcas=maxcas, maxbch=batches,
-                               variance_reduction=variance_reduction, dump=dump, threads=threads,
-                               seed=seed, predefined_materials=predefined_materials).read_text()
-        gen_text = None
-        if variance_reduction == "wwg":
-            gen_text = write_bsa_input(Path(td) / f"{stem}.inp", bsa, maxcas=wwg_cas,
-                                       maxbch=wwg_batches, variance_reduction="wwg-generate",
-                                       threads=threads, navigate=navigate, seed=seed,
-                                       predefined_materials=predefined_materials).read_text()
-    run_id = hashlib.sha1((text + (gen_text or "")).encode()).hexdigest()[:6]
-    run_dir = Path(folder) if folder is not None else DEFAULT_RUN_DIR / f"{name or getattr(bsa, 'RUN_NAME', 'bsa')}_{run_id}"
+
+    def plan(n):
+        """``(protons per batch, input, weight-window input, run folder)`` for ``n`` batches."""
+        cas = int(math.ceil(int(histories) / n))
+        with tempfile.TemporaryDirectory() as td:
+            text = write_bsa_input(Path(td) / f"{stem}.inp", bsa, maxcas=cas, maxbch=n,
+                                   variance_reduction=variance_reduction, dump=dump,
+                                   threads=threads, seed=seed,
+                                   predefined_materials=predefined_materials).read_text()
+            gen = None
+            if variance_reduction == "wwg":
+                gen = write_bsa_input(Path(td) / f"{stem}.inp", bsa, maxcas=wwg_cas,
+                                      maxbch=wwg_batches, variance_reduction="wwg-generate",
+                                      threads=threads, navigate=navigate, seed=seed,
+                                      predefined_materials=predefined_materials).read_text()
+        run_id = hashlib.sha1((text + (gen or "")).encode()).hexdigest()[:6]
+        name_ = name or getattr(bsa, "RUN_NAME", "bsa")
+        return cas, text, gen, (Path(folder) if folder is not None
+                                else DEFAULT_RUN_DIR / f"{name_}_{run_id}")
+
+    def finished(text, run_dir):
+        inp = run_dir / f"{stem}.inp"
+        return ((run_dir / "phitskit_run.json").exists() and inp.exists()
+                and inp.read_text() == text
+                and (variance_reduction != "wwg" or (run_dir / "wwg.out").exists()))
+
+    auto = batches is None
+    batches = min(100, max(10, int(histories) // 10_000)) if auto else max(1, int(batches))
+    maxcas, text, gen_text, run_dir = plan(batches)
+    if auto and batches != 10 and not rerun and not finished(text, run_dir):
+        old = plan(10)                           # the default of phitskit <= 0.15.0
+        if finished(old[1], old[3]):
+            batches, (maxcas, text, gen_text, run_dir) = 10, old
     inp = run_dir / f"{stem}.inp"
     done = run_dir / "phitskit_run.json"
     cur = getattr(bsa, "proton_current_mA", 1.0)
@@ -1690,8 +1715,7 @@ def simulate_bsa(bsa=None, histories: int = 10_000_000, batches: int = 10, folde
                          sp.get("photon_err"), cur, maxcas * batches, cached, run_dir, inp, bsa, q,
                          variance_reduction)
 
-    if (not rerun and done.exists() and inp.exists() and inp.read_text() == text
-            and (variance_reduction != "wwg" or (run_dir / "wwg.out").exists())):
+    if not rerun and finished(text, run_dir):
         if verbose:
             print(f"Loading the finished run in {run_dir} (rerun=True to run PHITS again).")
         return load(True)
@@ -1710,16 +1734,17 @@ def simulate_bsa(bsa=None, histories: int = 10_000_000, batches: int = 10, folde
         if verbose:
             print(f"Step 1/2: generating weight windows ({wwg_cas * wwg_batches:,} protons max) "
                   f"in {gen_dir} ...", flush=True)
-        proc = run_phits(gen_dir / f"{stem}.inp", phits_path=phits_path, timeout=timeout)
+        proc = run_phits(gen_dir / f"{stem}.inp", phits_path=phits_path, timeout=timeout,
+                         label="BSA step 1/2, weight windows")
         ww = gen_dir / "wwg.out"
         if not ww.exists() or "weight" not in ww.read_text(errors="replace").lower():
             raise fail("the [T-WWG] run wrote no [Weight Window] (wwg.out)", gen_dir, proc)
         shutil.copyfile(ww, run_dir / "wwg.out")
     inp.write_text(text)
+    step = "step 2/2, " if variance_reduction == "wwg" else ""
     if verbose:
-        step = "Step 2/2: " if variance_reduction == "wwg" else ""
-        print(f"{step}Running PHITS: BSA, {maxcas * batches:,} protons, in {run_dir} ...", flush=True)
-    proc = run_phits(inp, phits_path=phits_path, timeout=timeout)
+        print(f"{'Step 2/2: ' if step else ''}Running PHITS: BSA, {maxcas * batches:,} protons, in {run_dir} ...", flush=True)
+    proc = run_phits(inp, phits_path=phits_path, timeout=timeout, label=f"BSA {step}main run")
     dt = time.time() - t0
     res = load(False, proc)
     done.write_text(json.dumps({"seconds": round(dt, 1), "histories": maxcas * batches,

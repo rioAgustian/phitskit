@@ -146,6 +146,39 @@ def test_run_phits_progress_bar_tqdm_has_total(tmp_path, monkeypatch, capsys):
     assert "1.00k/1.00k" in err and "100%" in err and "/?" not in err
 
 
+@pytest.mark.parametrize("tqdm", [True, False])
+def test_progress_bar_clock_status_and_early_stop(monkeypatch, capsys, tqdm):
+    """Between batches the bar still moves; PHITS stopping early is said, not hidden."""
+    import sys
+
+    from phitskit import phits_io
+
+    if tqdm:
+        pytest.importorskip("tqdm")
+    else:
+        monkeypatch.setitem(sys.modules, "tqdm.auto", None)
+    monkeypatch.setattr(phits_io, "_is_live", lambda stream: True)
+    monkeypatch.setattr(phits_io._ProgressBar, "TICK", 0.0)
+    bar = phits_io._ProgressBar(1000, "x", 20)
+    bar.tick()
+    assert "initializing" in capsys.readouterr().err
+    bar.start()
+    bar.tick()
+    assert "batch 1 of 20 running" in capsys.readouterr().err
+    bar.update(200, 4)
+    bar.tick()
+    assert "batch 5 of 20 running" in capsys.readouterr().err
+    bar.close(True)
+    err = capsys.readouterr().err
+    assert "finished early after batch 4 of 20" in err and "100" in err
+    monkeypatch.setattr(phits_io, "_is_live", lambda stream: False)       # a log file
+    bar = phits_io._ProgressBar(1000, "x", 20)
+    capsys.readouterr()
+    bar.tick()
+    assert capsys.readouterr().err == ""
+    bar.close(False)
+
+
 def _alive(pid):
     import os
     try:
@@ -166,8 +199,8 @@ def _hang_input(tmp_path):
 
 
 @pytest.mark.skipif(os.name == "nt", reason="POSIX process groups")
-@pytest.mark.parametrize("progress", [True, False])
-def test_run_phits_interrupt_kills_process_tree(tmp_path, monkeypatch, progress):
+@pytest.mark.parametrize("progress,presses", [(True, 1), (False, 1), (True, 4)])
+def test_run_phits_interrupt_kills_process_tree(tmp_path, monkeypatch, progress, presses):
     """Interrupt kernel / Ctrl+C stops PHITS and its worker processes, then re-raises."""
     import _thread
     import signal
@@ -191,7 +224,9 @@ def test_run_phits_interrupt_kills_process_tree(tmp_path, monkeypatch, progress)
         while not pids_file.exists() and time.time() < t_end:
             time.sleep(0.05)
         time.sleep(0.3)
-        _thread.interrupt_main()                 # what Jupyter's "Interrupt kernel" does
+        for _ in range(presses):                 # an impatient user presses it again
+            _thread.interrupt_main()             # what Jupyter's "Interrupt kernel" does
+            time.sleep(0.1)
 
     threading.Thread(target=interrupt, daemon=True).start()
     t0 = time.time()

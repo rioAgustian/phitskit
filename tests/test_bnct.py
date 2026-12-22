@@ -145,6 +145,21 @@ def test_criteria_with_weight_window_run(tmp_path, monkeypatch):
     assert imp.folder != r.folder and not (imp.folder / "wwg_generation").exists()
 
 
+def test_simulate_bsa_default_batches_and_old_runs(tmp_path, monkeypatch):
+    """Many batches by default (the bar moves once per batch); 10-batch runs are still loaded."""
+    monkeypatch.setenv("PHITSPATH", str(FAKE))
+    monkeypatch.chdir(tmp_path)
+    kw = dict(histories=1_000_000, variance_reduction="none", verbose=False)
+    old = pk.simulate_bsa(batches=10, **kw)
+    r = pk.simulate_bsa(**kw)
+    assert r.cached and r.folder == old.folder and r.histories == 1_000_000
+    new = pk.simulate_bsa(rerun=True, **kw)
+    text = new.input_file.read_text()
+    assert not new.cached and new.folder != old.folder
+    assert re.search(r"maxcas\s*=\s*10000\b", text) and re.search(r"maxbch\s*=\s*100\b", text)
+    assert pk.simulate_bsa(**kw).folder == new.folder
+
+
 # ---- Ardana & Sardjono optimized BSA (design R-0223)
 def test_ardana_sardjono_design_and_loading():
     b = pk.load_bsa("ardana-sardjono")

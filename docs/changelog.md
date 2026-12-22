@@ -2,7 +2,15 @@
 
 ## 0.15.1 — unreleased
 
-**Simpler BSA tables and names**
+**Progress and stopping of PHITS runs, simpler BSA tables and names**
+
+- The progress bar of every PHITS run keeps its clock moving between batches and says what PHITS
+  is doing ("initializing", "batch 3 of 100 running"). Before, it stood still until the end of a
+  batch, about 5 minutes with the defaults of `pk.simulate_bsa()`. When PHITS stops early because
+  the weight windows are stable, the bar says so.
+- `pk.simulate_bsa()` splits the main run into up to 100 batches by default (was 10), so the bar
+  moves about every 30 s. Finished runs with the old default are still loaded.
+- Pressing "Interrupt kernel" several times no longer disturbs stopping PHITS.
 
 - `res.summary()` of a BSA run, the BSA references and the dump plot labels write cm² and φ
   instead of cm2 and phi.
