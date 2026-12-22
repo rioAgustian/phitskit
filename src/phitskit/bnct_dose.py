@@ -49,8 +49,10 @@ recommendation of 2025) and the kerma approximation (``negs = -1``, no electron 
 
 The organ materials of the phantom get a uniform reference 10B concentration
 (``boron_ref_ppm``, 1 ppm by default, too little to perturb the neutron field); the boron dose of
-each organ is then scaled to the concentration of the protocol. This is the usual treatment
-planning approach: one transport run serves any concentration, tumor-to-blood ratio and CBE.
+each organ is then scaled to the concentration of the protocol. One transport run serves any
+concentration, tumor-to-blood ratio and CBE, but the neutrons that the real boron would absorb
+stay in the field. ``simulate_bnct(..., boron_method="explicit", protocol=proto)`` puts the real
+concentrations in the organs and the tumor instead (:mod:`phitskit.boron`).
 """
 from __future__ import annotations
 
@@ -65,6 +67,7 @@ from pathlib import Path
 import warnings
 import numpy as np
 
+from .boron import BORON_METHODS, BoronLoading
 from ._compat import deprecate_fields, deprecated_class, renamed_kwargs
 from .naming import label_key
 
@@ -589,39 +592,51 @@ def _pairs(tokens) -> list | None:
         return None
 
 
-def _add_boron(material_text: str, ppm: float) -> tuple[str, list]:
-    """Add ``ppm`` (by mass) of 10B to every material of a PHITS ``[Material]`` section given by
-    mass fractions (``MAT[n]``, ``mat[n]`` or ``mn``). Returns ``(text, skipped)``; materials
-    given by atom fractions (air, the source of the ORNL inputs) are left as they are and
-    listed in ``skipped``."""
-    lines = material_text.splitlines()
-    out, skipped, found = [], [], 0
+def _material_blocks(text: str) -> list:
+    """Split a PHITS ``[Material]`` text into ``(num, head, lines, mass)``: the lines of each
+    material (``MAT[n]``, ``mat[n]`` or ``mn``), the length of its header and whether it is given
+    by mass fractions. Lines outside a material have ``num = None``."""
+    lines = text.splitlines()
+    out = []
     i = 0
     while i < len(lines):
         m = _MAT_HEAD.match(lines[i])
         if not m:
-            out.append(lines[i])
+            out.append((None, 0, [lines[i]], False))
             i += 1
             continue
-        found += 1
-        num = int(m.group(2) or m.group(3))
         block = [lines[i]]
         fr = _pairs(_strip_comment(lines[i])[m.end():].split()) or []
         j = i + 1
         while j < len(lines):
-            body = _strip_comment(lines[j]).split()
-            p = _pairs(body)
+            p = _pairs(_strip_comment(lines[j]).split())
             if p is None or _MAT_HEAD.match(lines[j]):
                 break
             fr += p
             block.append(lines[j])
             j += 1
+        out.append((int(m.group(2) or m.group(3)), m.end(), block,
+                    bool(fr) and all(f < 0 for f in fr)))
+        i = j
+    return out
+
+
+def _add_boron(material_text: str, ppm) -> tuple[str, list]:
+    """Add ``ppm`` (by mass; a number, or a function of the material number) of 10B to every
+    material of a PHITS ``[Material]`` section given by mass fractions (``MAT[n]``, ``mat[n]`` or
+    ``mn``). Returns ``(text, skipped)``; materials given by atom fractions (air, the source of
+    the ORNL inputs) are left as they are and listed in ``skipped``."""
+    out, skipped, found = [], [], 0
+    for num, _, block, mass in _material_blocks(material_text):
         out += block
-        if fr and all(f < 0 for f in fr):
-            out.append(f"     5010   {-ppm * 1e-6:.6e}      $ 10B, {ppm:g} ppm (phitskit BNCT)")
+        if num is None:
+            continue
+        found += 1
+        if mass:
+            c = ppm(num) if callable(ppm) else ppm
+            out.append(f"     5010   {-c * 1e-6:.6e}      $ 10B, {c:g} ppm (phitskit BNCT)")
         else:
             skipped.append(num)
-        i = j
     if not found:
         raise ValueError("no material (MAT[n], mat[n] or mn) found")
     return "\n".join(out) + "\n", skipped
@@ -777,7 +792,7 @@ def _mrcp_beam_cut(phantom, position, direction, max_radius=100.0):
 def write_bnct_input(path, source: str, phantom, maxcas=100000, maxbch=10, boron_ref_ppm=1.0,
                      position=(0.0, 0.0, 0.0), direction="+z", map_plane="auto",
                      map_resolution=0.5, map_thickness=2.0, tumor=None, tumor_resolution=0.25,
-                     title=None, organ_mesh_edges=None, _spec_obj=None) -> Path:
+                     title=None, organ_mesh_edges=None, _spec_obj=None, loading=None) -> Path:
     """Write a PHITS input for BNCT doses in any phitskit phantom.
 
     Parameters
@@ -799,6 +814,8 @@ def write_bnct_input(path, source: str, phantom, maxcas=100000, maxbch=10, boron
     tumor_resolution : bin size [cm] of that mesh (at most 80 bins per axis).
     organ_mesh_edges : ``(ex, ey, ez)`` bin edges of the organ dose mesh
         (:func:`phitskit.organ_mesh_grid`), for organ peak doses and DVHs; None = no mesh.
+    loading : :class:`phitskit.boron.BoronLoading`, optional. Real 10B concentrations per organ
+        and in the GTV, instead of ``boron_ref_ppm`` everywhere.
 
     Notes
     -----
@@ -818,12 +835,17 @@ def write_bnct_input(path, source: str, phantom, maxcas=100000, maxbch=10, boron
     path.parent.mkdir(parents=True, exist_ok=True)
     stem = path.stem
     lo, hi = sp.bounds[0] - 0.1, sp.bounds[1] + 0.1
-    mat_text, _ = _add_boron(sp.material_text(), boron_ref_ppm)
+    if loading is not None:
+        mat_text = loading.material_text
+    else:
+        mat_text, _ = _add_boron(sp.material_text(), boron_ref_ppm)
     mat_name = f"{sp.label}_B10.material"
     (path.parent / mat_name).write_text(mat_text)
     plane = _map_plane(direction, map_plane)
     edges = tumor.grid(tumor_resolution) if tumor is not None else None
     regions = "all" if sp.kind == "mrcp" else sorted(sp.organs)
+    if loading is not None and regions != "all":
+        regions = regions + [c for c, _, _ in loading.tumor_cells]
     tallies = _bnct_tallies(stem, regions, plane, lo, hi, position, map_resolution, map_thickness,
                             edges, organ_mesh_edges)
     params = {"negs": -1, "e-mode": 0}
@@ -836,10 +858,11 @@ def write_bnct_input(path, source: str, phantom, maxcas=100000, maxbch=10, boron
             from .phantom import load_mrcp
             mesh = load_mrcp(sp.name, phantom_dir=sp.files["cell"].parent, verbose=False)
         return write_mrcp_input(path, sp.name, sp.phantom, phantom_dir=sp.files["cell"].parent,
-                                beam_cut=_mrcp_beam_cut(mesh, position, direction), **kw)
+                                beam_cut=_mrcp_beam_cut(mesh, position, direction),
+                                loading=loading, **kw)
     if sp.kind == "voxel":
         return write_voxel_input(path, sp.name, voxel_dir=sp.files["inp"].parent, **kw)
-    return write_ornl_input(path, file=sp.files["inp"], **kw)
+    return write_ornl_input(path, file=sp.files["inp"], loading=loading, **kw)
 
 
 @renamed_kwargs(tumour="tumor", tumour_resolution="tumor_resolution")
@@ -878,6 +901,18 @@ def _stack_pages(tally):
     e = np.stack([_xy(m, m.error if m.error is not None else np.zeros_like(m.values))
                   for m in maps], axis=2)
     return v, e
+
+
+def _map_edges(plane, lo, hi, center, res, thick):
+    """Bin edges ``(ex, ey, ez)`` of the dose map written by :func:`_map_mesh`."""
+    out = []
+    for i, a in enumerate("xyz"):
+        if a in plane:
+            n = max(1, int(round((hi[i] - lo[i]) / res)))
+            out.append(np.linspace(lo[i], hi[i], n + 1))
+        else:
+            out.append(np.array([center[i] - thick / 2, center[i] + thick / 2], float))
+    return tuple(out)
 
 
 def read_bnct_doses(folder, stem="run", ref_ppm=1.0):
@@ -934,6 +969,9 @@ class BNCTDoseResult:
     units). With a tumor, ``target`` is its :class:`TumorSphere`, ``tumor_dose[component] =
     (values[ix, iy, iz], rel_err)`` the dose mesh around it and ``tumor_edges`` the mesh
     edges. ``current_mA`` converts per-proton values to rates.
+    ``boron_method`` tells how the boron was treated (see :func:`simulate_bnct`); for
+    ``"explicit"`` runs ``boron`` holds the concentrations in the materials and
+    ``tumor_region[component] = (Gy per source, rel_err)`` the mean over the GTV region itself.
     ``phantom`` is the phantom that was irradiated, when it was loaded (it draws the region
     outlines on the maps; an MRCP phantom that was not loaded is loaded on first use).
     """
@@ -959,6 +997,17 @@ class BNCTDoseResult:
     phantom_dir: Path | None = field(default=None, repr=False, compare=False)
     organ_mesh: object = None
     meta: dict = field(default_factory=dict)
+    boron: object = None          # BoronLoading of a run with boron_method="explicit"
+    tumor_region: dict = field(default_factory=dict)
+
+    @property
+    def boron_method(self) -> str:
+        """``"explicit"`` when the transport had the real 10B concentrations, else ``"scaled"``."""
+        return "scaled" if self.boron is None else "explicit"
+
+    def _check_boron(self, protocol):
+        if self.boron is not None:
+            self.boron.check(protocol, self.organs)
 
     @property
     def rate(self) -> float:
@@ -988,6 +1037,7 @@ class BNCTDoseResult:
         """Dose rates [Gy/min] of each component in ``organ`` (name, group, part of a name or
         ID; several organs are averaged by mass). With a ``protocol`` the boron dose is for its
         concentration (else per ppm) and ``weighted`` gives the Gy-Eq/min of each component."""
+        self._check_boron(protocol)
         orgs = self._organ(organ)
         if not orgs:
             raise KeyError(organ)
@@ -1026,6 +1076,7 @@ class BNCTDoseResult:
         the total."""
         import pandas as pd
 
+        self._check_boron(protocol)
         t = 1.0 if minutes is None else float(minutes)
         unit = "Gy_per_min" if minutes is None else "Gy"
         rows = []
@@ -1112,6 +1163,7 @@ class BNCTDoseResult:
         components, and the bin weights of each target volume."""
         if not self.tumor_dose or self.target is None:
             raise ValueError("this run has no tumor (simulate_bnct(..., tumor=TumorSphere(...)))")
+        self._check_boron(protocol)
         k = self.rate * (1.0 if minutes is None else float(minutes))
         fac = protocol.factors(tumor=True)
         comp = {c: self.tumor_dose[c][0] * k * (fac["boron"] / protocol.cbe_tumor
@@ -1234,6 +1286,7 @@ class BNCTDoseResult:
         """Weighted dose (Gy-Eq/min, or Gy-Eq for ``minutes``), volume [cm3] and relative error
         of the organ dose mesh bins of one organ, with that organ's boron and CBE."""
         om = self._require_mesh()
+        self._check_boron(protocol)
         sel = om.organ_id == oid
         b, vol = om.bin[sel], om.volume[sel]
         org = self.organs.get(int(oid))
@@ -1411,6 +1464,7 @@ class BNCTDoseResult:
         default ratio and CBE) or, with ``tumor=True``, for tumor at every point."""
         if not self.maps:
             raise ValueError("this run has no dose maps (map_plane=None)")
+        self._check_boron(protocol)
         if quantity == "weighted":
             if protocol is None:
                 raise ValueError("a weighted map needs a protocol")
@@ -1820,7 +1874,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
                   outfield_keep: float = 1.0, outfield_radius: float | None = None,
                   reproducible: bool = False, organ_mesh="auto",
                   organ_mesh_size: float = 24.0, organ_mesh_resolution: float = 0.5,
-                  _spec_obj=None) -> BNCTDoseResult:
+                  boron_method: str = "scaled", protocol=None, _spec_obj=None) -> BNCTDoseResult:
     """Irradiate a phantom with a BNCT beam and read the organ (and tumor) dose components.
 
     Parameters
@@ -1885,6 +1939,17 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
     organ_mesh_size, organ_mesh_resolution : side of the mesh cube and bin size [cm] (at most
         80 bins per axis; the box is clipped to the phantom). The default 24 cm covers the
         head or the irradiated part of the trunk.
+    boron_method : how the 10B enters the calculation.
+
+        * ``"scaled"`` (default): ``boron_ref_ppm`` (1 ppm) everywhere; the boron dose is scaled
+          to the protocol afterwards. One run serves every concentration, but the thermal
+          neutrons that the real boron would absorb are not taken away, so the dose is
+          overestimated, more so at high concentrations and in large tumors.
+        * ``"explicit"``: every organ material holds the concentration of ``protocol`` and the
+          GTV is a region with the tumor concentration (in the tissue it lies in), so the flux
+          depression is in the transport. One run per set of concentrations; RBE and CBE can
+          still be changed afterwards. ORNL and MRCP phantoms.
+    protocol : :class:`BNCTProtocol` with the concentrations of an ``"explicit"`` run.
     folder, name, rerun : run folder (default ``phitskit_runs/bnct_<bsa>_<phantom>_<id>``); a
         finished run with the same settings is loaded unless ``rerun``. A run finished by
         phitskit < 0.12 (no organ dose mesh) is loaded as it is; ``rerun=True`` adds the mesh.
@@ -1903,6 +1968,11 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
     from .phits_io import resolve_threads, run_phits, set_threads
     from .simulate import DEFAULT_RUN_DIR, PHITSRunError, _tail
 
+    if boron_method not in BORON_METHODS:
+        raise ValueError(f"boron_method must be one of {', '.join(map(repr, BORON_METHODS))}")
+    explicit = boron_method == "explicit"
+    if explicit and protocol is None:
+        raise ValueError("boron_method='explicit' needs protocol= (the 10B concentrations)")
     threads = resolve_threads(threads)
     sp = _spec_obj or _spec(phantom)
     angled = angle is not None or tilt is not None
@@ -1974,6 +2044,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
     bsa_name = getattr(getattr(beam, "bsa", None), "RUN_NAME", None) or (
         beam.bsa if isinstance(getattr(beam, "bsa", None), str) else None) or "bsa"
 
+    loading = BoronLoading.build(sp, protocol, tumor) if explicit else None
     tum = None if tumor is None else [list(tumor.center), tumor.gtv_radius, tumor.ctv_margin,
                                        tumor.ptv_margin, tumor_resolution]
     # the key "tumour" (British) is kept so runs made by phitskit <= 0.11.0 are still found
@@ -1985,6 +2056,9 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
                                                          map_thickness], "tumour": tum,
                            "radius": radius, "box": np.round(bounds, 4).tolist(), "kind": kind,
                            "beam": _fingerprint(beam, kind)}, sort_keys=True)
+    if loading is not None:
+        settings = json.dumps(json.loads(settings) | {"ref": None, "boron": loading.key()},
+                              sort_keys=True)
     legacy_key = hashlib.sha1(settings.encode()).hexdigest()     # phitskit < 0.12: no organ mesh
     if organ_edges is not None:
         settings = json.dumps(json.loads(settings) | {"organ_mesh": [
@@ -2001,14 +2075,28 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
 
     def load(cached):
         try:
-            od, maps, td = read_bnct_doses(run_dir, stem, boron_ref_ppm)
+            od, maps, td = read_bnct_doses(run_dir, stem, 1.0 if explicit else boron_ref_ppm)
             if tumor is not None and len(td) != len(BNCT_COMPONENTS):
                 raise FileNotFoundError(f"{run_dir}: tumor tallies missing")
         except (FileNotFoundError, ValueError, IndexError) as e:
             raise PHITSRunError(f"{e}\n\nLast lines of phits.out:\n{_tail(run_dir / 'phits.out')}") from None
+        region = {}
+        if loading is not None:                    # boron per ppm at the local concentration
+            od, region = loading.organ_doses(od)
+            if "boron" in td:
+                v, e = td["boron"]
+                td["boron"] = (v / loading.mesh_ppm(edges), e)
+            if "boron" in maps:
+                lo, hi = sp.bounds[0] - 0.1, sp.bounds[1] + 0.1
+                m = maps["boron"]
+                m.values = m.values / loading.map_ppm(m, _map_edges(
+                    plane, lo, hi, position, map_resolution, map_thickness))
         om = None
         if organ_edges is not None:
-            md = _read_organ_mesh(run_dir, stem, boron_ref_ppm)
+            md = _read_organ_mesh(run_dir, stem, 1.0 if explicit else boron_ref_ppm)
+            if md and loading is not None:
+                v, e = md["boron"]
+                md["boron"] = (v / loading.mesh_ppm(organ_edges), e)
             if md:
                 from .organ_mesh import OrganMesh, organ_mesh_fractions
 
@@ -2019,12 +2107,14 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
                          dict(map_plane=plane, map_resolution=map_resolution,
                               tumor_resolution=tumor_resolution if tumor is not None else None,
                               organ_mesh_resolution=om.resolution if om is not None else None,
-                              boron_ref_ppm=boron_ref_ppm, radius=radius))
+                              boron_method=boron_method, radius=radius,
+                              boron_ref_ppm=None if explicit else boron_ref_ppm))
         return BNCTDoseResult(od, sp.organs, maps, current_mA, sp.name, td, tumor, edges,
                               sp.label, position=position, direction=direction, source_kind=kind,
                               label=bsa_name, folder=run_dir, cached=cached,
                               angle=angle if angled else None, tilt=tilt if angled else None,
-                              organ_mesh=om, meta=meta, phantom=sp.phantom,
+                              organ_mesh=om, meta=meta, boron=loading, tumor_region=region,
+                              phantom=sp.phantom,
                               phantom_dir=(Path(sp.files["node"]).parent
                                            if sp.kind == "mrcp" else None))
 
@@ -2061,7 +2151,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
     inp = write_bnct_input(run_dir / f"{stem}.inp", src, sp.phantom, maxcas, maxbch, boron_ref_ppm,
                            position, direction, plane, map_resolution, map_thickness, tumor,
                            tumor_resolution, f"BNCT {bsa_name} beam in {sp.label}",
-                           organ_mesh_edges=organ_edges, _spec_obj=sp)
+                           organ_mesh_edges=organ_edges, _spec_obj=sp, loading=loading)
     if verbose:
         print(f"Running PHITS: {kind} beam on {sp.label} in {run_dir} ...", flush=True)
     set_threads(inp, threads)

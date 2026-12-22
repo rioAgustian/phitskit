@@ -116,7 +116,7 @@ if "(phitskit BNCT dose)" in text.split("[ Parameters ]")[0]:
             spec = t.split("reg =", 1)[1].split("axis")[0]
             if spec.strip().startswith("all"):
                 organs = [int(m.group(1)) for m in re.finditer(
-                    r"^\s*(\d+)\s+\d+\s+-[\d.]+\s.*\bu=(\d+)\s+vol=", text, re.M | re.I)]
+                    r"^\s*(\d+)\s+\d+\s+-[\d.]+\s.*\s(?:u=\d+\s+)?vol=", text, re.M | re.I)]
             else:
                 organs = [int(v) for v in spec.split()]
             rows = "\n".join(f"  {i + 1:4d}  {o:6d}  {26.67:11.4E}  {scale[comp] * (1 + 0.5 * i):11.4E}"

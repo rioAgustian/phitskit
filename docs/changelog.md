@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.15.0 — unreleased
+
+**Real boron concentrations in the transport**
+
+- `pk.simulate_bnct(..., boron_method="explicit", protocol=proto)` puts the 10B concentration of
+  the protocol in every organ material and makes the GTV a region of its own with the tumor
+  concentration, so the thermal neutrons absorbed by the boron are taken out of the field.
+  ORNL and MRCP phantoms; one PHITS run per set of concentrations.
+- `boron_method="scaled"` (default) is the method of the earlier versions: 1 ppm everywhere, the
+  boron dose scaled to the protocol afterwards. Finished runs are still found.
+- `res.boron_method` and the dose report say which method was used. An explicit run warns when
+  it is evaluated with a protocol of other concentrations.
+
 ## 0.14.4 — 2026-12-21
 
 **Clearer BSA tables and plots**
