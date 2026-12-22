@@ -21,7 +21,7 @@ the analytical model
 
 ## PHITS runs, but something goes wrong
 
-**`PHITSRunError: ... tally file not found`**
+**`phits_run_error: ... tally file not found`**
 :   PHITS stopped before writing its results, usually because of an input error. The error
     message ends with the last lines of `phits.out`, where PHITS explains the problem. The full
     log is in the run folder (`res.folder / "phits.out"`). If you edited the input by hand, check
@@ -49,7 +49,7 @@ the analytical model
 
 **Warning: "the Bragg peak will not fit in the phantom"**
 :   The range of the beam is within 1 cm of the back face. Use a deeper phantom, for example
-    `pk.WaterPhantom(size=(30, 30, 40))`.
+    `pk.water_phantom(size=(30, 30, 40))`.
 
 **The curve is noisy**
 :   Too few histories. Look at `res.peak_error`: near the peak it should be about 1 % or less.
@@ -77,7 +77,7 @@ the analytical model
 :   The file is empty or incomplete (PHITS stopped early), or it is not a depth-dose tally
     (`axis = z`). Use `pk.read_tally` for other tallies.
 
-**`ValueError: cannot orient as ...` from `Map.oriented`**
+**`ValueError: cannot orient as ...` from `tally_map.oriented`**
 :   The map's axes are not the ones you asked for. Check `m.xlabel` and `m.ylabel`.
 
 **`plot_lateral` or `plot_let` says there is no data**

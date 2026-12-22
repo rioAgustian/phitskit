@@ -6,7 +6,7 @@ input that phitskit writes for you, for those who want to see or change it.
 ## The beam
 
 ```python
-beam = pk.ProtonBeam(energy=150, energy_spread=0.01, spot_sigma=0.3,
+beam = pk.proton_beam(energy=150, energy_spread=0.01, spot_sigma=0.3,
                      x=0.0, y=0.0, z=-1.0, particle="proton")
 ```
 
@@ -52,10 +52,10 @@ protons only.
 ## The water phantom
 
 ```python
-pk.WaterPhantom()                              # 30 cm cube (default)
-pk.WaterPhantom(size=(30, 30, 40))             # box: width x, width y, depth z [cm]
-pk.WaterPhantom("cylinder", size=(20, 20, 40)) # cylinder: diameter 20 cm, length 40 cm
-pk.WaterPhantom(density=1.05)                  # denser water-like material
+pk.water_phantom()                              # 30 cm cube (default)
+pk.water_phantom(size=(30, 30, 40))             # box: width x, width y, depth z [cm]
+pk.water_phantom("cylinder", size=(20, 20, 40)) # cylinder: diameter 20 cm, length 40 cm
+pk.water_phantom(density=1.05)                  # denser water-like material
 ```
 
 | Option | Meaning | Default |
@@ -85,8 +85,8 @@ res = pk.simulate_water(beam, phantom=None, histories=200_000, batches=10, dz=0.
 
 | Option | Meaning | Default |
 |---|---|---|
-| `beam` | a `ProtonBeam`, or a list of `(ProtonBeam, weight)` for several energies | (required) |
-| `phantom` | a `WaterPhantom` | 30 cm cube |
+| `beam` | a `proton_beam`, or a list of `(proton_beam, weight)` for several energies | (required) |
+| `phantom` | a `water_phantom` | 30 cm cube |
 | `histories` | total number of source particles | 200 000 |
 | `batches` | number of PHITS batches the histories are split into | 10 |
 | `dz` | depth-bin width [cm] | 0.1 (1 mm) |
@@ -133,7 +133,7 @@ error. Use fewer histories for quick tests and more for final results and SOBP l
 ### Several energies in one run
 
 ```python
-beams = [(pk.ProtonBeam(120), 0.3), (pk.ProtonBeam(150), 0.7)]
+beams = [(pk.proton_beam(120), 0.3), (pk.proton_beam(150), 0.7)]
 res = pk.simulate_water(beams, water)
 ```
 
@@ -146,7 +146,7 @@ to deliver a whole SOBP in a single run.
 lib = pk.run_bragg_library([100, 120, 150], water, histories=100_000)
 ```
 
-This runs (or loads) one simulation per energy and returns a `BraggLibrary`: the depth-dose
+This runs (or loads) one simulation per energy and returns a `bragg_library`: the depth-dose
 curves of all energies on one depth grid, ready for SOBP design.
 
 ## Advanced: the PHITS input
@@ -161,7 +161,7 @@ path.
 `simulate_water`, but does not run PHITS:
 
 ```python
-inp = pk.write_water_input("my_runs/p150.inp", pk.ProtonBeam(150), water,
+inp = pk.write_water_input("my_runs/p150.inp", pk.proton_beam(150), water,
                            maxcas=20000, maxbch=10, dz=0.1, lateral=True, let=True)
 pk.run_phits(inp)                                         # optional: run it from Python
 z, dose, err = pk.read_depth_dose("my_runs/p150_idd.out")  # read the result
@@ -171,7 +171,7 @@ z, dose, err = pk.read_depth_dose("my_runs/p150_idd.out")  # read the result
 (Windows) and `run_all.sh` (Linux and macOS) to run them all. Use this to run many inputs on
 another computer or a cluster.
 
-**What is in it.** Here is the input for `pk.ProtonBeam(150)` with `lateral=True, let=True`,
+**What is in it.** Here is the input for `pk.proton_beam(150)` with `lateral=True, let=True`,
 section by section.
 
 **Parameters.** PHITS's recommended settings for particle therapy (from the PHITS folder

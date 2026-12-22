@@ -13,18 +13,18 @@ You never write a PHITS input or open a PHITS output file. One call does everyth
 ```python
 import phitskit as pk
 
-res = pk.simulate_water(pk.ProtonBeam(150))   # write the input, run PHITS, read the results
+res = pk.simulate_water(pk.proton_beam(150))   # write the input, run PHITS, read the results
 res.plot()                                    # depth-dose curve with its error band
 res.metrics.r80                               # range: 15.6 cm
 ```
 
 ```text
-ProtonBeam + WaterPhantom
+proton_beam + water_phantom
           |
    simulate_water()   writes the PHITS input   ->  runs PHITS  ->  reads every tally
           |                                                         checks for errors
           v
-     WaterResult:  depth dose, errors, Gy, range and peak metrics, lateral profiles, LET, plots
+     water_result:  depth dose, errors, Gy, range and peak metrics, lateral profiles, LET, plots
 ```
 
 Each run is kept in its own folder under `phitskit_runs/`. Ask for the same simulation again and

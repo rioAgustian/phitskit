@@ -94,7 +94,7 @@ The voxel grid is used for volumes and for the 3D-like views. Two steps keep the
 - **Planar cuts** are evaluated directly from the surfaces at `slice_resolution` (default 0.1 cm):
   `am.plot_slice("z", 50, slice_resolution=0.05)`.
 - **Projections** take the first voxel hit, then re-evaluate the exact geometry along each ray in
-  1/8-voxel steps ([`refine_projection`](../../api/ornl.md#phitskit.ornl.ORNLPhantom.refine_projection)).
+  1/8-voxel steps ([`refine_projection`](../../api/ornl.md#phitskit.ornl.ornl_phantom.refine_projection)).
   Shells thinner than a voxel, such as the ORNL skin (about 0.2 cm), are therefore never lost.
 
 ![ORNL adult male, orthogonal cuts](../../images/ornl_orthogonal_AM.png)

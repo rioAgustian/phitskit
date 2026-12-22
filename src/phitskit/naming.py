@@ -12,7 +12,7 @@ from __future__ import annotations
 
 import re
 
-__all__ = ["to_label", "label_key", "LabelDict", "ELEMENTS"]
+__all__ = ["to_label", "label_key", "label_dict", "ELEMENTS"]
 
 ELEMENTS = frozenset("""H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co
 Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr
@@ -63,7 +63,7 @@ def label_key(name: str) -> str:
     return to_label(name).lower()
 
 
-class LabelDict(dict):
+class label_dict(dict):
     """A ``dict`` keyed by labels that also finds a key from its old spelling.
 
     ``d["Muscle"]``, ``d["muscle"]`` and ``"Adipose / RST" in d`` all work; iteration
@@ -95,3 +95,7 @@ class LabelDict(dict):
         if not dict.__contains__(self, real):
             raise KeyError(key)
         return real
+
+
+# CamelCase names of phitskit < 0.16, kept as aliases
+LabelDict = label_dict

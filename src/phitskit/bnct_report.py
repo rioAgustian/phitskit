@@ -1,6 +1,6 @@
 """A dose report of a BNCT run, with the items that BNCT dosimetry papers and the IAEA ask for.
 
-:meth:`phitskit.BNCTDoseResult.report` writes, in Markdown:
+:meth:`phitskit.bnct_dose_result.report` writes, in Markdown:
 
 1. **Set-up**: phantom and its tissue data set, beam shaping assembly, proton energy, current
    and charge (mA min), aperture, beam port, direction (angle, tilt), irradiation time.
@@ -55,7 +55,7 @@ def _table(rows, cols, heads=None):
 
 def bnct_report(result, protocol, minutes=None, n_organs: int = 10, sets=("bnct", "tg101"),
                 peak: str = "max", limits=None) -> str:
-    """Markdown dose report of a :class:`phitskit.BNCTDoseResult` (see the module docs).
+    """Markdown dose report of a :class:`phitskit.bnct_dose_result` (see the module docs).
 
     ``minutes`` = irradiation time; None uses the time at which the first normal-tissue limit
     of ``sets`` is reached (the dose-limiting organ), or reports dose rates if no limit applies.
@@ -119,9 +119,9 @@ def bnct_report(result, protocol, minutes=None, n_organs: int = 10, sets=("bnct"
               f"Gy{'/min' if per else ''} (boron at the tumor concentration).", ""]
         tt = res.target_table(p, minutes).to_dict("records")
         cols = ["volume", f"D98_{u}", f"D90_{u}", f"D50_{u}", f"D2_{u}", f"min_{u}",
-                f"mean_{u}", f"max_{u}", "mean_rel_err", "in_body"]
+                f"mean_{u}", f"max_{u}", "mean_rel_err_%", "in_body"]
         L += [_table(tt, cols, ["Volume", "D98", "D90", "D50", "D2", "Min", "Mean", "Max",
-                                "Mean rel. err", "Part in body"]), ""]
+                                "Mean rel. err (%)", "Part in body"]), ""]
         cu = "Gy_per_min" if per else "Gy"
         L += [_table(tt, ["volume"] + [f"{c}_{cu}" for c in ("boron", "nitrogen", "hydrogen",
                                                               "other", "photon")],
@@ -141,15 +141,15 @@ def bnct_report(result, protocol, minutes=None, n_organs: int = 10, sets=("bnct"
         L += [f"Organ dose mesh: {om.resolution:g} cm bins. Max = highest bin; D0.1cc and D1cc "
               "= lowest dose in the hottest 0.1 and 1 cm³; Mean = whole organ (region tally); "
               f"Coverage = part of the organ inside the mesh. Weighted doses in {unit}.", "",
-              _table(dv, ["organ", f"max_{u}", "max_rel_err", f"D0.1cc_{u}", f"D1cc_{u}",
+              _table(dv, ["organ", f"max_{u}", "max_rel_err_%", f"D0.1cc_{u}", f"D1cc_{u}",
                           f"D2_{u}", f"D50_{u}", "organ_mean", "coverage"],
-                     ["Organ", "Max", "Max rel. err", "D0.1cc", "D1cc", "D2", "D50", "Mean",
+                     ["Organ", "Max", "Max rel. err (%)", "D0.1cc", "D1cc", "D2", "D50", "Mean",
                       "Coverage"]), ""]
     else:
         L += ["This run has no organ dose mesh: organ means only (peaks are higher).", ""]
         top = mean_tab.head(n_organs).to_dict("records")
-        L += [_table(top, ["organ", mean_col, "weighted_rel_err"],
-                     ["Organ", f"Mean ({unit})", "Rel. err"]), ""]
+        L += [_table(top, ["organ", mean_col, "weighted_rel_err_%"],
+                     ["Organ", f"Mean ({unit})", "Rel. err (%)"]), ""]
 
     # 5. limits
     L += ["## 5. Normal-tissue limits", ""]

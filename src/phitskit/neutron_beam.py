@@ -2,10 +2,10 @@
 a given spectrum, with no BSA behind it.
 
 Published BNCT benchmarks often irradiate a head with such a beam (e.g. Hervé, Sauzet &
-Santos, arXiv:2102.02698: 10 eV ... 10 keV neutrons from a 21 cm disc). A :class:`NeutronBeam`
+Santos, arXiv:2102.02698: 10 eV ... 10 keV neutrons from a 21 cm disc). A :class:`neutron_beam`
 goes wherever :func:`phitskit.simulate_bnct` takes a beam::
 
-    beam = pk.NeutronBeam(energy=1e-2, radius=10.5)          # 10 keV, 21 cm disc
+    beam = pk.neutron_beam(energy=1e-2, radius=10.5)          # 10 keV, 21 cm disc
     res = pk.simulate_bnct(beam, pk.load_ornl("AMALE"), tumor=tumor, angle=90)
     res.per_source("brain")                                  # Gy per source neutron
 
@@ -19,13 +19,13 @@ from dataclasses import dataclass, field
 
 import numpy as np
 
-__all__ = ["NeutronBeam"]
+__all__ = ["neutron_beam"]
 
 PROTONS_PER_MA = 6.241509074e15
 
 
 @dataclass(eq=False)
-class NeutronBeam:
+class neutron_beam:
     """A parallel disc beam of neutrons, monoenergetic or with a spectrum.
 
     Parameters
@@ -87,7 +87,7 @@ class NeutronBeam:
     def fingerprint(self) -> str:
         """What identifies the beam for phitskit's run cache (intensity is not part of it)."""
         e = "spectrum" if self.energy is None else repr(self.energy)
-        return (f"NeutronBeam|{e}|{self.radius!r}|{self.photon_fraction!r}|"
+        return (f"neutron_beam|{e}|{self.radius!r}|{self.photon_fraction!r}|"
                 f"{self.photon_energy!r}|" + ",".join(f"{v:.9e}" for v in self.e_lo) + "|"
                 + ",".join(f"{v:.9e}" for v in self.e_hi)
                 # spectrum weights (monoenergetic keys are unchanged, so their cached runs stay)
@@ -137,3 +137,7 @@ class NeutronBeam:
                 L += [f"        {a:.6e}  {b:.6e}" for a, b in zip(self.e_lo, w)]
                 L.append(f"        {float(self.e_hi[-1]):.6e}")
         return L
+
+
+# CamelCase names of phitskit < 0.16, kept as aliases
+NeutronBeam = neutron_beam

@@ -2,7 +2,7 @@
 
 ::: phitskit.tolerance
 
-::: phitskit.tolerance.ToleranceLimit
+::: phitskit.tolerance.tolerance_limit
 
 ::: phitskit.tolerance.tolerance_table
 

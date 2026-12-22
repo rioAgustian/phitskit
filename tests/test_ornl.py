@@ -3,7 +3,7 @@ import numpy as np
 import pytest
 
 import phitskit as pk
-from phitskit.csg import Surface, _parse_expr
+from phitskit.csg import csg_surface, _parse_expr
 
 INP = """[ Title ]
 Input file of ORNL phantom - toy (test)
@@ -68,11 +68,11 @@ def odir(tmp_path):
 
 
 def test_surfaces_and_expressions():
-    s = Surface(1, "s", [0, 0, 0, 2])
+    s = csg_surface(1, "s", [0, 0, 0, 2])
     assert s(0.0, 0.0, 0.0) < 0 and s(3.0, 0.0, 0.0) > 0
-    t = Surface(2, "tz", [0, 0, 0, 5, 1, 1])
+    t = csg_surface(2, "tz", [0, 0, 0, 5, 1, 1])
     assert t(5.0, 0.0, 0.0) < 0 and t(0.0, 0.0, 0.0) > 0
-    k = Surface(3, "kz", [0, 1])           # 45-degree cone
+    k = csg_surface(3, "kz", [0, 1])           # 45-degree cone
     assert k(0.5, 0.0, 1.0) < 0 and k(2.0, 0.0, 1.0) > 0
     # intersection binds tighter than union: A : (B C)
     assert _parse_expr("(-1 2):(-3 #4) #(5 -6)") == (

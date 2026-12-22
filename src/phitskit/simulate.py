@@ -3,7 +3,7 @@
 The user never handles ``.inp`` or ``.out`` files:
 
 >>> import phitskit as pk
->>> res = pk.simulate_water(pk.ProtonBeam(150))       # write, run, read
+>>> res = pk.simulate_water(pk.proton_beam(150))       # write, run, read
 >>> res.plot()
 >>> res.metrics.r80
 >>> plan = pk.simulate_sobp(10, 15)                    # library, weights and a PHITS check
@@ -25,21 +25,21 @@ from pathlib import Path
 
 import numpy as np
 
-from .beam import ProtonBeam, WaterPhantom, write_water_input
-from .bragg import BraggMetrics, bortfeld_bragg, bragg_metrics
+from .beam import proton_beam, water_phantom, write_water_input
+from .bragg import bragg_metrics_result, bortfeld_bragg, bragg_metrics
 from .paths import find_phits_path
 from .phits_io import resolve_threads, run_phits, with_threads
-from .sobp import BraggLibrary, SOBPPlan, design_sobp, sobp_energies, sobp_metrics
+from .sobp import bragg_library, sobp_plan, design_sobp, sobp_energies, sobp_metrics
 from .tally import dose_averaged_let, read_depth_dose, read_let_spectra, read_tally
 
-__all__ = ["WaterResult", "SOBPResult", "PHITSRunError", "check_phits", "simulate_water",
+__all__ = ["water_result", "sobp_result", "phits_run_error", "check_phits", "simulate_water",
            "run_bragg_library", "simulate_sobp", "DEFAULT_RUN_DIR"]
 
 DEFAULT_RUN_DIR = Path("phitskit_runs")
 _MEV_TO_J = 1.602176634e-13
 
 
-class PHITSRunError(RuntimeError):
+class phits_run_error(RuntimeError):
     """PHITS did not produce the expected results. The message ends with the last lines of
     ``phits.out`` (where PHITS reports input errors)."""
 
@@ -64,11 +64,11 @@ def check_phits(phits_path=None, verbose=True) -> dict:
 
 
 def _beams_list(beam):
-    if isinstance(beam, ProtonBeam):
+    if isinstance(beam, proton_beam):
         return [(beam, 1.0)]
     out = []
     for b in beam:
-        out.append((b, 1.0) if isinstance(b, ProtonBeam) else (b[0], float(b[1])))
+        out.append((b, 1.0) if isinstance(b, proton_beam) else (b[0], float(b[1])))
     return out
 
 
@@ -105,7 +105,7 @@ def _choose_backend(backend, phits_path):
 
 # --------------------------------------------------------------------------- results
 @dataclass
-class WaterResult:
+class water_result:
     """Results of a beam in a water phantom (from PHITS or from the analytical model).
 
     Attributes
@@ -121,7 +121,7 @@ class WaterResult:
     """
 
     beams: list
-    phantom: WaterPhantom
+    phantom: water_phantom
     histories: int
     dz: float
     tally_radius: float
@@ -140,7 +140,7 @@ class WaterResult:
     let_d: np.ndarray | None = None
     let_L: np.ndarray | None = None
     let_spectra: np.ndarray | None = None
-    _metrics: BraggMetrics | None = field(default=None, repr=False)
+    _metrics: bragg_metrics_result | None = field(default=None, repr=False)
 
     # ---- derived quantities
     @property
@@ -160,7 +160,7 @@ class WaterResult:
         return self.dose * _MEV_TO_J / mass_kg
 
     @property
-    def metrics(self) -> BraggMetrics:
+    def metrics(self) -> bragg_metrics_result:
         """Bragg-peak metrics (R80, peak depth, fall-off, ...), measured once and kept."""
         if self._metrics is None:
             self._metrics = bragg_metrics(self.z, self.dose, smooth=3 if self.source == "phits" else 0)
@@ -191,14 +191,14 @@ class WaterResult:
         return "\n".join(lines)
 
     def __repr__(self):
-        return f"<WaterResult\n{self.summary()}>"
+        return f"<water_result\n{self.summary()}>"
 
     def to_dataframe(self):
-        """Depth-dose table as a pandas DataFrame."""
+        """Depth-dose table as a pandas DataFrame (``rel_err_%``: statistical error in %)."""
         import pandas as pd
 
         df = pd.DataFrame({"z_cm": self.z, "dose": self.dose, "relative_dose": self.relative_dose,
-                           "rel_err": self.err})
+                           "rel_err_%": 100 * self.err})
         if self.dose_gy is not None:
             df["dose_Gy_per_source"] = self.dose_gy
         return df
@@ -270,12 +270,12 @@ class WaterResult:
 
 
 @dataclass
-class SOBPResult:
+class sobp_result:
     """Result of :func:`simulate_sobp`: the plan, its library and the PHITS check run."""
 
-    plan: SOBPPlan
-    library: BraggLibrary
-    check: WaterResult | None = None
+    plan: sobp_plan
+    library: bragg_library
+    check: water_result | None = None
 
     @property
     def metrics(self) -> dict:
@@ -297,7 +297,7 @@ class SOBPResult:
                 f"entrance/plateau {m['entrance_to_plateau']:.2f}")
 
     def __repr__(self):
-        return f"<SOBPResult\n{self.summary()}>"
+        return f"<sobp_result\n{self.summary()}>"
 
     def plot(self, ax=None):
         """Planned SOBP with its layers and, if available, the PHITS check run."""
@@ -312,22 +312,22 @@ class SOBPResult:
 
 
 # --------------------------------------------------------------------------- water runs
-def _model_result(beams, phantom, dz, tally_radius) -> WaterResult:
+def _model_result(beams, phantom, dz, tally_radius) -> water_result:
     z = np.arange(dz / 2, phantom.depth, dz)
     d = sum(w * bortfeld_bragg(z, b.energy, b.energy_spread) for b, w in beams)
-    return WaterResult(beams, phantom, 0, dz, tally_radius, z, d, np.zeros_like(z), "model")
+    return water_result(beams, phantom, 0, dz, tally_radius, z, d, np.zeros_like(z), "model")
 
 
 def _load_phits_result(beams, phantom, histories, dz, tally_radius, inp: Path, lateral, let,
-                       cached) -> WaterResult:
+                       cached) -> water_result:
     stem = inp.stem
     folder = inp.parent
     idd = folder / f"{stem}_idd.out"
     try:
         z, dose, err = read_depth_dose(idd)
     except (FileNotFoundError, ValueError) as e:
-        raise PHITSRunError(f"{e}\n\nLast lines of {folder / 'phits.out'}:\n{_tail(folder / 'phits.out')}") from None
-    res = WaterResult(beams, phantom, histories, dz, tally_radius, z, dose, err, "phits", cached,
+        raise phits_run_error(f"{e}\n\nLast lines of {folder / 'phits.out'}:\n{_tail(folder / 'phits.out')}") from None
+    res = water_result(beams, phantom, histories, dz, tally_radius, z, dose, err, "phits", cached,
                       folder, inp)
     if lateral:
         t = read_tally(folder / f"{stem}_rz.out")
@@ -360,19 +360,19 @@ def _load_phits_result(beams, phantom, histories, dz, tally_radius, inp: Path, l
     return res
 
 
-def simulate_water(beam, phantom: WaterPhantom | None = None, histories: int = 200_000,
+def simulate_water(beam, phantom: water_phantom | None = None, histories: int = 200_000,
                    batches: int = 10, dz: float = 0.1, tally_radius: float | None = None,
                    lateral: bool = False, let: bool = False, rz_bins=(40, 4.0),
                    folder=None, name: str | None = None, rerun: bool = False,
                    backend: str = "auto", phits_path=None, timeout=None,
                    title: str | None = None, verbose: bool = True,
-                   threads: int | None = None) -> WaterResult:
+                   threads: int | None = None) -> water_result:
     """Simulate a beam in a water phantom in one call: write the input, run PHITS, read results.
 
     Parameters
     ----------
-    beam : ProtonBeam, or a list of ``(ProtonBeam, weight)`` for several energies.
-    phantom : WaterPhantom, optional
+    beam : proton_beam, or a list of ``(proton_beam, weight)`` for several energies.
+    phantom : water_phantom, optional
         Default: the 30 cm water cube.
     histories : int
         Total number of source particles (split into ``batches`` batches).
@@ -408,16 +408,16 @@ def simulate_water(beam, phantom: WaterPhantom | None = None, histories: int = 2
 
     Returns
     -------
-    WaterResult
+    water_result
         Depth dose, errors, Bragg-peak metrics, plots, and the optional lateral and LET data.
 
     Raises
     ------
-    PHITSRunError
+    phits_run_error
         If PHITS finished without the expected output. The message includes the end of
         ``phits.out``.
     """
-    phantom = phantom or WaterPhantom()
+    phantom = phantom or water_phantom()
     beams = _beams_list(beam)
     rmax = tally_radius or float(min(phantom.dims[0], phantom.dims[1]) / 2)
     histories = int(histories)
@@ -470,9 +470,9 @@ def simulate_water(beam, phantom: WaterPhantom | None = None, histories: int = 2
     dt = time.time() - t0
     try:
         res = _load_phits_result(beams, phantom, maxcas * batches, dz, rmax, inp, lateral, let, False)
-    except PHITSRunError as e:
+    except phits_run_error as e:
         out = ((getattr(proc, "stdout", "") or "") + (getattr(proc, "stderr", "") or "")).strip()
-        raise PHITSRunError(f"{e}\n\nPHITS console output (end):\n{out[-2000:]}") from None
+        raise phits_run_error(f"{e}\n\nPHITS console output (end):\n{out[-2000:]}") from None
     done.write_text(json.dumps({"seconds": round(dt, 1), "histories": maxcas * batches,
                                 "finished": time.strftime("%Y-%m-%d %H:%M:%S")}, indent=1))
     if verbose:
@@ -482,30 +482,30 @@ def simulate_water(beam, phantom: WaterPhantom | None = None, histories: int = 2
 
 
 # --------------------------------------------------------------------------- library and SOBP
-def run_bragg_library(energies, phantom: WaterPhantom | None = None, histories: int = 100_000,
+def run_bragg_library(energies, phantom: water_phantom | None = None, histories: int = 100_000,
                       folder=None, energy_spread: float = 0.01, spot_sigma: float = 0.3,
                       dz: float = 0.1, backend: str = "auto", rerun: bool = False,
-                      phits_path=None, verbose: bool = True, threads: int | None = None) -> BraggLibrary:
+                      phits_path=None, verbose: bool = True, threads: int | None = None) -> bragg_library:
     """Pristine Bragg peaks for many energies, simulated (or loaded) in one call.
 
     Each energy is a :func:`simulate_water` run in ``<folder>/proton_<E>MeV_<id>``
     (default folder ``phitskit_runs/library``); finished runs are reused. ``threads``: OpenMP
     threads of PHITS (default: all cores but two; 0 = all cores).
     """
-    phantom = phantom or WaterPhantom()
+    phantom = phantom or water_phantom()
     energies = np.asarray(energies, float)
     which = _choose_backend(backend, phits_path)
     if which == "model":
         if verbose:
             print(f"Bragg library from the analytical model ({len(energies)} energies).")
         z = np.arange(dz / 2, phantom.depth, dz)
-        return BraggLibrary.from_bortfeld(energies, z=z, energy_spread=energy_spread)
+        return bragg_library.from_bortfeld(energies, z=z, energy_spread=energy_spread)
     base = Path(folder) if folder is not None else DEFAULT_RUN_DIR / "library"
     doses, errs, z = [], [], None
     for k, E in enumerate(energies, 1):
         if verbose:
             print(f"[{k}/{len(energies)}] {E:g} MeV: ", end="", flush=True)
-        b = ProtonBeam(float(E), energy_spread, spot_sigma)
+        b = proton_beam(float(E), energy_spread, spot_sigma)
         stem = f"proton_{E:g}MeV"
         # name the folder with the same settings id as simulate_water would
         r = simulate_water(b, phantom, histories=histories, dz=dz, backend="phits", rerun=rerun,
@@ -516,22 +516,22 @@ def run_bragg_library(energies, phantom: WaterPhantom | None = None, histories: 
         z = r.z if z is None else z
         doses.append(r.dose)
         errs.append(r.err)
-    return BraggLibrary(z, energies, np.array(doses), np.array(errs), f"PHITS ({base})")
+    return bragg_library(z, energies, np.array(doses), np.array(errs), f"PHITS ({base})")
 
 
-def _library_folder(base: Path, beam: ProtonBeam, phantom, histories, dz) -> Path:
+def _library_folder(base: Path, beam: proton_beam, phantom, histories, dz) -> Path:
     key = json.dumps([beam.energy, beam.energy_spread, beam.spot_sigma, phantom.shape,
                       list(map(float, phantom.dims)), phantom.density, int(histories), dz])
     return base / f"proton_{beam.energy:g}MeV_{hashlib.sha1(key.encode()).hexdigest()[:6]}"
 
 
-def simulate_sobp(proximal: float, distal: float, phantom: WaterPhantom | None = None,
+def simulate_sobp(proximal: float, distal: float, phantom: water_phantom | None = None,
                   library_histories: int = 100_000, check_histories: int = 500_000,
                   check: bool = True, spacing: float | None = None, n: int | None = None,
                   distal_weight: float = 0.0, margin: float = 0.0, energy_spread: float = 0.01,
                   spot_sigma: float = 0.3, let: bool = False, folder=None, backend: str = "auto",
                   rerun: bool = False, phits_path=None, verbose: bool = True,
-                  threads: int | None = None) -> SOBPResult:
+                  threads: int | None = None) -> sobp_result:
     """Design and verify a spread-out Bragg peak in one call.
 
     1. chooses the energies (:func:`sobp_energies`),
@@ -539,11 +539,11 @@ def simulate_sobp(proximal: float, distal: float, phantom: WaterPhantom | None =
     3. finds the weights for a flat dose on ``[proximal, distal]`` (:func:`design_sobp`),
     4. if ``check``, runs PHITS once with all weighted energies together.
 
-    Returns an :class:`SOBPResult` with ``.plan``, ``.check``, ``.metrics``, ``.table()``
+    Returns an :class:`sobp_result` with ``.plan``, ``.check``, ``.metrics``, ``.table()``
     and ``.plot()``. ``threads``: OpenMP threads of every PHITS run (default: all
     cores but two; 0 = all cores).
     """
-    phantom = phantom or WaterPhantom()
+    phantom = phantom or water_phantom()
     base = Path(folder) if folder is not None else DEFAULT_RUN_DIR / f"sobp_{proximal:g}-{distal:g}cm"
     E = sobp_energies(proximal, distal, spacing=spacing, n=n)
     if verbose:
@@ -562,7 +562,13 @@ def simulate_sobp(proximal: float, distal: float, phantom: WaterPhantom | None =
                              let=let, folder=base / "check",
                              backend="phits", rerun=rerun, phits_path=phits_path, verbose=verbose,
                              threads=threads)
-    out = SOBPResult(plan, lib, chk)
+    out = sobp_result(plan, lib, chk)
     if verbose:
         print(out.summary())
     return out
+
+
+# CamelCase names of phitskit < 0.16, kept as aliases
+PHITSRunError = phits_run_error
+WaterResult = water_result
+SOBPResult = sobp_result

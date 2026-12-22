@@ -1,4 +1,4 @@
-"""pk.NeutronBeam: idealized disc beams for benchmarks (stand-in PHITS for the run)."""
+"""pk.neutron_beam: idealized disc beams for benchmarks (stand-in PHITS for the run)."""
 import numpy as np
 import pytest
 
@@ -7,7 +7,7 @@ from test_bnct_dose import FAKE, phantom, phantom_dir  # noqa: F401  (fixtures)
 
 
 def test_monoenergetic_source_lines():
-    b = pk.NeutronBeam(energy=1e-2, radius=10.5)
+    b = pk.neutron_beam(energy=1e-2, radius=10.5)
     txt = pk.spectrum_source(b, (0.0, 0.0, 120.0), "-z")
     assert "e0 =  1.000000e-02" in txt and "r0 =  10.50000" in txt
     assert "totfact = 1.000000e+00" in txt and txt.count("<source>") == 1
@@ -17,7 +17,7 @@ def test_monoenergetic_source_lines():
 
 
 def test_spectrum_and_photons():
-    b = pk.NeutronBeam(spectrum=([1e-9, 1e-6, 1e-2], [1.0, 3.0]), radius=5.0,
+    b = pk.neutron_beam(spectrum=([1e-9, 1e-6, 1e-2], [1.0, 3.0]), radius=5.0,
                        photon_fraction=0.1, photon_energy=2.0)
     txt = pk.spectrum_source(b, (0, 0, 0), "+x")
     assert "ne =  -2" in txt and "proj =  photon" in txt and "e0 =  2.000000e+00" in txt
@@ -33,18 +33,18 @@ def test_spectrum_and_photons():
                                 {"spectrum": ([2, 1], [1])}, {"spectrum": ([1, 2, 3], [1])}])
 def test_bad_arguments(kw):
     with pytest.raises(ValueError):
-        pk.NeutronBeam(**kw)
+        pk.neutron_beam(**kw)
 
 
 def test_radius_only_on_the_beam():
     with pytest.raises(ValueError):
-        pk.spectrum_source(pk.NeutronBeam(energy=1e-3, radius=5), (0, 0, 0), "+x", radius=3.0)
+        pk.spectrum_source(pk.neutron_beam(energy=1e-3, radius=5), (0, 0, 0), "+x", radius=3.0)
 
 
 def test_fingerprint_tells_energies_apart():
-    a, b = pk.NeutronBeam(energy=1e-5), pk.NeutronBeam(energy=1e-2)
+    a, b = pk.neutron_beam(energy=1e-5), pk.neutron_beam(energy=1e-2)
     assert a.fingerprint() != b.fingerprint()
-    assert a.fingerprint() == pk.NeutronBeam(energy=1e-5, intensity=5.0).fingerprint()
+    assert a.fingerprint() == pk.neutron_beam(energy=1e-5, intensity=5.0).fingerprint()
 
 
 def test_simulate_with_neutron_beam(phantom_dir, phantom, tmp_path, monkeypatch):  # noqa: F811
@@ -52,19 +52,19 @@ def test_simulate_with_neutron_beam(phantom_dir, phantom, tmp_path, monkeypatch)
     monkeypatch.chdir(tmp_path)
     kw = dict(sex="AM", position=(-10.0, 0.0, 0.0), direction="+x", phantom=phantom,
               phantom_dir=phantom_dir, histories=1000, verbose=False)
-    res = pk.simulate_bnct_mrcp(pk.NeutronBeam(energy=1e-2, radius=3.0), **kw)
+    res = pk.simulate_bnct_mrcp(pk.neutron_beam(energy=1e-2, radius=3.0), **kw)
     assert res.source_kind == "spectrum" and "neutron-beam" in res.folder.name
     assert "e0 =  1.000000e-02" in (res.folder / "run.inp").read_text()
     # per source neutron = raw tally value
     ps = res.per_source("liver")
     assert ps["boron"][0] == pytest.approx(3.0e-17, rel=1e-9)
-    proto = pk.BNCTProtocol(blood_ppm=15.0)
+    proto = pk.bnct_protocol(blood_ppm=15.0)
     w = res.per_source("liver", proto)["weighted"]
     assert w["boron"] == pytest.approx(1.3 * 15 * 3.0e-17, rel=1e-9)
     # a 10 eV beam is another run, the same beam with another intensity is the same run
-    other = pk.simulate_bnct_mrcp(pk.NeutronBeam(energy=1e-5, radius=3.0), **kw)
+    other = pk.simulate_bnct_mrcp(pk.neutron_beam(energy=1e-5, radius=3.0), **kw)
     assert other.folder != res.folder and not other.cached
-    same = pk.simulate_bnct_mrcp(pk.NeutronBeam(energy=1e-2, radius=3.0, intensity=2e9), **kw)
+    same = pk.simulate_bnct_mrcp(pk.neutron_beam(energy=1e-2, radius=3.0, intensity=2e9), **kw)
     assert same.cached and same.folder == res.folder
     # rates follow the intensity
     assert same.components("liver")["boron"][0] == pytest.approx(
@@ -73,10 +73,10 @@ def test_simulate_with_neutron_beam(phantom_dir, phantom, tmp_path, monkeypatch)
 
 def test_fingerprint_tells_spectrum_weights_apart():
     edges = [1e-9, 1e-6, 1e-2]
-    a = pk.NeutronBeam(spectrum=(edges, [1.0, 3.0]), radius=5.0)
-    b = pk.NeutronBeam(spectrum=(edges, [3.0, 1.0]), radius=5.0)
-    c = pk.NeutronBeam(spectrum=(edges, [2.0, 6.0]), radius=5.0)    # same shape as a
+    a = pk.neutron_beam(spectrum=(edges, [1.0, 3.0]), radius=5.0)
+    b = pk.neutron_beam(spectrum=(edges, [3.0, 1.0]), radius=5.0)
+    c = pk.neutron_beam(spectrum=(edges, [2.0, 6.0]), radius=5.0)    # same shape as a
     assert a.fingerprint() != b.fingerprint()
     assert a.fingerprint() == c.fingerprint()
     # monoenergetic keys do not change, so their cached runs stay valid
-    assert pk.NeutronBeam(energy=1e-2, radius=5.0).fingerprint().count("|") == 6
+    assert pk.neutron_beam(energy=1e-2, radius=5.0).fingerprint().count("|") == 6

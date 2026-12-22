@@ -9,7 +9,7 @@ def _dump(n=400, weight=2e-4):
     rng = np.random.default_rng(1)
     bsa = pk.load_bsa("kansai").model()
     f = lambda a: np.asarray(a, np.float32)
-    return pk.BeamDump(
+    return pk.beam_dump(
         kf=np.where(np.arange(n) % 4 == 0, 22, 2112).astype(np.int32), x=f(rng.uniform(-4, 4, n)),
         y=f(rng.uniform(-4, 4, n)), u=f(rng.uniform(-.3, .3, n)), v=f(rng.uniform(-.3, .3, n)),
         e=f(rng.uniform(1e-3, 5, n)), wt=f(np.full(n, weight)),
@@ -19,9 +19,9 @@ def _dump(n=400, weight=2e-4):
 
 def test_npz_and_phits_round_trip(tmp_path):
     d = _dump()
-    a = pk.BeamDump.load(d.save(tmp_path / "d.npz"))
+    a = pk.beam_dump.load(d.save(tmp_path / "d.npz"))
     d.write_phits(tmp_path / "source")
-    b = pk.BeamDump.read_phits(tmp_path / "source.out", pk.load_bsa("kansai"))
+    b = pk.beam_dump.read_phits(tmp_path / "source.out", pk.load_bsa("kansai"))
     for k in d._ARR:
         assert np.array_equal(getattr(d, k), getattr(a, k))
         assert np.array_equal(getattr(d, k), getattr(b, k))
@@ -29,14 +29,14 @@ def test_npz_and_phits_round_trip(tmp_path):
 
 
 def test_phantom_tallies_are_track_length_kerma(tmp_path):
-    t = pk.write_dump_input(tmp_path / "run.inp", _dump(), phantom=pk.TissueCylinder()).read_text()
+    t = pk.write_dump_input(tmp_path / "run.inp", _dump(), phantom=pk.tissue_cylinder()).read_text()
     assert t.count("[ T-Track ]") == 4 and "T-Deposit" not in t
     assert "1 -4 )" in t and "-5 -6 )" in t
     assert "T-WWG" not in t and "infl:" not in t
 
 
 def test_weight_windows_follow_the_dump_weights(tmp_path):
-    ph = pk.TissueCylinder()
+    ph = pk.tissue_cylinder()
     t = pk.write_dump_input(tmp_path / "g.inp", _dump(), phantom=ph, wwg_split=2,
                             variance_reduction="wwg-generate").read_text()
     assert t.count("[ T-WWG ]") == 2 and t.count("wwmax =  1.0000E-04") == 2
@@ -52,7 +52,7 @@ def test_weight_windows_need_a_phantom(tmp_path):
     with pytest.raises(ValueError, match="phantom"):
         pk.simulate_dump(_dump(), variance_reduction="wwg", folder=tmp_path)
     with pytest.raises(ValueError, match="variance_reduction"):
-        pk.simulate_dump(_dump(), pk.TissueCylinder(), variance_reduction="x", folder=tmp_path)
+        pk.simulate_dump(_dump(), pk.tissue_cylinder(), variance_reduction="x", folder=tmp_path)
 
 
 def test_spectrum_adds_up_to_the_group_fluxes():
@@ -93,6 +93,38 @@ def test_windows_act_on_fast_neutrons_only():
     assert t == "1 1 1 1.0000E-04 (3.0E-01+c102)/c103\n"
     with pytest.raises(ValueError, match="format"):
         _fast_windows("nothing", 1e-4)
+
+
+def test_rebatch_only_changes_the_batch_labels():
+    d = _dump()
+    r = d.rebatch(20)
+    assert (r.maxbch, r.maxcas, r.histories) == (20, 10, d.histories)
+    hist = lambda b: (b.batch - 1) * b.maxcas + b.cas
+    assert np.array_equal(hist(r), hist(d)) and r.cas.min() >= 1 and r.cas.max() <= 10
+    assert np.array_equal(r.wt, d.wt) and np.array_equal(r.e, d.e)
+    assert r.flux() == pytest.approx(d.flux())
+    assert d.rebatch(2) is d                                        # already enough
+    assert d.first(97).rebatch(20).histories == d.first(97).histories
+
+
+def test_short_dump_run_has_batches(tmp_path, monkeypatch):
+    """histories below one dump batch: PHITS still reports 10 times; the run is found again."""
+    from pathlib import Path
+
+    from phitskit.phits_io import _run_plan
+
+    monkeypatch.setenv("PHITSPATH", str(Path(__file__).parent / "fake_phits"))
+    d = _dump(4000)
+    d.maxcas, d.maxbch = 2000, 1
+    d.cas = (d.batch - 1) * 100 + d.cas
+    d.batch = np.ones_like(d.batch)
+    ph = pk.load_ornl("NEWB", resolution=1.0, cache=tmp_path / "c", verbose=False)
+    kw = dict(position=(0, -40, 10), direction="+y", folder=tmp_path / "r", verbose=False,
+              organ_mesh=None, allow_collision=True)
+    res = pk.simulate_bnct(d, ph, **kw)
+    assert _run_plan(tmp_path / "r" / "run.inp")[:2] == (200, 10)
+    assert (res.meta["maxcas"], res.meta["maxbch"]) == (200, 10) and not res.cached
+    assert pk.simulate_bnct(d, ph, **kw).cached
 
 
 def test_first_keeps_the_first_protons():
@@ -136,7 +168,7 @@ def test_write_phits_reuse(tmp_path):
     time.sleep(0.01)
     assert d.write_phits(tmp_path / "s", reuse=True).stat().st_mtime_ns == stamp
     d.first(50).write_phits(tmp_path / "s", reuse=True)            # other dump: rewritten
-    assert pk.BeamDump.read_phits(tmp_path / "s.out").histories == 50
+    assert pk.beam_dump.read_phits(tmp_path / "s.out").histories == 50
     assert not list(tmp_path.glob("*.part"))
 
 

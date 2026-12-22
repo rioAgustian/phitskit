@@ -42,7 +42,7 @@ check run.
 | `simulate_sobp` option | Meaning | Default |
 |---|---|---|
 | `proximal`, `distal` | target depth [cm] | (required) |
-| `phantom` | a `WaterPhantom` | 30 cm cube |
+| `phantom` | a `water_phantom` | 30 cm cube |
 | `library_histories` | histories per library energy | 100 000 |
 | `check_histories` | histories of the check run | 500 000 |
 | `check` | run the PHITS check | `True` |
@@ -53,7 +53,7 @@ check run.
 | `backend`, `rerun`, `folder` | as for `simulate_water` | |
 
 The result has `sobp.plan` (energies and weights), `sobp.library`, `sobp.check` (the PHITS check
-run, a `WaterResult`) and `sobp.metrics` (measured on the check run when there is one).
+run, a `water_result`) and `sobp.metrics` (measured on the check run when there is one).
 
 The rest of this tutorial goes through the same steps one by one, so you can see what happens
 inside.
@@ -62,7 +62,7 @@ inside.
 
 ```python
 proximal, distal = 10.0, 15.0     # the plateau should cover 10 to 15 cm of water
-water = pk.WaterPhantom()
+water = pk.water_phantom()
 ```
 
 ## Step 2. Choose the energies
@@ -90,7 +90,7 @@ Change the spacing with `spacing=` (cm) or the number of layers with `n=`.
 
 ```python
 lib = pk.run_bragg_library(energies, water, histories=100_000)    # PHITS
-lib = pk.BraggLibrary.from_bortfeld(energies)                     # or the analytical model
+lib = pk.bragg_library.from_bortfeld(energies)                     # or the analytical model
 ```
 
 `run_bragg_library` simulates each energy (or loads it, if it has been run before) and returns
@@ -164,7 +164,7 @@ check = pk.simulate_water(plan.beams(), water, histories=500_000)
 pk.sobp_metrics(check.z, check.dose, proximal, distal)
 ```
 
-`plan.beams()` returns a list of `(ProtonBeam, weight)` pairs; PHITS samples each energy in
+`plan.beams()` returns a list of `(proton_beam, weight)` pairs; PHITS samples each energy in
 proportion to its weight. Pass `plan.beams(energy_spread=..., spot_sigma=...)` if your library
 used other beam settings.
 
@@ -185,5 +185,5 @@ API: [`simulate_sobp`](../../../api/proton.md#phitskit.simulate.simulate_sobp),
 [`sobp_energies`](../../../api/proton.md#phitskit.sobp.sobp_energies),
 [`run_bragg_library`](../../../api/proton.md#phitskit.simulate.run_bragg_library),
 [`design_sobp`](../../../api/proton.md#phitskit.sobp.design_sobp),
-[`SOBPPlan`](../../../api/proton.md#phitskit.sobp.SOBPPlan),
+[`sobp_plan`](../../../api/proton.md#phitskit.sobp.sobp_plan),
 [`sobp_metrics`](../../../api/proton.md#phitskit.sobp.sobp_metrics).

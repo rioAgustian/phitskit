@@ -15,14 +15,14 @@ from dataclasses import asdict, dataclass
 
 import numpy as np
 
-__all__ = ["BraggMetrics", "bragg_metrics", "bortfeld_bragg", "bortfeld_sigma"]
+__all__ = ["bragg_metrics_result", "bragg_metrics", "bortfeld_bragg", "bortfeld_sigma"]
 
 _ALPHA = 0.0022   # cm MeV^-p (Bragg-Kleeman, water)
 _P = 1.77
 
 
 @dataclass
-class BraggMetrics:
+class bragg_metrics_result:
     """Characteristic depths of a Bragg curve (all in cm)."""
 
     peak_depth: float          # depth of maximum dose
@@ -50,7 +50,7 @@ def _crossing(z, d, level, start, step):
     return np.nan
 
 
-def bragg_metrics(z, dose, smooth=0, entrance_depth=None) -> BraggMetrics:
+def bragg_metrics(z, dose, smooth=0, entrance_depth=None) -> bragg_metrics_result:
     """Measure a depth-dose curve.
 
     Parameters
@@ -84,7 +84,7 @@ def bragg_metrics(z, dose, smooth=0, entrance_depth=None) -> BraggMetrics:
     r = {lvl: _crossing(z, dn, lvl, i, +1) for lvl in (0.9, 0.8, 0.5, 0.2)}
     p90 = _crossing(z, dn, 0.9, i, -1)
     p80 = _crossing(z, dn, 0.8, i, -1)
-    return BraggMetrics(zp, r[0.9], r[0.8], r[0.5], r[0.2], r[0.2] - r[0.8], p90,
+    return bragg_metrics_result(zp, r[0.9], r[0.8], r[0.5], r[0.2], r[0.2] - r[0.8], p90,
                         r[0.8] - p80, 1.0 / d_ent if d_ent > 0 else np.nan)
 
 
@@ -128,3 +128,7 @@ def bortfeld_bragg(z, energy, energy_spread=0.01, epsilon=0.1, fluence=1.0):
     D[near] = (pre * np.exp(-zeta**2 / 4) * sig**0.565
                * (11.26 / sig * d1 + (0.157 + 11.26 * epsilon / R0) * d2))
     return D if np.ndim(z) else float(D[0])
+
+
+# CamelCase names of phitskit < 0.16, kept as aliases
+BraggMetrics = bragg_metrics_result

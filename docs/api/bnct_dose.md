@@ -2,13 +2,13 @@
 
 ::: phitskit.bnct_dose.simulate_bnct
 
-::: phitskit.bnct_dose.BNCTDoseResult
+::: phitskit.bnct_dose.bnct_dose_result
 
-::: phitskit.bnct_dose.TumorSphere
+::: phitskit.bnct_dose.tumor_sphere
 
-::: phitskit.neutron_beam.NeutronBeam
+::: phitskit.neutron_beam.neutron_beam
 
-::: phitskit.bnct_dose.BNCTProtocol
+::: phitskit.bnct_dose.bnct_protocol
 
 ::: phitskit.bnct_dose.aim_beam
 
@@ -20,7 +20,7 @@
 
 ::: phitskit.beam_setup.beam_setup
 
-::: phitskit.beam_setup.BeamSetup
+::: phitskit.beam_setup.beam_setup_result
 
 ::: phitskit.beam_setup.plot_beam_setup
 
@@ -44,4 +44,4 @@
 
 ::: phitskit.bnct_dose.read_bnct_doses
 
-::: phitskit.boron.BoronLoading
+::: phitskit.boron.boron_loading

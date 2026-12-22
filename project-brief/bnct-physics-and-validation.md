@@ -5,10 +5,10 @@
 - Components scored with `[T-Deposit]` per organ (kerma approximation for neutrons):
   **boron** (per 1 ppm ¹⁰B added to tissue, scaled afterwards), **nitrogen**, **hydrogen**,
   **other**, **photon**.
-- Default weighting (all adjustable via `BNCTProtocol`): CBE 1.3 normal tissue, 3.8 tumor;
+- Default weighting (all adjustable via `bnct_protocol`): CBE 1.3 normal tissue, 3.8 tumor;
   RBE 3.2 for thermal (N) and fast neutrons; photons 1.0; blood boron 25 ppm; tumor/normal
   ratio 3.5; skin CBE 2.5, mucosa 4.9, skin T/B 1.5. Reported in Gy-Eq (IsoE label).
-- Tumors: `TumorSphere(center, gtv_radius, ctv_margin, ptv_margin)` scored on a fine mesh.
+- Tumors: `tumor_sphere(center, gtv_radius, ctv_margin, ptv_margin)` scored on a fine mesh.
 - Beam axes follow ICRP phantom axes (+x left, +y posterior, +z head). angle 0 = anterior,
   90 = from the left, 180 = posterior, 270 = right; tilt > 0 tilts the source toward the head
   (90 = vertex).

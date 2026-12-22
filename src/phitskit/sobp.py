@@ -4,7 +4,7 @@ Workflow::
 
     energies = pk.sobp_energies(proximal=10, distal=15)          # cm of water
     pk.write_bragg_library("runs/library", energies)            # run on your PC
-    lib = pk.BraggLibrary.from_phits("runs/library")             # or .from_bortfeld(...)
+    lib = pk.bragg_library.from_phits("runs/library")             # or .from_bortfeld(...)
     plan = pk.design_sobp(lib, proximal=10, distal=15)
     plan.plot()
     pk.write_water_input("runs/sobp.inp", plan.beams())          # verify with PHITS
@@ -19,9 +19,9 @@ from pathlib import Path
 
 import numpy as np
 
-from .beam import ProtonBeam, csda_range_water, energy_for_range
+from .beam import proton_beam, csda_range_water, energy_for_range
 
-__all__ = ["BraggLibrary", "SOBPPlan", "sobp_energies", "design_sobp", "sobp_metrics"]
+__all__ = ["bragg_library", "sobp_plan", "sobp_energies", "design_sobp", "sobp_metrics"]
 
 
 def sobp_energies(proximal, distal, spacing=None, n=None, distal_margin=None):
@@ -46,7 +46,7 @@ def sobp_energies(proximal, distal, spacing=None, n=None, distal_margin=None):
 
 
 @dataclass
-class BraggLibrary:
+class bragg_library:
     """Pristine Bragg peaks on a common depth grid: ``dose[k]`` for ``energies[k]``."""
 
     z: np.ndarray
@@ -96,10 +96,10 @@ class BraggLibrary:
 
 
 @dataclass
-class SOBPPlan:
+class sobp_plan:
     """Result of :func:`design_sobp`."""
 
-    library: BraggLibrary
+    library: bragg_library
     weights: np.ndarray
     proximal: float
     distal: float
@@ -124,9 +124,9 @@ class SOBPPlan:
                              "weight": w}).query("weight > 0").reset_index(drop=True)
 
     def beams(self, energy_spread=0.01, spot_sigma=0.3):
-        """``[(ProtonBeam, weight), ...]`` for :func:`phitskit.write_water_input`."""
+        """``[(proton_beam, weight), ...]`` for :func:`phitskit.write_water_input`."""
         w = self.weights / self.weights.sum()
-        return [(ProtonBeam(float(E), energy_spread, spot_sigma), float(wi))
+        return [(proton_beam(float(E), energy_spread, spot_sigma), float(wi))
                 for E, wi in zip(self.energies, w) if wi > 0]
 
     def plot(self, ax=None, show_peaks=True):
@@ -184,12 +184,12 @@ def sobp_metrics(z, dose, proximal, distal):
             "entrance_to_plateau": float(dn[:n0].mean())}
 
 
-def design_sobp(library: BraggLibrary, proximal, distal, distal_weight=0.0, margin=0.0):
+def design_sobp(library: bragg_library, proximal, distal, distal_weight=0.0, margin=0.0):
     """Weights of pristine peaks that give a flat dose on ``[proximal, distal]`` cm.
 
     Parameters
     ----------
-    library : BraggLibrary
+    library : bragg_library
         Pristine peaks (PHITS or analytical). Only peaks whose R80 lies between
         ``proximal - 1`` cm and ``distal`` + 1.5 straggling sigmas + 1 mm are used, so extra
         deeper peaks in the library cannot stretch the plateau.
@@ -224,6 +224,11 @@ def design_sobp(library: BraggLibrary, proximal, distal, distal_weight=0.0, marg
     w = np.zeros(len(D))
     w[use] = w_use / scale
     dose = w @ D
-    plan = SOBPPlan(library, w, proximal, distal, dose)
+    plan = sobp_plan(library, w, proximal, distal, dose)
     plan.metrics = sobp_metrics(z, dose, proximal, distal)
     return plan
+
+
+# CamelCase names of phitskit < 0.16, kept as aliases
+BraggLibrary = bragg_library
+SOBPPlan = sobp_plan

@@ -27,7 +27,7 @@ OUT = RESULTS / "boron_method.csv"
 
 
 def control():
-    return pk.BNCTProtocol(name="control, 1 ppm", blood_ppm=1.0, tissue_to_blood={},
+    return pk.bnct_protocol(name="control, 1 ppm", blood_ppm=1.0, tissue_to_blood={},
                            tumor_to_blood=1.0)
 
 
@@ -71,7 +71,7 @@ def rows(c, res):
         t = res.target_table(p).set_index("volume").loc["GTV"]
         r = {"setup": c[0], "phantom": c[1], "method": c[2], "blood_ppm": p.blood_ppm,
              "tumor_ppm": p.blood_ppm * p.tumor_to_blood, "gtv_mean_GyEq_per_min":
-             t["mean_GyEq_per_min"], "gtv_rel_err": t["mean_rel_err"],
+             t["mean_GyEq_per_min"], "gtv_rel_err_%": t["mean_rel_err_%"],
              "gtv_D90_GyEq_per_min": t["D90_GyEq_per_min"]}
         r |= {f"gtv_{k}_Gy_per_min": t[f"{k}_Gy_per_min"] for k in pk.BNCT_COMPONENTS}
         b = res.components("brain", p)

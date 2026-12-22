@@ -2,13 +2,13 @@
 
 ## Kansai BNCT Medical Center
 
-::: phitskit.bnct.KansaiBSA
+::: phitskit.bnct.kansai_bsa
 
 ::: phitskit.bnct.load_bsa
 
 ## Optimized Ardana & Sardjono BSA
 
-::: phitskit.bnct.ArdanaSardjonoBSA
+::: phitskit.bnct.ardana_sardjono_bsa
 
 ## Interactive 3D
 
@@ -20,7 +20,7 @@
 
 ::: phitskit.bnct.simulate_bsa
 
-::: phitskit.bnct.BSAResult
+::: phitskit.bnct.bsa_result
 
 ::: phitskit.bnct.write_bsa_input
 
@@ -36,10 +36,10 @@
 
 ## Generic coaxial assemblies
 
-::: phitskit.bnct.BSAModel
+::: phitskit.bnct.bsa_model
 
-::: phitskit.bnct.Slab
+::: phitskit.bnct.bsa_slab
 
-::: phitskit.bnct.Segment
+::: phitskit.bnct.bsa_segment
 
-::: phitskit.bnct.BSAMaterial
+::: phitskit.bnct.bsa_material

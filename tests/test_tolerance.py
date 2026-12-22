@@ -4,7 +4,7 @@ import math
 import pytest
 
 import phitskit as pk
-from phitskit.organs import Organ
+from phitskit.organs import organ
 
 NAMES = {1: "brain", 2: "oral_mucosa_tongue", 3: "skin_head", 4: "salivary_glands_parotid",
          5: "lung_left_blood", 6: "lung_left_tissue", 7: "eye_lens_left",
@@ -15,11 +15,11 @@ RATE = {1: 0.30, 2: 0.25, 3: 0.10, 4: 0.20, 5: 0.5, 6: 0.01, 7: 0.02, 8: 0.004, 
 
 @pytest.fixture
 def res():
-    organs = {i: Organ(i, n, density=1.0, volume=10.0) for i, n in NAMES.items()}
+    organs = {i: organ(i, n, density=1.0, volume=10.0) for i, n in NAMES.items()}
     per_proton = 1.0 / (pk.PROTONS_PER_MA * 60.0)
     dose = {c: {i: (0.0, 0.0) for i in organs} for c in pk.BNCT_COMPONENTS}
     dose["photon"] = {i: (RATE[i] * per_proton, 0.01) for i in organs}
-    return pk.BNCTDoseResult(organ_dose=dose, organs=organs)
+    return pk.bnct_dose_result(organ_dose=dose, organs=organs)
 
 
 def test_lq_conversion():
@@ -39,11 +39,11 @@ def test_table_and_limits():
     brain = t[(t["organ"] == "brain") & (t["set"] == "bnct") & (t["metric"] == "max")].iloc[0]
     assert brain["limit_single_GyEq"] == 12.0
     with pytest.raises(ValueError):
-        pk.ToleranceLimit("x", "x", 1.0, metric="peak")
+        pk.tolerance_limit("x", "x", 1.0, metric="peak")
 
 
 def test_check(res):
-    proto = pk.BNCTProtocol()
+    proto = pk.bnct_protocol()
     chk = res.tolerance_check(proto, minutes=50)
     assert chk["ratio"].is_monotonic_decreasing
     row = lambda organ, s: chk[(chk["organ"] == organ) & (chk["set"] == s)].iloc[0]
@@ -72,13 +72,13 @@ def test_check(res):
 
 
 def test_time_report_and_custom(res):
-    proto = pk.BNCTProtocol()
+    proto = pk.bnct_protocol()
     t, lim = res.max_irradiation_time(proto)
     assert t == pytest.approx(6.0 / 0.30) and lim["organ"] == "brain" and lim["metric"] == "mean"
     txt = res.tolerance_report(proto, minutes=50)
     assert "EXCEEDED" in txt and "oral_mucosa" in txt and "peak" in txt
-    mine = pk.ToleranceLimit("tongue", r"tongue", 3.0, "mean", "dysgeusia", set="mine")
+    mine = pk.tolerance_limit("tongue", r"tongue", 3.0, "mean", "dysgeusia", set="mine")
     chk = res.tolerance_check(proto, 20, limits=pk.TOLERANCE_LIMITS + [mine], sets="mine")
     assert list(chk["organ"]) == ["tongue"] and chk["status"][0] == "exceeded"
-    assert math.isinf(res.tolerance_check(proto, 1, limits=[pk.ToleranceLimit(
+    assert math.isinf(res.tolerance_check(proto, 1, limits=[pk.tolerance_limit(
         "x", "stomach", 1.0)], phantom_only=False)["time_to_limit_min"][0])

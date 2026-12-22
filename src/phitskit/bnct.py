@@ -5,7 +5,7 @@ University (Sumitomo Heavy Industries NeuCure system, C-BENS type: 30 MeV, 1 mA 
 the HM-30 cyclotron on a beryllium target).
 
 >>> import phitskit as pk
->>> bsa = pk.load_bsa("kansai")                    # = pk.KansaiBSA()
+>>> bsa = pk.load_bsa("kansai")                    # = pk.kansai_bsa()
 >>> bsa.dimensions()                               # every dimension, with its source
 >>> bsa.plot()                                     # x-z section of the materials
 >>> inp = pk.write_bsa_input("runs/kansai.inp", bsa)
@@ -42,7 +42,7 @@ be made available ... due to commercial reasons", Hu et al. 2022). What is publi
 Every other dimension was **estimated** by scaling IAEA Fig. X-1 (the Kansai BSA drawing),
 using the 12 cm collimator aperture and the 19 cm target as rulers (about 0.11 cm per pixel of
 a 200 dpi rendering, roughly +/- 1 cm), or **assumed** where the drawing does not show it.
-:meth:`KansaiBSA.dimensions` lists the status of each one. Treat the model as a realistic
+:meth:`kansai_bsa.dimensions` lists the status of each one. Treat the model as a realistic
 C-BENS-type BSA, not as the manufacturer's design; check its port spectrum against the
 published beam characteristics before relying on absolute numbers.
 """
@@ -58,12 +58,12 @@ from pathlib import Path
 
 import numpy as np
 
-from .naming import LabelDict
+from .naming import label_dict
 
-__all__ = ["BSAMaterial", "Segment", "Slab", "BSAModel", "KansaiBSA", "BSA_MODELS", "load_bsa",
-           "write_bsa_input", "simulate_bsa", "BSAResult", "read_port_spectrum",
+__all__ = ["bsa_material", "bsa_segment", "bsa_slab", "bsa_model", "kansai_bsa", "BSA_MODELS", "load_bsa",
+           "write_bsa_input", "simulate_bsa", "bsa_result", "read_port_spectrum",
            "PROTONS_PER_MA", "BSA_MATERIALS", "BEAM_LIMITS", "kerma_constant",
-           "ArdanaSardjonoBSA", "read_beam_quantities"]
+           "ardana_sardjono_bsa", "read_beam_quantities"]
 
 PROTONS_PER_MA = 6.241509074e15     # protons per second in 1 mA
 THERMAL_MAX = 0.5e-6                # MeV, IAEA TECDOC-1223 groups
@@ -95,7 +95,7 @@ _CRITERIA = {"phi_epi": ("epithermal flux φ_epi (1/cm²/s)", "φ_epi"),
 
 # --------------------------------------------------------------------------- materials
 @dataclass(frozen=True)
-class BSAMaterial:
+class bsa_material:
     """A material of the assembly.
 
     ``alias`` is the name in the PHITS predefined material database (PHITS >= 3.37,
@@ -155,7 +155,7 @@ def _lif_pe(lif_mass_fraction=0.5):
 _LIFPE_COMP, _LIFPE_DENS = _lif_pe(0.5)
 
 
-class _MaterialDict(LabelDict):
+class _MaterialDict(label_dict):
     """Materials by name (``"Pb"``, ``"polyethylene"``). The match ignores case, and the keys
     of phitskit <= 0.14.4 (``"pe"``, ``"lifpe"``) are still found."""
 
@@ -176,41 +176,41 @@ def material_key(name: str) -> str:
 # Compositions and densities of the PHITS predefined material database
 # (predefined_material.dat, PHITS manual appendix "Predefined materials").
 BSA_MATERIALS = _MaterialDict({
-    "Be": BSAMaterial("Be", "beryllium_target", 1.848, (("Be", 1.0),), "BERYLLIUM", "be.20t",
+    "Be": bsa_material("Be", "beryllium_target", 1.848, (("Be", 1.0),), "BERYLLIUM", "be.20t",
                       "#7FB3D5"),
-    "water": BSAMaterial("water", "cooling_water", 1.0,
+    "water": bsa_material("water", "cooling_water", 1.0,
                          _fractions((("H", 0.1118983), ("O", 0.8881017))), "WATER", "lwtr.20t",
                          "#5DADE2"),
-    "Pb": BSAMaterial("Pb", "lead", 11.35, (("Pb", 1.0),), "LEAD", None, "#4D5656"),
-    "Fe": BSAMaterial("Fe", "iron", 7.874, (("Fe", 1.0),), "IRON", None, "#A04000"),
-    "Al": BSAMaterial("Al", "aluminum", 2.6989, (("Al", 1.0),), "ALUMINUM", None, "#D5D8DC"),
-    "CaF2": BSAMaterial("CaF2", "calcium_fluoride", 3.18,
+    "Pb": bsa_material("Pb", "lead", 11.35, (("Pb", 1.0),), "LEAD", None, "#4D5656"),
+    "Fe": bsa_material("Fe", "iron", 7.874, (("Fe", 1.0),), "IRON", None, "#A04000"),
+    "Al": bsa_material("Al", "aluminum", 2.6989, (("Al", 1.0),), "ALUMINUM", None, "#D5D8DC"),
+    "CaF2": bsa_material("CaF2", "calcium_fluoride", 3.18,
                         _fractions((("F", 1.547576), ("Ca", 1.632424))), "CAF2", None, "#F7DC6F"),
-    "Cd": BSAMaterial("Cd", "cadmium", 8.65, (("Cd", 1.0),), "CADMIUM",
+    "Cd": bsa_material("Cd", "cadmium", 8.65, (("Cd", 1.0),), "CADMIUM",
                       None, "#8E44AD",
                       description="cadmium (thermal neutron filter)"),
-    "polyethylene": BSAMaterial("polyethylene", "polyethylene", 0.93,
+    "polyethylene": bsa_material("polyethylene", "polyethylene", 0.93,
                       _fractions((("H", 0.1336583), ("C", 0.7963417))), "PE", "poly.20t",
                       "#F2F3F4"),
-    "LiF-polyethylene": BSAMaterial("LiF-polyethylene", "LiF-polyethylene", _LIFPE_DENS,
+    "LiF-polyethylene": bsa_material("LiF-polyethylene", "LiF-polyethylene", _LIFPE_DENS,
                          _LIFPE_COMP, None, "poly.20t", "#82E0AA",
                       description="polyethylene + natural LiF (50/50 by mass)"),
     # materials of the Ardana & Sardjono BSA (densities and compositions of the authors' input)
-    "LiF": BSAMaterial("LiF", "lithium_fluoride", 2.635,
+    "LiF": bsa_material("LiF", "lithium_fluoride", 2.635,
                        _fractions((("Li", 0.267275), ("F", 0.731667))), None, None, "#58D68D",
                       description="lithium fluoride (natural Li)"),
-    "B4C": BSAMaterial("B4C", "boron_carbide", 2.52,
+    "B4C": bsa_material("B4C", "boron_carbide", 2.52,
                        _fractions((("B", 0.782492), ("C", 0.217329))), None, None, "#6E2C00",
                       description="boron carbide (natural B)"),
-    "PbF2": BSAMaterial("PbF2", "lead_fluoride", 7.55,
+    "PbF2": bsa_material("PbF2", "lead_fluoride", 7.55,
                         _fractions((("Pb", 207.2), ("F", 2 * 18.998403))), None, None, "#F0B27A"),
-    "Bi": BSAMaterial("Bi", "bismuth", 9.78, (("Bi", 1.0),), None, None, "#48C9B0"),
-    "tissue": BSAMaterial("tissue", "ICRU_soft_tissue", 1.0,
+    "Bi": bsa_material("Bi", "bismuth", 9.78, (("Bi", 1.0),), None, None, "#48C9B0"),
+    "tissue": bsa_material("tissue", "ICRU_soft_tissue", 1.0,
                           (("H", 0.101172), ("C", 0.111), ("N", 0.026), ("O", 0.761828)),
                           "TISSUEICRU", "lwtr.20t", "#F5B7B1",
                       description="ICRU four-component soft tissue (kerma only)"),
-    "b10": BSAMaterial("b10", "boron-10", 1.0, (("10B", 1.0),), description="pure 10B (kerma only)"),
-    "air": BSAMaterial("air", "air", 0.00120484,
+    "b10": bsa_material("b10", "boron-10", 1.0, (("10B", 1.0),), description="pure 10B (kerma only)"),
+    "air": bsa_material("air", "air", 0.00120484,
                        _fractions((("C", 1.503641e-07), ("N", 0.0009099761),
                                    ("O", 0.0002792591), ("Ar", 1.545449e-05))), "AIR", None,
                        "#FBFCFC", gas=True),
@@ -219,7 +219,7 @@ BSA_MATERIALS = _MaterialDict({
 
 # --------------------------------------------------------------------------- generic geometry
 @dataclass
-class Segment:
+class bsa_segment:
     """Radial segment of a slab: from the previous segment's outer boundary to ``r_out``.
 
     ``material`` is a key of :data:`BSA_MATERIALS` or ``"void"``. ``r_out_hi`` makes the outer
@@ -246,7 +246,7 @@ class Segment:
 
 
 @dataclass
-class Slab:
+class bsa_slab:
     """Axial slab ``z_lo <= z <= z_hi`` split radially into segments (inner to outer)."""
 
     name: str
@@ -275,7 +275,7 @@ def _check_bsa_kwargs(method, kw):
 
 
 @dataclass
-class BSAModel:
+class bsa_model:
     """A coaxial assembly: slabs that tile the cylinder ``r <= radius``, ``z_rear <= z <= z_front``.
 
     Everything outside the cylinder (inside a 300 cm sphere) is ``surroundings``: ``"air"``
@@ -496,7 +496,7 @@ _PUB, _EST, _ASM, _INF = "published", "estimated from IAEA Fig. X-1", "assumed",
 
 
 @dataclass
-class KansaiBSA:
+class kansai_bsa:
     """BSA of the Kansai BNCT Medical Center (NeuCure / C-BENS type), all lengths in cm.
 
     Parameters marked *published* come from the literature (see the module docstring); the
@@ -620,8 +620,8 @@ class KansaiBSA:
                          "status": st, "source / note": src})
         return pd.DataFrame(rows)
 
-    def model(self) -> BSAModel:
-        """The assembly as slabs and segments (see :class:`BSAModel`)."""
+    def model(self) -> bsa_model:
+        """The assembly as slabs and segments (see :class:`bsa_model`)."""
         z = self.target_z
         R = self.r_outer
         ra = self.collimator_diameter / 2
@@ -630,7 +630,7 @@ class KansaiBSA:
 
         def slab(name, t, segs, imp):
             nonlocal z
-            S.append(Slab(name, round(z, 6), round(z + t, 6), [Segment(*g) for g in segs], imp))
+            S.append(bsa_slab(name, round(z, 6), round(z + t, 6), [bsa_segment(*g) for g in segs], imp))
             z = z + t
 
         z = self.target_z - self.rear_pb_length
@@ -687,18 +687,18 @@ class KansaiBSA:
                   (R, "air", "air_beside_extension")], 16)
         assert abs(z - self.port_z) < 1e-6
         notes = [f"{f}: {self._STATUS[f][0]}" for f in self._STATUS if self._STATUS[f][0] != _PUB]
-        m = BSAModel("Kansai BNCT Medical Center BSA (NeuCure / C-BENS type), phitskit model",
+        m = bsa_model("Kansai BNCT Medical Center BSA (NeuCure / C-BENS type), phitskit model",
                      S, self.port_z, ra, round(self.target_z - 5.0, 6), notes)
         m.validate()
         return m
 
     def plot(self, ax=None, **kw):
-        """Section through the beam axis colored by material (see :meth:`BSAModel.plot`)."""
+        """Section through the beam axis colored by material (see :meth:`bsa_model.plot`)."""
         return self.model().plot(ax=ax, **kw)
 
     def materials(self):
         """The materials and their keys for ``plot_3d(include=..., exclude=...)``
-        (see :meth:`BSAModel.materials`)."""
+        (see :meth:`bsa_model.materials`)."""
         return self.model().materials()
 
     def plot_3d(self, **kw):
@@ -715,7 +715,7 @@ class KansaiBSA:
                 f"target to port {self.port_z - self.target_z:.2f} cm")
 
     def __repr__(self):
-        return f"<KansaiBSA\n{self.summary()}>"
+        return f"<kansai_bsa\n{self.summary()}>"
 
 
 # --------------------------------------------------------------------------- Ardana & Sardjono BSA
@@ -724,7 +724,7 @@ _AS_FIX = "fixed in the optimization study (PHITS input)"
 
 
 @dataclass
-class ArdanaSardjonoBSA:
+class ardana_sardjono_bsa:
     """Bayesian-optimized version of the Ardana & Sardjono (2017) BSA, design R-0223.
 
     The baseline layout of Ardana & Sardjono (Tri Dasa Mega 19(3), 2017) was optimized with a
@@ -866,7 +866,7 @@ class ArdanaSardjonoBSA:
                          "note": src})
         return pd.DataFrame(rows)
 
-    def model(self) -> BSAModel:
+    def model(self) -> bsa_model:
         """The assembly as slabs and segments; the tapered parts use cone (``kz``) boundaries."""
         R, Rr = self.outer_radius, self.reflector_radius
         r6, ra = self.var_6, self.aperture_radius
@@ -881,7 +881,7 @@ class ArdanaSardjonoBSA:
 
         def slab(name, a, b, segs, imp=1):
             if b - a > 1e-9:
-                S.append(Slab(name, round(a, 6), round(b, 6), [Segment(*g) for g in segs], imp))
+                S.append(bsa_slab(name, round(a, 6), round(b, 6), [bsa_segment(*g) for g in segs], imp))
 
         bore = [(self.beamline_bore, "void", "beam_line_vacuum"),
                 (self.beamline_radius, "Al", "Al_beam_pipe")]
@@ -906,18 +906,18 @@ class ArdanaSardjonoBSA:
                  + ("a margin over var_6" if self.reflector_is_margin else "the reflector radius"),
                  "outside and exit plane are vacuum, as in the authors' input"]
         # the name goes into the PHITS input title, which keys cached runs: kept as in <= 0.11.0
-        m = BSAModel(f"Optimised Ardana & Sardjono BSA ({self.design}), phitskit model", S,
+        m = bsa_model(f"Optimised Ardana & Sardjono BSA ({self.design}), phitskit model", S,
                      round(z6, 6), ra, round(zr + 0.5, 6), notes, surroundings="void")
         m.validate()
         return m
 
     def plot(self, ax=None, **kw):
-        """Section through the beam axis colored by material (see :meth:`BSAModel.plot`)."""
+        """Section through the beam axis colored by material (see :meth:`bsa_model.plot`)."""
         return self.model().plot(ax=ax, **kw)
 
     def materials(self):
         """The materials and their keys for ``plot_3d(include=..., exclude=...)``
-        (see :meth:`BSAModel.materials`)."""
+        (see :meth:`bsa_model.materials`)."""
         return self.model().materials()
 
     def plot_3d(self, **kw):
@@ -935,21 +935,21 @@ class ArdanaSardjonoBSA:
                 f"r = {self.outer_radius:g}; target to port {self.port_z:.2f} cm")
 
     def __repr__(self):
-        return f"<ArdanaSardjonoBSA\n{self.summary()}>"
+        return f"<ardana_sardjono_bsa\n{self.summary()}>"
 
 
-BSA_MODELS = {"kansai": KansaiBSA, "ardana-sardjono": ArdanaSardjonoBSA}
+BSA_MODELS = {"kansai": kansai_bsa, "ardana-sardjono": ardana_sardjono_bsa}
 
 
 def load_bsa(name: str = "kansai", **kw):
     """One of the two BSA models by name; keyword arguments set its parameters.
 
-    ``"kansai"`` is the :class:`KansaiBSA`; ``"ardana-sardjono"`` (or ``"R-0223"``) is the
-    :class:`ArdanaSardjonoBSA` with the optimized design R-0223. Case, spaces, ``-`` and ``_``
+    ``"kansai"`` is the :class:`kansai_bsa`; ``"ardana-sardjono"`` (or ``"R-0223"``) is the
+    :class:`ardana_sardjono_bsa` with the optimized design R-0223. Case, spaces, ``-`` and ``_``
     do not matter.
     """
     key = re.sub(r"[\s_&-]", "", str(name).lower())
-    models = {"kansai": KansaiBSA, "ardanasardjono": ArdanaSardjonoBSA, "r0223": ArdanaSardjonoBSA}
+    models = {"kansai": kansai_bsa, "ardanasardjono": ardana_sardjono_bsa, "r0223": ardana_sardjono_bsa}
     if key not in models:
         raise ValueError(f"unknown BSA '{name}'; available: 'kansai' and 'ardana-sardjono' "
                          "(design R-0223)")
@@ -958,7 +958,7 @@ def load_bsa(name: str = "kansai", **kw):
 
 # --------------------------------------------------------------------------- PHITS input
 def _as_model(bsa) -> tuple:
-    if isinstance(bsa, BSAModel):
+    if isinstance(bsa, bsa_model):
         return bsa, None
     return bsa.model(), bsa
 
@@ -988,7 +988,7 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
     Parameters
     ----------
     path : output ``.inp`` path; tally files are named after its stem.
-    bsa : :class:`KansaiBSA` (default) or a :class:`BSAModel`.
+    bsa : :class:`kansai_bsa` (default) or a :class:`bsa_model`.
     mode : ``"spectrum"`` (transport: port spectra, the five free-beam criteria and an x-z
         flux map) or ``"gshow"`` (``icntl = 7``: geometry plot only).
     maxcas, maxbch : histories per batch, number of batches.
@@ -1015,7 +1015,7 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
     dump : bool
         Also write the phase space of every neutron and photon that leaves the front face of
         the assembly (``<stem>_dump.out`` and ``<stem>_dump_dmp.out``), for a restart with
-        ``s-type = 17`` (see :class:`phitskit.BeamDump`).
+        ``s-type = 17`` (see :class:`phitskit.beam_dump`).
     threads : int
         OpenMP threads (``$OMP = threads`` on the first line of the input; 1 = single thread,
         0 = all cores).
@@ -1026,8 +1026,8 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
         Initial random number (``rseed``).
     source : str, optional
         Lines of the ``[Source]`` section replacing the proton beam (a dump source:
-        :meth:`phitskit.BeamDump.source`).
-    phantom : :class:`phitskit.TissueCylinder`, optional
+        :meth:`phitskit.beam_dump.source`).
+    phantom : :class:`phitskit.tissue_cylinder`, optional
         Tissue cylinder in front of the port; the port tallies are replaced by depth tallies
         with bins of ``depth_step`` cm and radius ``tally_radius`` cm. Used by
         :func:`phitskit.write_dump_input`.
@@ -1054,7 +1054,7 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
     (EBITEM photon de-excitation), ``dmax(1) = dmax(2) = 200`` MeV (JENDL-5 proton and neutron
     data where the PHITS package has them, 9Be proton data included; models elsewhere).
     """
-    model, params = _as_model(bsa if bsa is not None else KansaiBSA())
+    model, params = _as_model(bsa if bsa is not None else kansai_bsa())
     model.validate()
     if mode not in ("spectrum", "gshow"):
         raise ValueError("mode must be 'spectrum' or 'gshow'")
@@ -1137,7 +1137,7 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
         m = BSA_MATERIALS[k]
         if k == "LiF-polyethylene" and abs(p - 0.5) > 1e-12:
             comp, dens = _lif_pe(p)
-            m = BSAMaterial(k, f"polyethylene + natural LiF ({100*p:g}% LiF by mass)", dens, comp,
+            m = bsa_material(k, f"polyethylene + natural LiF ({100*p:g}% LiF by mass)", dens, comp,
                             None, "poly.20t", m.color)
         L += m.lines(matno[k], predefined_materials)
     L.append("")
@@ -1435,7 +1435,7 @@ def _ratio(a, b):
 
 
 @dataclass
-class BSAResult:
+class bsa_result:
     """Port spectra and free-beam quantities of a BSA run.
 
     ``neutron`` and ``photon`` are fluences per energy bin per source proton [1/cm²], averaged
@@ -1512,7 +1512,7 @@ class BSAResult:
         """Table of the five criteria against ``limits`` (``"iaea2023"``, ``"tecdoc1223"`` or a
         dict like :data:`BEAM_LIMITS` entries).
 
-        Columns: the criterion, its ``symbol``, the ``value`` and its relative error, the
+        Columns: the criterion, its ``symbol``, the ``value`` and its relative error in %, the
         ``limit``, ``adjusted`` and ``pass``. ``pass`` compares ``value`` with the limit.
         ``adjusted`` is the value moved by ``k`` standard uncertainties towards failing
         (value - k σ for a minimum, value + k σ for a maximum): if it also meets the limit,
@@ -1530,7 +1530,7 @@ class BSAResult:
             counted = bool(np.isfinite(v) and v != 0)
             sig = abs(v) * r if counted and np.isfinite(r) else float("nan")
             label, symbol = _CRITERIA[name]
-            rows.append({"criterion": label, "symbol": symbol, "value": v, "rel_err": r,
+            rows.append({"criterion": label, "symbol": symbol, "value": v, "rel_err_%": 100 * r,
                          "limit": f"{'≥' if sense == 'min' else '≤'} {L:g}",
                          "adjusted": v - k * sig if sense == "min" else v + k * sig,
                          "pass": (bool(v >= L if sense == "min" else v <= L) if counted
@@ -1565,27 +1565,27 @@ class BSAResult:
         return "\n".join(lines)
 
     def __repr__(self):
-        return f"<BSAResult\n{self.summary()}>"
+        return f"<bsa_result\n{self.summary()}>"
 
     def to_dataframe(self):
         import pandas as pd
 
         df = pd.DataFrame({"e_lower_MeV": self.e_lo, "e_upper_MeV": self.e_hi,
-                           "neutron_per_cm2_per_proton": self.neutron, "neutron_rel_err": self.neutron_err})
+                           "neutron_per_cm2_per_proton": self.neutron, "neutron_rel_err_%": 100 * self.neutron_err})
         if self.photon is not None:
             df["photon_per_cm2_per_proton"] = self.photon
-            df["photon_rel_err"] = self.photon_err
+            df["photon_rel_err_%"] = 100 * self.photon_err
         return df
 
     def read_dump(self):
         """The phase space stored by ``simulate_bsa(..., dump=True)`` as a
-        :class:`phitskit.BeamDump`."""
-        from .dump import BeamDump
+        :class:`phitskit.beam_dump`."""
+        from .dump import beam_dump
 
         f = Path(self.folder) / "run_dump.out"
         if not f.exists():
             raise FileNotFoundError(f"{f} not found: run simulate_bsa(..., dump=True)")
-        return BeamDump.read_phits(f, self.bsa)
+        return beam_dump.read_phits(f, self.bsa)
 
     def plot_spectrum(self, ax=None, lethargy=True, photon=False, per_mA=True):
         """Neutron spectrum at the port, per unit lethargy (E dφ/dE) by default."""
@@ -1617,12 +1617,12 @@ def simulate_bsa(bsa=None, histories: int = 10_000_000,
                  wwg_histories: int | None = None, wwg_batches: int = 20,
                  predefined_materials: bool = True, phits_path=None, timeout=None,
                  verbose: bool = True, dump: bool = False, threads: int | None = None,
-                 navigate: float = 0.0, seed: float | None = None) -> BSAResult:
+                 navigate: float = 0.0, seed: float | None = None) -> bsa_result:
     """Write the BSA input, run PHITS and read the port spectra and criteria, in one call.
 
     Parameters
     ----------
-    bsa : :class:`KansaiBSA` (default) or a :class:`BSAModel`.
+    bsa : :class:`kansai_bsa` (default) or a :class:`bsa_model`.
     histories : source protons of the production run.
     batches : int, optional
         Batches of the production run. PHITS reports its progress, and rewrites the tallies,
@@ -1633,12 +1633,12 @@ def simulate_bsa(bsa=None, histories: int = 10_000_000,
         ``"wwg"`` (default) runs PHITS twice: first with ``[T-WWG]`` (``wwg_histories``
         protons in ``wwg_batches`` short batches; PHITS stops early once the windows are
         stable) to generate the ``[Weight Window]``, then the production run reads it.
-        ``"importance"`` uses the fixed importances of :meth:`BSAModel.table`.
+        ``"importance"`` uses the fixed importances of :meth:`bsa_model.table`.
     wwg_histories : int, optional
         Protons of the weight-window generation run (default ``histories / 10``).
     dump : bool
         Also store every neutron and photon leaving the exit face; read them with
-        :meth:`BSAResult.read_dump` and restart them with :func:`phitskit.simulate_dump`.
+        :meth:`bsa_result.read_dump` and restart them with :func:`phitskit.simulate_dump`.
     threads : int
         OpenMP threads of PHITS. None (default): all logical cores but two
         (:func:`phitskit.default_threads`; ``PHITSKIT_THREADS`` overrides it); 0 = all cores;
@@ -1653,23 +1653,23 @@ def simulate_bsa(bsa=None, histories: int = 10_000_000,
 
     Returns
     -------
-    BSAResult
+    bsa_result
         ``summary()``, ``beam_quality()``, ``criteria(limits, k)``, ``plot_spectrum()``.
 
     Raises
     ------
-    phitskit.PHITSRunError
+    phitskit.phits_run_error
         If PHITS finishes without the expected outputs (the message quotes ``phits.out``).
     """
     from .phits_io import resolve_threads, run_phits, say
-    from .simulate import DEFAULT_RUN_DIR, PHITSRunError, _tail
+    from .simulate import DEFAULT_RUN_DIR, phits_run_error, _tail
     import shutil
     import tempfile
 
     threads = resolve_threads(threads)
     if variance_reduction not in ("wwg", "importance", "none"):
         raise ValueError("variance_reduction must be 'wwg', 'importance' or 'none'")
-    bsa = bsa if bsa is not None else KansaiBSA()
+    bsa = bsa if bsa is not None else kansai_bsa()
     wwg_batches = max(2, int(wwg_batches))
     wwg_hist = int(wwg_histories or max(int(histories) // 10, wwg_batches))
     wwg_cas = int(math.ceil(wwg_hist / wwg_batches))
@@ -1716,7 +1716,7 @@ def simulate_bsa(bsa=None, histories: int = 10_000_000,
         if proc is not None:
             out = ((getattr(proc, "stdout", "") or "") + (getattr(proc, "stderr", "") or "")).strip()
             msg += f"\n\nPHITS console output (end):\n{out[-2000:]}"
-        return PHITSRunError(msg)
+        return phits_run_error(msg)
 
     def load(cached, proc=None):
         try:
@@ -1724,7 +1724,7 @@ def simulate_bsa(bsa=None, histories: int = 10_000_000,
             q = read_beam_quantities(run_dir, stem)
         except (FileNotFoundError, ValueError) as e:
             raise fail(e, run_dir, proc) from None
-        return BSAResult(sp["e_lo"], sp["e_hi"], sp["neutron"], sp["neutron_err"], sp.get("photon"),
+        return bsa_result(sp["e_lo"], sp["e_hi"], sp["neutron"], sp["neutron_err"], sp.get("photon"),
                          sp.get("photon_err"), cur, maxcas * batches, cached, run_dir, inp, bsa, q,
                          variance_reduction)
 
@@ -1766,3 +1766,13 @@ def simulate_bsa(bsa=None, histories: int = 10_000_000,
     if verbose:
         say(f"Done in {dt:.0f} s.\n{res.summary()}")
     return res
+
+
+# CamelCase names of phitskit < 0.16, kept as aliases
+BSAMaterial = bsa_material
+Segment = bsa_segment
+Slab = bsa_slab
+BSAModel = bsa_model
+KansaiBSA = kansai_bsa
+ArdanaSardjonoBSA = ardana_sardjono_bsa
+BSAResult = bsa_result

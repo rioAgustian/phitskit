@@ -18,10 +18,10 @@ ph  = pk.load_phantom("voxel", "AM")   # choose the type with a string
 
 ```text
 >>> am
-<MRCPPhantom AM: 8,233,413 tetrahedra, 1,222,593 nodes, 187 organs/tissues,
+<mrcp_phantom AM: 8,233,413 tetrahedra, 1,222,593 nodes, 187 organs/tissues,
  bbox x[-28.7,27.1] y[-13.6,15.5] z[-87.9,88.1] cm>
 >>> pk.load_voxel("AM")
-<VoxelPhantom AM (ICRP 110): 254x127x222 voxels of 0.2137x0.2137x0.8000 cm,
+<voxel_phantom AM (ICRP 110): 254x127x222 voxels of 0.2137x0.2137x0.8000 cm,
  141 organs/tissues, bbox x[-27.1,27.1] y[-13.6,13.6] z[-88.8,88.8] cm>
 ```
 
@@ -40,7 +40,7 @@ am.ids_in_groups("lungs")         # IDs in a tissue group
 (tab.groupby("group")["mass_g"].sum() / 1000).sort_values(ascending=False)
 ```
 
-Each organ is an [`Organ`](api/organs.md#phitskit.organs.Organ) with `id`, `name`,
+Each organ is an [`organ`](api/organs.md#phitskit.organs.organ) with `id`, `name`,
 `density` (g/cm³), `volume` (cm³), `mass` (g), `group` and `color`.
 
 ## 3. Draw it

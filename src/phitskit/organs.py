@@ -6,15 +6,15 @@ import re
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from .naming import LabelDict, to_label
+from .naming import label_dict, to_label
 
-__all__ = ["Organ", "read_material_names", "read_cell_file", "tissue_group",
+__all__ = ["organ", "read_material_names", "read_cell_file", "tissue_group",
            "TISSUE_GROUPS", "GROUP_COLORS", "build_organ_table"]
 
 # Tissue groups, in legend order, with an anatomical-atlas color for each.
 # Labels follow the phitskit naming convention (lowercase, no spaces, acronyms kept;
 # see :mod:`phitskit.naming`); old spellings such as ``"Adipose / RST"`` still work as keys.
-GROUP_COLORS: dict[str, str] = LabelDict({
+GROUP_COLORS: dict[str, str] = label_dict({
     "skin":               "#E3AE8C",
     "muscle":             "#B4554B",
     "adipose/RST":        "#F3E2AE",
@@ -85,7 +85,7 @@ def tissue_group(name: str) -> str:
 
 
 @dataclass
-class Organ:
+class organ:
     """One organ or tissue of a phantom.
 
     Attributes
@@ -167,12 +167,16 @@ def read_cell_file(path) -> dict:
     return {"tfile": tfile, "cells": cells}
 
 
-def build_organ_table(cell_file, material_file) -> dict[int, Organ]:
-    """Combine ``.cell`` and ``.material`` into ``{organ_id: Organ}``."""
+def build_organ_table(cell_file, material_file) -> dict[int, organ]:
+    """Combine ``.cell`` and ``.material`` into ``{organ_id: organ}``."""
     names = read_material_names(material_file)
     cells = read_cell_file(cell_file)["cells"]
     table = {}
     for u, c in sorted(cells.items()):
         name, dens = names.get(c["mat"], (f"organ_{u}", None))
-        table[u] = Organ(id=u, name=name, density=c["density"] or dens, volume=c["volume"])
+        table[u] = organ(id=u, name=name, density=c["density"] or dens, volume=c["volume"])
     return table
+
+
+# CamelCase names of phitskit < 0.16, kept as aliases
+Organ = organ

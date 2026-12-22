@@ -48,7 +48,7 @@ MeV = {"10eV": 1e-5, "100eV": 1e-4, "1keV": 1e-3, "10keV": 1e-2}
 def protocol_v1():
     # Hervé et al. Table 1: blood 15 ppm, tumor 3.5 (52.5 ppm), skin 1.5 (22.5 ppm), brain and
     # skull 1; CBE tumor 3.8, normal 1.3, skin 2.5; RBE 3.2 for neutrons and protons; gamma 1
-    return pk.BNCTProtocol(name="BPA (Hervé 2021)", blood_ppm=15.0, tissue_to_blood={"skin": 1.5},
+    return pk.bnct_protocol(name="BPA (Hervé 2021)", blood_ppm=15.0, tissue_to_blood={"skin": 1.5},
                            cbe={"skin": 2.5}, default_cbe=1.3, rbe_hydrogen=3.2,
                            rbe_nitrogen=3.2, tumor_to_blood=3.5, cbe_tumor=3.8)
 
@@ -56,14 +56,14 @@ def protocol_v1():
 def protocol_v2():
     # Hu et al. Table 3: uniform 25 ug/g, tumor/blood 3.5; CBE tumor 3.8, skin 2.5,
     # brain and soft tissue 1.34; RBE nitrogen 2.9, hydrogen 2.4, gamma 1
-    return pk.BNCTProtocol(name="BPA (Hu 2021)", blood_ppm=25.0, tissue_to_blood={},
+    return pk.bnct_protocol(name="BPA (Hu 2021)", blood_ppm=25.0, tissue_to_blood={},
                            cbe={"skin": 2.5}, default_cbe=1.34, rbe_hydrogen=2.4,
                            rbe_nitrogen=2.9, tumor_to_blood=3.5, cbe_tumor=3.8)
 
 
 def protocol_v3(tumor_ppm):
     # Sulistiawati et al.: tumor:normal 10:1; factors as phitskit defaults (3.8/1.3/3.2/1)
-    return pk.BNCTProtocol(name=f"BPA {tumor_ppm:g} ppm (Sulistiawati 2025)",
+    return pk.bnct_protocol(name=f"BPA {tumor_ppm:g} ppm (Sulistiawati 2025)",
                            blood_ppm=tumor_ppm / 10.0, tissue_to_blood={}, cbe={"skin": 2.5},
                            tumor_to_blood=10.0)
 
@@ -83,7 +83,7 @@ def vertex_tumor(ph, depth, radius):
     """Tumor on the vertical axis through the brain centroid, ``depth`` cm under the skin."""
     c = np.asarray(pk.organ_centroid(ph, "brain"), float)
     skin = np.asarray(pk.aim_beam(ph, c, tilt=90, gap=0.0, radius=0.3), float)
-    return pk.TumorSphere(center=tuple(skin - np.array([0.0, 0.0, depth])), gtv_radius=radius,
+    return pk.tumor_sphere(center=tuple(skin - np.array([0.0, 0.0, depth])), gtv_radius=radius,
                           ctv_margin=0.0, ptv_margin=0.0)
 
 
@@ -92,7 +92,7 @@ def v3_tumor(ph):
     # skin: approximated by a 2.2 cm sphere (same volume order) 4.3 cm left, 4.5 cm posterior
     # and 1.5 cm below the brain centroid (ICRP axes: +x left, +y posterior, +z up)
     c = np.asarray(pk.organ_centroid(ph, "brain"), float) + np.array([4.3, 4.5, -1.5])
-    return pk.TumorSphere(center=tuple(c), gtv_radius=2.2, ctv_margin=0.0, ptv_margin=0.0)
+    return pk.tumor_sphere(center=tuple(c), gtv_radius=2.2, ctv_margin=0.0, ptv_margin=0.0)
 
 
 # ----------------------------------------------------------------------------- cases
@@ -119,7 +119,7 @@ def run_case(c, verbose=True):
     common = dict(folder=folder, verbose=verbose, boron_method="scaled")
     if c["study"] == "V1":
         tumor = vertex_tumor(ph, c["depth"], 1.5)
-        beam = pk.NeutronBeam(energy=MeV[c["energy"]], radius=10.5)
+        beam = pk.neutron_beam(energy=MeV[c["energy"]], radius=10.5)
         return pk.simulate_bnct(beam, ph, tumor=tumor, tilt=90, gap=2.0,
                                 histories=c["histories"], batches=20, **common), tumor
     dump = pk.load_bsa_dump(c["bsa"])

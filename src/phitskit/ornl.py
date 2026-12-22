@@ -29,12 +29,12 @@ from pathlib import Path
 import numpy as np
 
 from .csg import parse_csg_input
-from .organs import GROUP_COLORS, Organ
+from .organs import GROUP_COLORS, organ
 from .paths import cache_dir
-from .voxel import VoxelPhantom
+from .voxel import voxel_phantom
 
 __all__ = ["ORNL_PHANTOMS", "bundled_ornl_dir", "ornl_file", "ornl_group", "organ_cells_of",
-           "ORNLPhantom", "load_ornl"]
+           "ornl_phantom", "load_ornl"]
 
 # canonical name -> (aliases, description)
 ORNL_PHANTOMS = {
@@ -134,11 +134,11 @@ def organ_cells_of(info) -> list:
     return out
 
 
-class ORNLPhantom(VoxelPhantom):
+class ornl_phantom(voxel_phantom):
     """An ORNL stylized phantom: CSG geometry plus a cached voxelization.
 
-    Besides the :class:`~phitskit.voxel.VoxelPhantom` attributes it holds ``model``
-    (the evaluable :class:`~phitskit.csg.CSGModel`), ``reference_volumes`` (the
+    Besides the :class:`~phitskit.voxel.voxel_phantom` attributes it holds ``model``
+    (the evaluable :class:`~phitskit.csg.csg_model`), ``reference_volumes`` (the
     ``[Volume]`` section of the input) and ``check`` (overlap/gap statistics of the
     voxelization).
     """
@@ -161,7 +161,7 @@ class ORNLPhantom(VoxelPhantom):
     def __repr__(self):
         nx, ny, nz = self.labels.shape
         b = self.bounds
-        return (f"<ORNLPhantom {self.name} ({ORNL_PHANTOMS[self.name][1]}): "
+        return (f"<ornl_phantom {self.name} ({ORNL_PHANTOMS[self.name][1]}): "
                 f"{len(self.organs)} organ cells, {len(self.model.surfaces)} surfaces, "
                 f"voxelized {nx}x{ny}x{nz} at {self.spacing[0]:g} cm, "
                 f"bbox x[{b[0,0]:.1f},{b[1,0]:.1f}] y[{b[0,1]:.1f},{b[1,1]:.1f}] "
@@ -214,7 +214,7 @@ class ORNLPhantom(VoxelPhantom):
             if nm.lower() == "contents" and names_prev:
                 nm = f"{names_prev} contents"
             names_prev = nm
-            o = Organ(id=c.number, name=nm, density=c.density, volume=float(counts[c.number]) * dv)
+            o = organ(id=c.number, name=nm, density=c.density, volume=float(counts[c.number]) * dv)
             o.group = ornl_group(nm, info["materials"].get(c.material, ""))
             organs[c.number] = o
         return cls(labels, spacing, origin, organs, canon, model, info, check, f)
@@ -397,7 +397,11 @@ def load_ornl(name="AMALE", ornl_dir=None, resolution=0.2, cache=True, verbose=T
 
     Returns
     -------
-    ORNLPhantom
+    ornl_phantom
     """
-    return ORNLPhantom.load(name, ornl_dir=ornl_dir, resolution=resolution, cache=cache,
+    return ornl_phantom.load(name, ornl_dir=ornl_dir, resolution=resolution, cache=cache,
                             verbose=verbose, file=file)
+
+
+# CamelCase names of phitskit < 0.16, kept as aliases
+ORNLPhantom = ornl_phantom

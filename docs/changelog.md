@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.16.0 — 2026-12-22
+
+**snake_case names, relative errors in %, a progress bar that keeps moving**
+
+- Every public class is now snake_case: `pk.tumor_sphere`, `pk.bnct_protocol`, `pk.kansai_bsa`,
+  `pk.mrcp_phantom`, `pk.phits_run_error`, ... The CamelCase names (`pk.TumorSphere`, ...) are
+  still there as aliases of the same classes, without a warning, so existing notebooks run as before.
+- Names that would clash with a function, a module or a Python built-in got a longer one:
+  `BeamSetup` → `beam_setup_result`, `BraggMetrics` → `bragg_metrics_result`, `OrganMesh` →
+  `organ_dose_mesh`, `Tally` / `Table` / `Map` → `tally_result` / `tally_table` / `tally_map`,
+  `Slab` / `Segment` → `bsa_slab` / `bsa_segment`.
+- `pk.neutron_beam` is now the class (it was the module of the same name);
+  `from phitskit.neutron_beam import ...` works as before.
+- **Changed columns:** relative errors in tables are in %, and the columns say so: `rel_err` →
+  `rel_err_%`, `mean_rel_err` → `mean_rel_err_%`, `max_rel_err` → `max_rel_err_%`,
+  `weighted_rel_err` → `weighted_rel_err_%`, `<component>_rel_err` → `<component>_rel_err_%`. The
+  dose report shows % too. Code that reads an old column stops with a `KeyError`. Arrays
+  (`res.err`, `res.neutron_err`), `(value, rel_err)` pairs and `max_rel_err=` stay fractions.
+- The progress bar moves during a batch too, at the mean speed of the finished batches. Before, it
+  moved only when a batch ended. The time left no longer counts the loading of the phantom.
+- `pk.simulate_bnct()` splits short runs into at least 10 batches where possible. Before, a dump run
+  with `histories` of 50,000 or less had one batch, so its bar jumped from 0 % to 100 %. Spectrum
+  beams use 10 to 50 batches by default (was 10). Finished runs are still loaded.
+
 ## 0.15.3 — 2026-12-22
 
 The first release after 0.15.0; it includes the changes of 0.15.1 and 0.15.2.

@@ -19,7 +19,7 @@ def fake_phits(tmp_path, monkeypatch):
 
 
 def test_simulate_water_full(fake_phits):
-    r = pk.simulate_water(pk.ProtonBeam(150), lateral=True, let=True, verbose=False)
+    r = pk.simulate_water(pk.proton_beam(150), lateral=True, let=True, verbose=False)
     assert r.source == "phits" and not r.cached
     assert r.input_file.name == "run.inp" and r.folder.parent.name == "phitskit_runs"
     assert abs(r.metrics.r80 - 15.64) < 0.1
@@ -32,22 +32,22 @@ def test_simulate_water_full(fake_phits):
     assert r.lateral_err is not None
     assert len(r.let_z) == 300 and r.let_d[150] > r.let_d[10]
     df = r.to_dataframe()
-    assert {"z_cm", "dose", "rel_err", "dose_Gy_per_source"} <= set(df.columns)
+    assert {"z_cm", "dose", "rel_err_%", "dose_Gy_per_source"} <= set(df.columns)
 
 
 def test_cache_and_rerun(fake_phits):
-    a = pk.simulate_water(pk.ProtonBeam(120), verbose=False)
-    b = pk.simulate_water(pk.ProtonBeam(120), verbose=False)
+    a = pk.simulate_water(pk.proton_beam(120), verbose=False)
+    b = pk.simulate_water(pk.proton_beam(120), verbose=False)
     assert b.cached and b.folder == a.folder and np.allclose(a.dose, b.dose)
-    c = pk.simulate_water(pk.ProtonBeam(120), histories=10_000, verbose=False)
+    c = pk.simulate_water(pk.proton_beam(120), histories=10_000, verbose=False)
     assert not c.cached and c.folder != a.folder            # other settings, other folder
-    d = pk.simulate_water(pk.ProtonBeam(120), rerun=True, verbose=False)
+    d = pk.simulate_water(pk.proton_beam(120), rerun=True, verbose=False)
     assert not d.cached and d.folder == a.folder
 
 
 def test_phits_error_is_reported(fake_phits):
-    with pytest.raises(pk.PHITSRunError, match="s-type = 99"):
-        pk.simulate_water(pk.ProtonBeam(150), title="FAIL on purpose", verbose=False)
+    with pytest.raises(pk.phits_run_error, match="s-type = 99"):
+        pk.simulate_water(pk.proton_beam(150), title="FAIL on purpose", verbose=False)
 
 
 def test_model_backend_without_phits(tmp_path, monkeypatch):
@@ -55,10 +55,10 @@ def test_model_backend_without_phits(tmp_path, monkeypatch):
     monkeypatch.setattr(pk.simulate, "find_phits_path",
                         lambda p=None: (_ for _ in ()).throw(FileNotFoundError("no PHITS")))
     with pytest.warns(UserWarning, match="Bortfeld"):
-        r = pk.simulate_water(pk.ProtonBeam(150), verbose=False)
+        r = pk.simulate_water(pk.proton_beam(150), verbose=False)
     assert r.source == "model" and r.dose_gy is None
     with pytest.raises(FileNotFoundError):
-        pk.simulate_water(pk.ProtonBeam(150), backend="phits", verbose=False)
+        pk.simulate_water(pk.proton_beam(150), backend="phits", verbose=False)
 
 
 def test_simulate_sobp(fake_phits):
@@ -177,6 +177,37 @@ def test_progress_bar_clock_status_and_early_stop(monkeypatch, capsys, tqdm):
     bar.tick()
     assert capsys.readouterr().err == ""
     bar.close(False)
+
+
+def test_progress_bar_moves_between_batches(monkeypatch, capsys):
+    """The bar goes on at the mean batch speed, but not past the running batch."""
+    import sys
+
+    from phitskit import phits_io
+
+    now = [0.0]
+    monkeypatch.setattr(phits_io.time, "time", lambda: now[0])
+    monkeypatch.setitem(sys.modules, "tqdm.auto", None)
+    monkeypatch.setattr(phits_io, "_is_live", lambda stream: True)
+    bar = phits_io._ProgressBar(1000, "x", 10)
+    now[0] = 30.0                                  # reading the geometry does not count
+    bar.start()
+    assert bar.shown == 0
+    now[0] = 40.0
+    bar.update(100, 1)
+    assert bar.shown == 100
+    now[0] = 45.0
+    capsys.readouterr()
+    bar.tick()
+    assert bar._t_start == 30.0
+    assert bar.shown == 150 and "150/1,000" in capsys.readouterr().err
+    now[0] = 46.0
+    bar._draw()                                    # 16 s for 16 %, without the 30 s of loading
+    assert "16.0%" in (err := capsys.readouterr().err) and "ETA 1m24s" in err
+    now[0] = 500.0
+    assert bar.shown == 195
+    bar.close(False)                               # stopped: only what PHITS reported
+    assert bar.n == 100
 
 
 def _alive(pid):

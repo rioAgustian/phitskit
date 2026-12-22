@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import contextlib
 import os
+import queue
 import re
 import shutil
 import subprocess
@@ -99,7 +100,7 @@ def write_mrcp_input(path, sex="AM", phantom=None, phits_path=None, phantom_dir=
         tetrahedron makes PHITS lose particles ("error in region check"); with the cut the
         beam starts in empty space and enters the mesh as from outside. The radius must
         leave the body out (see ``write_bnct_input``).
-    loading : :class:`phitskit.boron.BoronLoading`, optional
+    loading : :class:`phitskit.boron.boron_loading`, optional
         Real 10B concentrations: changes the cell materials and cuts the GTV out of the mesh
         container as a cell of its own.
     """
@@ -374,7 +375,7 @@ def write_ornl_input(path, name="AMALE", ornl_dir=None, file=None, mode="gshow",
     -----
     In dose mode PHITS divides the deposited energy by the mass from the ``[Volume]``
     section. Check those volumes against the geometry first with
-    :meth:`ORNLPhantom.volume_check`.
+    :meth:`ornl_phantom.volume_check`.
     """
     from .csg import parse_csg_input
     from .ornl import ornl_file, organ_cells_of
@@ -561,7 +562,8 @@ class _ProgressBar:
 
     Uses ``tqdm`` (notebook widget or terminal) when it is installed, else draws its
     own one-line bar on stderr with carriage returns. PHITS reports only at the end of a
-    batch; between two reports :meth:`tick` keeps the clock moving and the text says which
+    batch; between two reports :meth:`tick` keeps the clock moving, moves the bar on at the
+    mean speed of the finished batches (never past the end of the running batch) and says which
     batch is running.
     """
 
@@ -570,7 +572,7 @@ class _ProgressBar:
     def __init__(self, total, label, batches=None):
         self.total, self.label, self.n, self.batch = total, label, 0, 0
         self.batches, self.started, self.early = batches, False, False
-        self.t0 = self._drawn = time.time()
+        self.t0 = self._drawn = self._t_start = self._t_batch = time.time()
         self._tqdm = None
         self._live = _is_live(sys.stderr)
         try:
@@ -592,17 +594,28 @@ class _ProgressBar:
             return f"{self.batch}{of} batches done"
         if self.batch or self.started:
             return f"batch {self.batch + 1}{of} running"
-        return "initializing"
+        return "initializing: PHITS reads the geometry and data"
+
+    @property
+    def shown(self):
+        """Histories to show now: those reported, plus an estimate for the running batch."""
+        if not self.batch or not self._live or (self.batches and self.batch >= self.batches):
+            return self.n
+        per_batch, seconds = self.n / self.batch, (self._t_batch - self._t_start) / self.batch
+        if seconds <= 0:
+            return self.n
+        part = min((time.time() - self._t_batch) / seconds, 0.95)
+        return int(self.n + part * per_batch)
 
     def update(self, ncas, batch):
         if ncas <= self.n:
             return
-        step, self.n = ncas - self.n, ncas
+        self.n = ncas
         self.batch, self.started = max(self.batch, batch), True
-        self._drawn = time.time()
+        self._drawn = self._t_batch = time.time()
         if self._tqdm is not None:
             self._tqdm.set_postfix_str(self.status, refresh=False)
-            self._tqdm.update(step)
+            self._tqdm.update(max(self.n - self._tqdm.n, 0))
         else:
             self._draw()
 
@@ -610,6 +623,9 @@ class _ProgressBar:
         """PHITS has read its data and started the first batch."""
         if not self.started:
             self.started = True
+            self._t_start = self._t_batch = time.time()
+            if self._tqdm is not None:
+                self._tqdm.last_print_t = self._t_start      # no loading time in the speed
             self._refresh()
 
     def tick(self):
@@ -622,18 +638,22 @@ class _ProgressBar:
     def _refresh(self):
         self._drawn = time.time()
         if self._tqdm is not None:
-            self._tqdm.set_postfix_str(self.status)
+            self._tqdm.set_postfix_str(self.status, refresh=False)
+            self._tqdm.update(max(self.shown - self._tqdm.n, 0))
+            self._tqdm.refresh()
         else:
             self._draw()
 
     def _draw(self, end=""):
         dt = time.time() - self.t0
         if self.total:
-            f = min(self.n / self.total, 1.0)
+            n = self.shown
+            f = min(n / self.total, 1.0)
             w = 30
             bar = "#" * int(round(w * f)) + "-" * (w - int(round(w * f)))
-            eta = f", ETA {_fmt_time(dt / f - dt)}" if 0 < f < 1 else ""
-            s = (f"\r{self.label}: [{bar}] {100 * f:5.1f}% {self.n:,}/{self.total:,} histories"
+            run = time.time() - self._t_start           # without the loading time before batch 1
+            eta = f", ETA {_fmt_time(run / f - run)}" if 0 < f < 1 else ""
+            s = (f"\r{self.label}: [{bar}] {100 * f:5.1f}% {n:,}/{self.total:,} histories"
                  f" ({self.status}, {_fmt_time(dt)}{eta})")
         else:
             s = f"\r{self.label}: {self.n:,} histories ({self.status}, {_fmt_time(dt)})"
@@ -654,10 +674,10 @@ class _ProgressBar:
                 t.container.children[1].max = self.total       # the notebook widget
             except Exception:
                 pass
+            t.n = self.n                            # the reported histories, not the estimate
             if ok:
                 t.set_postfix_str(self.status, refresh=False)
-                t.update(self.n - t.n)
-                t.refresh()
+            t.refresh()
             t.close()
             return
         self._draw(end="\n")
@@ -681,9 +701,9 @@ def run_phits(inp, phits_path=None, cwd=None, timeout=None, quiet=True, progress
     ``maxcas x maxbch`` (from the input's [Parameters]), the batch number, the elapsed
     time and an estimate of the time left. It follows the ``bat[ n] ncas = ...`` lines
     PHITS prints after each batch, and ``batch.out`` (or ``file(22)``) as a fallback when
-    the console output is buffered. The bar moves once per batch, so give a run several
-    batches (``maxbch``) for a smooth bar; in between, the clock runs on and the text says
-    which batch is running. Uses ``tqdm`` when installed.
+    the console output is buffered. During a batch the bar moves on at the mean speed of the
+    batches before it, so it needs several batches (``maxbch``): a run of one batch gives no
+    news until it ends. Uses ``tqdm`` when installed.
 
     Parameters
     ----------
@@ -836,15 +856,21 @@ def _run_process(cmd, cwd, env, timeout, quiet, inp, progress, label=None):
             t_start = None
         bar = _ProgressBar(total, label or f"PHITS {inp.name}", maxbch)
     lines, lock = [], threading.Lock()
+    news = queue.SimpleQueue()          # only this thread draws the bar, the reader never waits
 
     def seen(line):
-        m = _BAT_RE.search(line) if bar is not None else None
-        if m:
+        if bar is not None and (_BAT_RE.search(line) or "start calculation" in line):
+            news.put(line)
+
+    def show():
+        while not news.empty():
+            line = news.get()
+            m = _BAT_RE.search(line)
             with lock:
-                bar.update(int(float(m.group(2))), int(m.group(1)))
-        elif bar is not None and "start calculation" in line:
-            with lock:
-                bar.start()
+                if m:
+                    bar.update(int(float(m.group(2))), int(m.group(1)))
+                else:
+                    bar.start()
 
     proc = subprocess.Popen(cmd, cwd=cwd, env=env, text=True, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, bufsize=1,
@@ -882,9 +908,11 @@ def _run_process(cmd, cwd, env, timeout, quiet, inp, progress, label=None):
                 try:                              # fallback: PHITS rewrites batch.out each batch
                     st = batch_path.stat()
                     if t_start is None or st.st_mtime > t_start:
+                        t_start = st.st_mtime
                         seen(batch_path.read_text(errors="replace"))
                 except OSError:
                     pass
+                show()
                 with lock:
                     bar.tick()
             if deadline is not None and time.time() > deadline:
@@ -892,6 +920,8 @@ def _run_process(cmd, cwd, env, timeout, quiet, inp, progress, label=None):
                 t.join(2)
                 raise subprocess.TimeoutExpired(cmd, timeout, output="".join(lines))
         t.join(5)                                 # drain the rest of the console output
+        if bar is not None:
+            show()
         ok = proc.returncode == 0
     except KeyboardInterrupt:
         _kill_tree(proc)

@@ -16,7 +16,7 @@ def test_csda_range_against_pstar():
 
 
 def test_water_inputs(tmp_path):
-    b = pk.ProtonBeam(energy=150, energy_spread=0.01, spot_sigma=0.3)
+    b = pk.proton_beam(energy=150, energy_spread=0.01, spot_sigma=0.3)
     f = pk.write_water_input(tmp_path / "p150.inp", b, let=True, lateral=True)
     t = f.read_text()
     assert "rpp  -15.0000 15.0000  -15.0000 15.0000  0.0 30.0000" in t      # 30 cm cube
@@ -24,9 +24,9 @@ def test_water_inputs(tmp_path):
                 "s-type =  13", "e-type =   2", "file =  p150_idd.out", "[ T-LET ]"):
         assert key in t
     assert "r1 =  0.70646" in t or "r1 =  0.70645" in t
-    cyl = pk.write_water_input(tmp_path / "c.inp", b, pk.WaterPhantom("cylinder", (20, 20, 25)))
+    cyl = pk.write_water_input(tmp_path / "c.inp", b, pk.water_phantom("cylinder", (20, 20, 25)))
     assert "rcc  0 0 0   0 0 25.0000   10.0000" in cyl.read_text()
-    multi = pk.write_water_input(tmp_path / "m.inp", [(b, 0.7), (pk.ProtonBeam(120), 0.3)])
+    multi = pk.write_water_input(tmp_path / "m.inp", [(b, 0.7), (pk.proton_beam(120), 0.3)])
     assert multi.read_text().count("<source> =") == 2
     files = pk.write_bragg_library(tmp_path / "lib", [100, 150.5])
     assert [p.name for p in files] == ["p100_000.inp", "p150_500.inp"]
@@ -75,7 +75,7 @@ def test_bragg_metrics_and_model():
 
 def test_sobp_from_model_and_phits_files(tmp_path):
     E = pk.sobp_energies(10, 15)
-    lib = pk.BraggLibrary.from_bortfeld(E)
+    lib = pk.bragg_library.from_bortfeld(E)
     plan = pk.design_sobp(lib, 10, 15)
     assert plan.metrics["flatness"] < 0.01
     assert plan.metrics["distal_90"] > 15 - 0.05
@@ -84,9 +84,9 @@ def test_sobp_from_model_and_phits_files(tmp_path):
     edges = np.arange(0, 20.01, 0.1)
     zc = 0.5 * (edges[1:] + edges[:-1])
     for e in E[::3]:
-        inp = pk.write_water_input(tmp_path / f"p{e}" / f"p{e}.inp", pk.ProtonBeam(float(e)))
+        inp = pk.write_water_input(tmp_path / f"p{e}" / f"p{e}.inp", pk.proton_beam(float(e)))
         _write_phits_1d(inp.with_name(inp.stem + "_idd.out"), edges, pk.bortfeld_bragg(zc, e),
                         np.full(len(zc), 0.02))
-    lib2 = pk.BraggLibrary.from_phits(tmp_path)
+    lib2 = pk.bragg_library.from_phits(tmp_path)
     assert np.allclose(lib2.energies, np.sort(E[::3]))
     assert lib2.dose.shape == (len(E[::3]), len(zc))

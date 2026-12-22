@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .naming import LabelDict
+from .naming import label_dict
 
 __all__ = ["plot_3d", "organ_meshes", "cluster_decimate", "plot_bsa_3d", "bsa_meshes"]
 
@@ -126,7 +126,7 @@ def plot_3d(ph, include=None, exclude=None, include_groups=None, exclude_groups=
 
     Parameters
     ----------
-    ph : MRCPPhantom, VoxelPhantom or ORNLPhantom
+    ph : mrcp_phantom, voxel_phantom or ornl_phantom
     include, exclude, include_groups, exclude_groups
         Tissue selection, as in :func:`phitskit.plot_projection`.
     color_by : {"group", "organ", "value"}
@@ -203,7 +203,7 @@ def plot_3d(ph, include=None, exclude=None, include_groups=None, exclude_groups=
             else:
                 t = ((np.log10(val) if log else val) - vmin) / ((vmax - vmin) or 1)
                 col = sample_colorscale(cmap, [float(np.clip(t, 0, 1))])[0]
-        op = (LabelDict(opacity).get(m["name"], 1.0) if isinstance(opacity, dict)
+        op = (label_dict(opacity).get(m["name"], 1.0) if isinstance(opacity, dict)
               else (opacity or 1.0))
         names = sorted({ph.organs[i].name for i in m["ids"]})
         hover = m["name"] if per_organ else (m["name"] + "<br>" + "<br>".join(names[:12])
@@ -298,7 +298,7 @@ def bsa_meshes(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, n_ph
 
     Parameters
     ----------
-    bsa : KansaiBSA, ArdanaSardjonoBSA or BSAModel
+    bsa : kansai_bsa, ardana_sardjono_bsa or bsa_model
     exclude : iterable of str
         Material keys that are not drawn (default air and vacuum).
     cutaway : float
@@ -383,14 +383,14 @@ def plot_bsa_3d(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, opa
                 title=True, include=None):
     """Interactive 3D view of a BNCT beam shaping assembly: rotate, zoom, hide materials.
 
-    The assembly is coaxial, so every cell boundary of :meth:`BSAModel.table` is turned about
+    The assembly is coaxial, so every cell boundary of :meth:`bsa_model.table` is turned about
     the beam axis. A wedge of ``cutaway`` degrees is removed to show the layers; each
     material is one Plotly ``Mesh3d`` trace, so clicking a legend entry hides it and hovering
     shows the material, its density and the parts made of it.
 
     Parameters
     ----------
-    bsa : KansaiBSA, ArdanaSardjonoBSA or BSAModel
+    bsa : kansai_bsa, ardana_sardjono_bsa or bsa_model
     exclude : iterable of str
         Material keys not drawn (default ``("air", "void")``). The keys of a BSA are in the
         ``key`` column of ``bsa.materials()``, e.g. ``"Pb"``, ``"Al"``, ``"PbF2"``,

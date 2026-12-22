@@ -2,7 +2,7 @@
 
 ## Mesh
 
-::: phitskit.tetmesh.TetMesh
+::: phitskit.tetmesh.tet_mesh
 
 ::: phitskit.tetmesh.read_node
 

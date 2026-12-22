@@ -1,6 +1,6 @@
 # Organs
 
-::: phitskit.organs.Organ
+::: phitskit.organs.organ
 
 ::: phitskit.organs.tissue_group
 
@@ -24,4 +24,4 @@
 
 ::: phitskit.naming.label_key
 
-::: phitskit.naming.LabelDict
+::: phitskit.naming.label_dict

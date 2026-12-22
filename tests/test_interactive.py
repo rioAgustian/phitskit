@@ -77,6 +77,6 @@ def test_plot_bsa_3d_material_names():
     for names in ({"Pb": 0.35, "polyethylene": 0.2}, {"pb": 0.35, "pe": 0.2}):
         op = {t.name: t.opacity for t in bsa.plot_3d(opacity=names).data if t.type == "mesh3d"}
         assert op["Lead"] == 0.35 and op["Polyethylene"] == 0.2 and op["Iron"] == 1.0
-    assert pk.Segment(1.0, "pb", "x").material == "Pb"
+    assert pk.bsa_segment(1.0, "pb", "x").material == "Pb"
     only = bsa.plot_3d(include="Pb")
     assert {t.name for t in only.data if t.type == "mesh3d"} == {"Lead"}

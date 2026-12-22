@@ -110,7 +110,7 @@ def test_projection_and_surface(vdir):
 
 def test_load_phantom_dispatch(vdir):
     v = pk.load_phantom("voxel", "AM", voxel_dir=vdir, cache=False, verbose=False)
-    assert isinstance(v, pk.VoxelPhantom) and v.label == "ICRP110-AM"
+    assert isinstance(v, pk.voxel_phantom) and v.label == "ICRP110-AM"
 
 
 def test_write_voxel_input(vdir, tmp_path):

@@ -1,9 +1,9 @@
 """High-level phantom classes.
 
-* :class:`MRCPPhantom` - ICRP Publication 145 mesh-type phantoms (tetrahedral, PHITS ``LAT=3``)
-* :class:`~phitskit.voxel.VoxelPhantom` - ICRP Publication 110 voxel phantoms (PHITS ``lat=1``)
+* :class:`mrcp_phantom` - ICRP Publication 145 mesh-type phantoms (tetrahedral, PHITS ``LAT=3``)
+* :class:`~phitskit.voxel.voxel_phantom` - ICRP Publication 110 voxel phantoms (PHITS ``lat=1``)
 
-Both share :class:`PhantomBase`, so the organ table and every plotting method work
+Both share :class:`phantom_base`, so the organ table and every plotting method work
 the same way for either phantom type.
 """
 from __future__ import annotations
@@ -13,17 +13,17 @@ from pathlib import Path
 
 import numpy as np
 
-from .organs import GROUP_COLORS, TISSUE_GROUPS, Organ, build_organ_table
+from .organs import GROUP_COLORS, TISSUE_GROUPS, organ, build_organ_table
 from .paths import mrcp_files
-from .tetmesh import TetMesh
+from .tetmesh import tet_mesh
 
-__all__ = ["PhantomBase", "MRCPPhantom", "load_mrcp", "load_phantom"]
+__all__ = ["phantom_base", "mrcp_phantom", "load_mrcp", "load_phantom"]
 
 
-class PhantomBase:
+class phantom_base:
     """Organ bookkeeping, colors and plotting shared by MRCP and voxel phantoms."""
 
-    organs: dict[int, Organ]
+    organs: dict[int, organ]
     sex: str
     kind = "base"
 
@@ -132,7 +132,7 @@ class PhantomBase:
         return plot_organ_3d(self, organs, ax=ax, **kw)
 
 
-class MRCPPhantom(PhantomBase):
+class mrcp_phantom(phantom_base):
     """An MRCP adult male (``"AM"``) or female (``"AF"``) phantom.
 
     Examples
@@ -145,7 +145,7 @@ class MRCPPhantom(PhantomBase):
 
     kind = "mrcp"
 
-    def __init__(self, mesh: TetMesh, organs: dict[int, Organ], sex: str = "AM",
+    def __init__(self, mesh: tet_mesh, organs: dict[int, organ], sex: str = "AM",
                  files: dict[str, Path] | None = None):
         self.mesh = mesh
         self.organs = organs
@@ -153,20 +153,20 @@ class MRCPPhantom(PhantomBase):
         self.files = files or {}
         for u in np.unique(mesh.tags).tolist():  # tags without a .cell entry
             if u not in self.organs:
-                self.organs[u] = Organ(id=u, name=f"organ_{u}")
+                self.organs[u] = organ(id=u, name=f"organ_{u}")
 
     @classmethod
     def load(cls, sex: str = "AM", phits_path: str | os.PathLike | None = None,
              phantom_dir: str | os.PathLike | None = None, cache=True, verbose=True):
         """Load from a PHITS installation; same arguments as :func:`load_mrcp`."""
         f = mrcp_files(sex, phantom_dir=phantom_dir, phits_path=phits_path)
-        mesh = TetMesh.load(f["node"], f["ele"], cache=cache, verbose=verbose)
+        mesh = tet_mesh.load(f["node"], f["ele"], cache=cache, verbose=verbose)
         organs = build_organ_table(f["cell"], f["material"])
         return cls(mesh, organs, sex=sex.upper(), files=f)
 
     def __repr__(self):
         b = self.mesh.bounds
-        return (f"<MRCPPhantom {self.sex}: {self.mesh.n_tets:,} tetrahedra, "
+        return (f"<mrcp_phantom {self.sex}: {self.mesh.n_tets:,} tetrahedra, "
                 f"{self.mesh.n_nodes:,} nodes, {len(self.organs)} organs/tissues, "
                 f"bbox x[{b[0,0]:.1f},{b[1,0]:.1f}] y[{b[0,1]:.1f},{b[1,1]:.1f}] "
                 f"z[{b[0,2]:.1f},{b[1,2]:.1f}] cm>")
@@ -212,18 +212,18 @@ def load_mrcp(sex: str = "AM", phits_path=None, phantom_dir=None, cache=True, ve
 
     Returns
     -------
-    MRCPPhantom
+    mrcp_phantom
     """
-    return MRCPPhantom.load(sex, phits_path=phits_path, phantom_dir=phantom_dir,
+    return mrcp_phantom.load(sex, phits_path=phits_path, phantom_dir=phantom_dir,
                             cache=cache, verbose=verbose)
 
 
 def load_phantom(kind: str = "mrcp", sex: str = "AM", phits_path=None, **kw):
     """Load either ICRP phantom shipped with PHITS.
 
-    ``kind="mrcp"`` -> ICRP 145 mesh-type phantom (:class:`MRCPPhantom`);
-    ``kind="voxel"`` -> ICRP 110 voxel phantom (:class:`~phitskit.voxel.VoxelPhantom`);
-    ``kind="ornl"`` -> ORNL stylized phantom (:class:`~phitskit.ornl.ORNLPhantom`); then
+    ``kind="mrcp"`` -> ICRP 145 mesh-type phantom (:class:`mrcp_phantom`);
+    ``kind="voxel"`` -> ICRP 110 voxel phantom (:class:`~phitskit.voxel.voxel_phantom`);
+    ``kind="ornl"`` -> ORNL stylized phantom (:class:`~phitskit.ornl.ornl_phantom`); then
     ``sex`` is the phantom name (``"NEWB"`` ... ``"AMALE"``) and ``ornl_dir=`` is needed
     unless ``ORNL_PHANTOMS`` is set.
     """
@@ -239,3 +239,8 @@ def load_phantom(kind: str = "mrcp", sex: str = "AM", phits_path=None, **kw):
 
         return load_ornl(sex, **kw)
     raise ValueError("kind must be 'mrcp', 'voxel' or 'ornl'")
+
+
+# CamelCase names of phitskit < 0.16, kept as aliases
+PhantomBase = phantom_base
+MRCPPhantom = mrcp_phantom

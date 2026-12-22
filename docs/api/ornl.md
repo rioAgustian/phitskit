@@ -4,7 +4,7 @@
 
 ::: phitskit.ornl.load_ornl
 
-::: phitskit.ornl.ORNLPhantom
+::: phitskit.ornl.ornl_phantom
     options:
       inherited_members: false
       members: [check, slice_labels, refine_projection, volume_check, label]
@@ -30,10 +30,10 @@
 
 ::: phitskit.csg.parse_csg_input
 
-::: phitskit.csg.CSGModel
+::: phitskit.csg.csg_model
 
-::: phitskit.csg.Surface
+::: phitskit.csg.csg_surface
 
-::: phitskit.csg.CellDef
+::: phitskit.csg.csg_cell
 
 ::: phitskit.csg.phits_sections

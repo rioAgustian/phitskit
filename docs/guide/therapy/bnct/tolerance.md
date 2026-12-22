@@ -22,7 +22,7 @@ is compared with single-session limits from four sets:
 import phitskit as pk
 
 res = pk.simulate_bnct(pk.load_dump("kansai"), pk.load_mrcp("AM"), angle=90, tilt=30, tumor=tum)
-proto = pk.BNCTProtocol()
+proto = pk.bnct_protocol()
 
 t = res.prescription_time(20.0, proto, "GTV", "D90")   # minutes for GTV D90 = 20 Gy-Eq
 chk = res.tolerance_check(proto, minutes=t)
@@ -58,7 +58,7 @@ separate organs in the MRCP).
 ## Your own limits
 
 ```python
-mine = pk.ToleranceLimit("tongue", match=r"tongue", value=8.0, metric="max",
+mine = pk.tolerance_limit("tongue", match=r"tongue", value=8.0, metric="max",
                          effect="dysgeusia", source="my protocol", set="mine")
 res.tolerance_check(proto, t, limits=pk.TOLERANCE_LIMITS + [mine])
 pk.tolerance_table()                     # every bundled limit as a table

@@ -6,9 +6,9 @@ from test_bnct_dose import phantom, phantom_dir  # noqa: F401
 
 
 def test_tumour_sphere_alias():
-    with pytest.warns(DeprecationWarning, match="TumorSphere"):
+    with pytest.warns(DeprecationWarning, match="tumor_sphere"):
         t = pk.TumourSphere(centre=(1, 2, 3), gtv_radius=1.0)
-    assert isinstance(t, pk.TumorSphere)
+    assert isinstance(t, pk.tumor_sphere)
     assert t.center == (1.0, 2.0, 3.0)
     with pytest.warns(DeprecationWarning, match="center"):
         assert t.centre == t.center
@@ -16,7 +16,7 @@ def test_tumour_sphere_alias():
 
 def test_protocol_fields():
     with pytest.warns(DeprecationWarning):
-        p = pk.BNCTProtocol(tumour_to_blood=4.0, cbe_tumour=4.0)
+        p = pk.bnct_protocol(tumour_to_blood=4.0, cbe_tumour=4.0)
     assert p.tumor_to_blood == 4.0 and p.cbe_tumor == 4.0
     with pytest.warns(DeprecationWarning):
         assert p.tumour_to_blood == 4.0
@@ -27,7 +27,7 @@ def test_protocol_fields():
 
 def test_both_names_is_an_error():
     with pytest.raises(TypeError, match="both"):
-        pk.BNCTProtocol(tumour_to_blood=4.0, tumor_to_blood=3.0)
+        pk.bnct_protocol(tumour_to_blood=4.0, tumor_to_blood=3.0)
 
 
 def test_let_centre_keyword():
@@ -45,7 +45,7 @@ def test_runs_of_0_11_still_load(phantom_dir, phantom, tmp_path, monkeypatch):
     from test_bnct_dose import FAKE, FakeSpectrum
 
     monkeypatch.setenv("PHITSPATH", str(FAKE))
-    tum = pk.TumorSphere((0.0, 0.0, 0.0), gtv_radius=1.0, ctv_margin=0.5, ptv_margin=0.5)
+    tum = pk.tumor_sphere((0.0, 0.0, 0.0), gtv_radius=1.0, ctv_margin=0.5, ptv_margin=0.5)
     kw = dict(direction="+x", tumor=tum, radius=3.0, histories=1000, folder=tmp_path / "t",
               verbose=False)
     first = pk.simulate_bnct(FakeSpectrum(), phantom, **kw)
