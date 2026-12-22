@@ -121,6 +121,10 @@ tqdm bar, which looks better in Jupyter. To print the full PHITS console output 
 or set the environment variable `PHITSKIT_PROGRESS=0` for every run (useful for logs and batch
 jobs).
 
+On Windows, a script that prints a summary into a file (`python run.py > log.txt`, or a Task
+Scheduler job) needs `PYTHONIOENCODING=utf-8` for symbols such as φ; without it, `print` stops with
+a `UnicodeEncodeError`. Jupyter is not affected.
+
 ### Stopping a PHITS run
 
 Use **Interrupt kernel** in Jupyter (the ■ button, or `I`, `I` in command mode), or Ctrl+C in
