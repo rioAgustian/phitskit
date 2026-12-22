@@ -3,8 +3,10 @@
 `pk.simulate_bnct` puts the beam of either BSA (Kansai or the optimized Ardana & Sardjono) on
 any phitskit phantom and scores the mean absorbed dose of every organ, split into the BNCT dose
 components. A spherical tumor with adjustable center, GTV size and CTV and PTV margins adds
-target doses and dose-volume histograms. RBE and CBE weighting is applied afterwards, so one
-PHITS run serves any boron concentration, tumor-to-blood ratio and weighting factor.
+target doses and dose-volume histograms. RBE and CBE weighting is applied afterwards. By default
+the boron dose is scaled afterwards too, so one PHITS run serves any boron concentration; the
+real concentrations can also be put in the transport (see
+[scaled or explicit boron](#scaled-or-explicit-boron)).
 
 The beam is best given as a ready-made dump of the BSA, `pk.load_dump("kansai")` or
 `pk.load_dump("ardana-sardjono")`: see [dump sources and neutron spectra](dumps.md) for the
@@ -433,10 +435,35 @@ PHITS `[T-Deposit]` with the `mother` parameter and the kerma approximation (`ne
 | `other` | neutron kerma of all other nuclei (O, C, P, Ca ...) | `rbe_hydrogen` |
 | `photon` | photon kerma: beam photons and capture gamma rays | `rbe_photon` = 1.0 |
 
-Every organ material given by mass fractions gets 1 ppm of 10B (`boron_ref_ppm`), too little
-to change the neutron field, and the boron dose is scaled to each organ's concentration
-afterwards. Materials given by atom fractions (air, the source cell of the ORNL inputs) are
-left as they are.
+### Scaled or explicit boron
+
+`simulate_bnct` can treat the boron in two ways:
+
+| `boron_method` | 10B in the PHITS materials | One run serves |
+|---|---|---|
+| `"scaled"` (default) | 1 ppm in every tissue (`boron_ref_ppm`); the boron dose is multiplied by the concentrations of the protocol afterwards | every concentration, ratio, CBE and RBE |
+| `"explicit"` | the concentration of `protocol` in every organ, and the tumor concentration in the GTV, which becomes a region of its own | one set of concentrations; CBE and RBE can still be changed |
+
+```python
+proto = pk.BNCTProtocol(blood_ppm=25, tumor_to_blood=3.5)
+res = pk.simulate_bnct(beam, ph, angle=60, tilt=20, tumor=tum,
+                       boron_method="explicit", protocol=proto)
+res.target_table(proto)
+```
+
+The boron dose is flux times concentration, so scaling is exact as long as the boron does not
+change the flux. Real boron absorbs thermal neutrons, which `"scaled"` leaves in the field: it
+overestimates the dose, more so at high concentrations and in large tumors.
+
+- The tumor concentration is put in the GTV only; the CTV and PTV margins hold the
+  concentration of their organs. `target_table` still weights all three volumes with the tumor
+  concentration.
+- In an ORNL phantom each part of the GTV keeps the tissue it lies in. In an MRCP phantom the
+  GTV is one sphere of the tissue of its main organ (a warning tells when less than 95 % of it
+  lies there). The ICRP 110 voxel phantoms support `"scaled"` only.
+- Evaluating an explicit run with a protocol of other concentrations gives a warning.
+
+Materials given by atom fractions (air, the source cell of the ORNL inputs) get no boron.
 
 ## Boron uptake and weighting
 
