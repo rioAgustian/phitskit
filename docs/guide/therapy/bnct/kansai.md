@@ -125,7 +125,7 @@ IAEA criteria:
 Pass `limits="tecdoc1223"` or your own dict (same form as `pk.BEAM_LIMITS`). The relative error
 of each ratio is `sqrt(rA² + rB²)`. The table gives the value, its relative error, the value moved
 by `k` standard deviations towards failing (`adjusted`) and whether the value meets the limit
-(`pass`). If `adjusted` meets the limit too, statistics do not put the result in doubt. The table
+(`pass`; `"undetermined"` if the run counted nothing for it, so it needs more histories). If `adjusted` meets the limit too, statistics do not put the result in doubt. The table
 and `res.summary()` show the symbols φ_epi, φ_th/φ_epi, J/φ, D_f/φ and D_γ/φ; the keys above are
 those of `res.beam_quality()` and of a limits dict. `res.beam_quality()` returns the same five values as
 `(value, rel_err)` pairs.
