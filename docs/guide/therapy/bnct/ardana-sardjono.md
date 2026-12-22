@@ -3,7 +3,8 @@
 phitskit includes the Bayesian-optimized version of the beam shaping assembly (BSA) of
 **Ardana & Sardjono (2017)**. The baseline layout was optimized over nine dimensions with a
 multi-fidelity Tree-structured Parzen Estimator search (Optuna, PHITS with weight windows)
-against the five IAEA free-beam criteria. The default is the best compromise design, **R-0223**.
+against the five IAEA free-beam criteria. phitskit offers the best
+compromise design of that search, **R-0223**.
 
 ![Optimized Ardana & Sardjono BSA](../../../images/ardana_sardjono_bsa_section.png)
 
@@ -30,7 +31,7 @@ bsa.plot_3d()                                 # interactive 3D cut-away
 
 res = pk.simulate_bsa(bsa, histories=10_000_000)   # T-WWG step, then the main run
 print(res.summary())                          # includes the published R-0223 values
-res.criteria()                                # the five IAEA criteria, errors, k-sigma margins
+res.criteria()                                # the five IAEA criteria with errors and limits
 ```
 
 Every tool for the Kansai BSA works the same way: `write_bsa_input`, `simulate_bsa`,
@@ -53,13 +54,7 @@ The parameters keep the names used in the optimization (`var_1` ... `var_9`, in 
 | `var_8` | Pb gamma shield radial thickness | 7.598 |
 | `var_9` | Pb gamma shield axial thickness (aperture length) | 22.8 |
 
-Other designs of the search load by label or from their variables:
-
-```python
-pk.load_bsa("S1-0307")                                  # labels in pk.ArdanaSardjonoBSA.DESIGNS
-pk.ArdanaSardjonoBSA.from_vars([57.69, 24.96, 10.15, 0.7202, 5.862, 22.41, 37.24, 7.133, 7.955])
-pk.ArdanaSardjonoBSA(var_1=60.0, var_6=25.0)            # or change any dimension
-```
+R-0223 is the only design phitskit offers.
 
 `reflector_is_margin=True` (default) reads `var_7` as a radial margin, so the reflector radius
 is `var_6 + var_7` (59.04 cm for R-0223). `False` uses `var_7` as the reflector radius itself.
@@ -72,7 +67,7 @@ is `var_6 + var_7` (59.04 cm for R-0223). `False` uses `var_7` as the reflector 
 starts 35 cm upstream. The cone is a single one-sheet `kz` surface: apex
 `z = (var_6 (var_1+var_2+var_3) - 5 var_1) / (var_6 - 5)` and `tan²θ = ((var_6 - 5)/(var_2 + var_3))²`.
 For this, `Segment` gained `r_out_hi` (a tapered outer boundary), and `BSAModel` gained
-`surroundings="void"`. `csg_check()` finds no gaps or overlaps for R-0223, for S1-0307 and with
+`surroundings="void"`. `csg_check()` finds no gaps or overlaps for R-0223 with
 either reading of `var_7`.
 
 | Material | Density (g/cm³) | Composition |

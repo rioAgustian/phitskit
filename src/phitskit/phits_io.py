@@ -6,6 +6,7 @@ geometry boundaries, ``#`` is not used as a comment in [cell]/[surface], and
 """
 from __future__ import annotations
 
+import contextlib
 import os
 import re
 import shutil
@@ -506,6 +507,16 @@ def set_threads(inp, threads: int | None):
     return inp
 
 
+def say(text):
+    """``print`` that cannot fail on symbols (φ, ²): on a Windows console or log file with an old
+    code page they are replaced by ``?``, so a finished run is never lost to a print."""
+    try:
+        print(text, flush=True)
+    except UnicodeEncodeError:
+        enc = getattr(sys.stdout, "encoding", None) or "ascii"
+        print(text.encode(enc, "replace").decode(enc), flush=True)
+
+
 _BAT_RE = re.compile(r"bat\[\s*(\d+)\s*\]\s*ncas\s*=\s*([\d.Ee+-]+)")
 
 
@@ -535,35 +546,85 @@ def _run_plan(inp):
             m.group(1) if m else "batch.out")
 
 
+def _is_live(stream):
+    """True when a redrawn line is seen as one line: a terminal or a Jupyter cell, not a log."""
+    if type(stream).__module__.split(".")[0] == "ipykernel":
+        return True
+    try:
+        return bool(stream.isatty())
+    except Exception:
+        return False
+
+
 class _ProgressBar:
     """Text progress bar for a PHITS run: histories done out of maxcas x maxbch.
 
     Uses ``tqdm`` (notebook widget or terminal) when it is installed, else draws its
-    own one-line bar on stderr with carriage returns.
+    own one-line bar on stderr with carriage returns. PHITS reports only at the end of a
+    batch; between two reports :meth:`tick` keeps the clock moving and the text says which
+    batch is running.
     """
 
-    def __init__(self, total, label):
+    TICK = 1.0          # seconds between two redraws without news from PHITS
+
+    def __init__(self, total, label, batches=None):
         self.total, self.label, self.n, self.batch = total, label, 0, 0
-        self.t0 = time.time()
+        self.batches, self.started, self.early = batches, False, False
+        self.t0 = self._drawn = time.time()
         self._tqdm = None
+        self._live = _is_live(sys.stderr)
         try:
             from tqdm.auto import tqdm
             self._tqdm = tqdm(total=total, desc=label, unit="hist", unit_scale=True,
-                              dynamic_ncols=True, leave=True)
+                              dynamic_ncols=True, leave=True, postfix=self.status)
+            self._tqdm.set_postfix_str(self.status)
         except Exception:
+            self._tqdm = None
             self._draw()
+
+    @property
+    def status(self):
+        """What PHITS is doing now, e.g. ``"batch 3 of 100 running"``."""
+        of = f" of {self.batches}" if self.batches else ""
+        if self.early:
+            return f"finished early after batch {self.batch}{of}"
+        if self.batches and self.batch >= self.batches:
+            return f"{self.batch}{of} batches done"
+        if self.batch or self.started:
+            return f"batch {self.batch + 1}{of} running"
+        return "initializing"
 
     def update(self, ncas, batch):
         if ncas <= self.n:
             return
-        self.batch = max(self.batch, batch)
+        step, self.n = ncas - self.n, ncas
+        self.batch, self.started = max(self.batch, batch), True
+        self._drawn = time.time()
         if self._tqdm is not None:
-            self._tqdm.update(ncas - self.n)
-            self._tqdm.set_postfix_str(f"batch {self.batch}", refresh=False)
-            self.n = ncas
-            return
-        self.n = ncas
-        self._draw()
+            self._tqdm.set_postfix_str(self.status, refresh=False)
+            self._tqdm.update(step)
+        else:
+            self._draw()
+
+    def start(self):
+        """PHITS has read its data and started the first batch."""
+        if not self.started:
+            self.started = True
+            self._refresh()
+
+    def tick(self):
+        """Redraw with the current time; does nothing in a log file."""
+        # without tqdm every redraw is kept in the notebook file, so redraw less often there
+        wait = self.TICK if self._tqdm is not None or sys.stderr.isatty() else 5 * self.TICK
+        if self._live and time.time() - self._drawn >= wait:
+            self._refresh()
+
+    def _refresh(self):
+        self._drawn = time.time()
+        if self._tqdm is not None:
+            self._tqdm.set_postfix_str(self.status)
+        else:
+            self._draw()
 
     def _draw(self, end=""):
         dt = time.time() - self.t0
@@ -573,20 +634,32 @@ class _ProgressBar:
             bar = "#" * int(round(w * f)) + "-" * (w - int(round(w * f)))
             eta = f", ETA {_fmt_time(dt / f - dt)}" if 0 < f < 1 else ""
             s = (f"\r{self.label}: [{bar}] {100 * f:5.1f}% {self.n:,}/{self.total:,} histories"
-                 f" (batch {self.batch}, {_fmt_time(dt)}{eta})")
+                 f" ({self.status}, {_fmt_time(dt)}{eta})")
         else:
-            s = f"\r{self.label}: {self.n:,} histories (batch {self.batch}, {_fmt_time(dt)})"
+            s = f"\r{self.label}: {self.n:,} histories ({self.status}, {_fmt_time(dt)})"
         sys.stderr.write(s + " " * 4 + end)
         sys.stderr.flush()
 
     def close(self, ok=True):
+        if ok and self.total and self.n < self.total:
+            if self.batch:                  # PHITS stopped early by itself (stable windows)
+                self.early, self.total = True, self.n
+            else:                           # no batch line was seen
+                self.n = self.total
+                self.batch = self.batches or self.batch
         if self._tqdm is not None:
-            if ok and self.total and self.n < self.total:
-                self._tqdm.update(self.total - self.n)
-            self._tqdm.close()
+            t = self._tqdm
+            t.total = self.total
+            try:
+                t.container.children[1].max = self.total       # the notebook widget
+            except Exception:
+                pass
+            if ok:
+                t.set_postfix_str(self.status, refresh=False)
+                t.update(self.n - t.n)
+                t.refresh()
+            t.close()
             return
-        if ok and self.total:
-            self.n = max(self.n, self.total)
         self._draw(end="\n")
 
 
@@ -600,7 +673,8 @@ def _progress_default():
     return v not in ("0", "false", "no", "off")
 
 
-def run_phits(inp, phits_path=None, cwd=None, timeout=None, quiet=True, progress=None):
+def run_phits(inp, phits_path=None, cwd=None, timeout=None, quiet=True, progress=None,
+              label=None):
     """Run PHITS on ``inp`` and wait for it to finish. Returns the CompletedProcess.
 
     While PHITS runs, a progress bar shows the histories done out of
@@ -608,7 +682,8 @@ def run_phits(inp, phits_path=None, cwd=None, timeout=None, quiet=True, progress
     time and an estimate of the time left. It follows the ``bat[ n] ncas = ...`` lines
     PHITS prints after each batch, and ``batch.out`` (or ``file(22)``) as a fallback when
     the console output is buffered. The bar moves once per batch, so give a run several
-    batches (``maxbch``) for a smooth bar. Uses ``tqdm`` when installed.
+    batches (``maxbch``) for a smooth bar; in between, the clock runs on and the text says
+    which batch is running. Uses ``tqdm`` when installed.
 
     Parameters
     ----------
@@ -626,6 +701,8 @@ def run_phits(inp, phits_path=None, cwd=None, timeout=None, quiet=True, progress
     progress : bool, optional
         Show the progress bar. Default True, or the ``PHITSKIT_PROGRESS`` environment
         variable (``0`` turns it off everywhere, e.g. for batch jobs and logs).
+    label : str, optional
+        Text in front of the bar. Default ``PHITS <input name>``.
 
     Notes
     -----
@@ -655,7 +732,7 @@ def run_phits(inp, phits_path=None, cwd=None, timeout=None, quiet=True, progress
     env = dict(os.environ, PHITSPATH=str(root))
     if progress is None:
         progress = _progress_default()
-    return _run_process(cmd, cwd, env, timeout, quiet, inp, progress)
+    return _run_process(cmd, cwd, env, timeout, quiet, inp, progress, label)
 
 
 def _popen_tree_kwargs():
@@ -665,7 +742,28 @@ def _popen_tree_kwargs():
     return {"start_new_session": True}
 
 
+@contextlib.contextmanager
+def _no_interrupt():
+    """Ignore further interrupts (a second press of the stop button) while PHITS is stopped."""
+    import signal
+
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    old = signal.signal(signal.SIGINT, signal.SIG_IGN)
+    try:
+        yield
+    finally:
+        signal.signal(signal.SIGINT, old if old is not None else signal.default_int_handler)
+
+
 def _kill_tree(proc, grace=3.0):
+    """Stop ``proc`` and its children (:func:`_kill_tree_now`), undisturbed by interrupts."""
+    with _no_interrupt():
+        _kill_tree_now(proc, grace)
+
+
+def _kill_tree_now(proc, grace):
     """Stop ``proc`` and every process it started (PHITS, MPI ranks, OpenMP workers).
 
     Windows: ``taskkill /T /F`` on the process tree (the PowerShell or cmd wrapper, the
@@ -724,7 +822,7 @@ def _kill_tree(proc, grace=3.0):
         pass
 
 
-def _run_process(cmd, cwd, env, timeout, quiet, inp, progress):
+def _run_process(cmd, cwd, env, timeout, quiet, inp, progress, label=None):
     """Popen PHITS, read its console line by line, drive the progress bar, and stop the
     whole process tree on KeyboardInterrupt (Jupyter "Interrupt kernel", Ctrl+C) or timeout."""
     bar = None
@@ -736,7 +834,7 @@ def _run_process(cmd, cwd, env, timeout, quiet, inp, progress):
             t_start = batch_path.stat().st_mtime
         except OSError:
             t_start = None
-        bar = _ProgressBar(total, f"PHITS {inp.name}")
+        bar = _ProgressBar(total, label or f"PHITS {inp.name}", maxbch)
     lines, lock = [], threading.Lock()
 
     def seen(line):
@@ -744,6 +842,9 @@ def _run_process(cmd, cwd, env, timeout, quiet, inp, progress):
         if m:
             with lock:
                 bar.update(int(float(m.group(2))), int(m.group(1)))
+        elif bar is not None and "start calculation" in line:
+            with lock:
+                bar.start()
 
     proc = subprocess.Popen(cmd, cwd=cwd, env=env, text=True, stdout=subprocess.PIPE,
                             stderr=subprocess.STDOUT, stdin=subprocess.DEVNULL, bufsize=1,
@@ -784,6 +885,8 @@ def _run_process(cmd, cwd, env, timeout, quiet, inp, progress):
                         seen(batch_path.read_text(errors="replace"))
                 except OSError:
                     pass
+                with lock:
+                    bar.tick()
             if deadline is not None and time.time() > deadline:
                 _kill_tree(proc)
                 t.join(2)

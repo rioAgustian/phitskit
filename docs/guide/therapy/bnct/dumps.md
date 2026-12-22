@@ -62,7 +62,7 @@ The numbers behind the figure, with the statistical error of each bin:
 ```python
 sp = dump.spectrum()                    # or dump.spectrum(edges=[...]) with your own bins in MeV
 sp.to_dataframe().to_csv("kansai_spectrum.csv")
-sp.e_lo, sp.e_hi, sp.flux, sp.err       # flux in 1/cm2 per source proton
+sp.e_lo, sp.e_hi, sp.flux, sp.err       # flux in 1/cm² per source proton
 dump.flux(0.5e-6, 10e-3)                # epithermal flux and its relative error
 ```
 
@@ -77,7 +77,9 @@ res.plot()
 res.to_dataframe()
 ```
 
-`threads` are OpenMP threads of PHITS. The doses are track-length kerma (`[T-Track]` fluence
+`threads` are OpenMP threads of PHITS (default: all logical cores but two). A dump holds a fixed
+number of source protons, so the whole dump is run by default; `histories=100_000` runs only the
+particles of the first 100,000 protons, for a quick test with larger errors. The doses are track-length kerma (`[T-Track]` fluence
 times the kerma factor), so every particle that crosses a depth bin counts.
 
 ### Weight windows in the phantom (optional)

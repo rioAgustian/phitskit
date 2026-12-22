@@ -110,15 +110,20 @@ PHITS works: histories done out of `maxcas` x `maxbch`, the batch, the elapsed t
 left.
 
 ```text
-PHITS run.inp: [#############-----------------]  43.3% 433,000/1,000,000 histories (batch 13, 2m10s, ETA 2m50s)
+PHITS run.inp: [#############-----------------]  43.3% 433,000/1,000,000 histories (batch 14 of 30 running, 2m10s, ETA 2m50s)
 ```
 
-The bar moves once per batch (PHITS reports progress at the end of each batch), so split a long
+The bar moves once per batch, because PHITS reports progress only at the end of each batch; in
+between, the clock runs on and the text says which batch is running. For a smoother bar split a long
 run into several batches with `maxbch`. With `tqdm` installed (`pip install tqdm`) the bar is a
 tqdm bar, which looks better in Jupyter. To print the full PHITS console output as well, use
 `pk.run_phits(inp, quiet=False)`. To turn the bar off, pass `progress=False` to `pk.run_phits`,
 or set the environment variable `PHITSKIT_PROGRESS=0` for every run (useful for logs and batch
 jobs).
+
+On Windows, a script that prints a summary into a file (`python run.py > log.txt`, or a Task
+Scheduler job) needs `PYTHONIOENCODING=utf-8` for symbols such as φ; without it, `print` stops with
+a `UnicodeEncodeError`. Jupyter is not affected.
 
 ### Stopping a PHITS run
 

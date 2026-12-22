@@ -1,5 +1,29 @@
 # Changelog
 
+## 0.15.1 — unreleased
+
+**Progress and stopping of PHITS runs, simpler BSA tables and names**
+
+- The progress bar of every PHITS run keeps its clock moving between batches and says what PHITS
+  is doing ("initializing", "batch 3 of 100 running"). Before, it stood still until the end of a
+  batch, about 5 minutes with the defaults of `pk.simulate_bsa()`. When PHITS stops early because
+  the weight windows are stable, the bar says so.
+- `pk.simulate_bsa()` splits the main run into up to 100 batches by default (was 10), so the bar
+  moves about every 30 s. Finished runs with the old default are still loaded.
+- Pressing "Interrupt kernel" several times no longer disturbs stopping PHITS.
+
+- `res.summary()` of a BSA run, the BSA references and the dump plot labels write cm² and φ
+  instead of cm2 and phi.
+- `res.criteria()` drops the `margin`, `margin_2sigma` and `pass_2sigma` columns. `pass` compares
+  the value with the limit; `adjusted` is the value moved by `k` standard errors towards failing.
+  The `symbol` column (φ_epi, J/φ, ...) replaces `key`; `res.beam_quality()` keeps its keys.
+- BSA materials go by their real names: `bsa.plot_3d(opacity={"Pb": 0.35, "polyethylene": 0.2})`,
+  also in `include`, `exclude`, `bsa.materials()`, `bsa.model().table()` and `pk.BSA_MATERIALS`.
+  The old lowercase keys (`"pb"`, `"pe"`, `"lifpe"`, ...) are still accepted.
+- `pk.load_bsa()` takes `"kansai"` and `"ardana-sardjono"` (or `"R-0223"`) only; the other aliases
+  (`"ompu"`, `"neucure"`, `"ardana"`, ...) are gone, and the documentation shows R-0223 only.
+- The PHITS inputs are unchanged, so finished runs are still found.
+
 ## 0.15.0 — 2026-12-22
 
 **Real boron concentrations in the transport**

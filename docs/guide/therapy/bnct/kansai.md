@@ -72,7 +72,7 @@ bsa.plot_3d()                               # interactive 3D cut-away
 
 res = pk.simulate_bsa(bsa, histories=10_000_000)   # weight windows, then the main run
 print(res.summary())
-res.criteria()                              # IAEA beam-quality criteria with errors and margins
+res.criteria()                              # IAEA beam-quality criteria with errors and limits
 res.plot_spectrum()                         # flux per lethargy at 1 mA
 res.components                              # thermal / epithermal / fast / photon flux
 ```
@@ -124,8 +124,10 @@ IAEA criteria:
 
 Pass `limits="tecdoc1223"` or your own dict (same form as `pk.BEAM_LIMITS`). The relative error
 of each ratio is `sqrt(rA² + rB²)`. The table gives the value, its relative error, the value moved
-by `k` standard deviations towards failing (`adjusted`), the margin (≥ 1 passes) with and without
-that shift, and the pass flags. `res.beam_quality()` returns the same five values as
+by `k` standard deviations towards failing (`adjusted`) and whether the value meets the limit
+(`pass`). If `adjusted` meets the limit too, statistics do not put the result in doubt. The table
+and `res.summary()` show the symbols φ_epi, φ_th/φ_epi, J/φ, D_f/φ and D_γ/φ; the keys above are
+those of `res.beam_quality()` and of a limits dict. `res.beam_quality()` returns the same five values as
 `(value, rel_err)` pairs.
 
 The current `J` is a `[T-Cross]` tally (`mesh = reg`, `output = current`) from the collimator

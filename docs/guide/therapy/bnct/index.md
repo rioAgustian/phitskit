@@ -8,6 +8,7 @@ criteria, and two-step T-WWG weight windows.
 | | [Kansai BNCT Medical Center](kansai.md) | [Optimized Ardana & Sardjono](ardana-sardjono.md) |
 |---|---|---|
 | Load | `pk.load_bsa("kansai")` | `pk.load_bsa("ardana-sardjono")` |
+| Material names in `plot_3d` | `"Pb"`, `"Fe"`, `"Al"`, `"CaF2"`, `"polyethylene"`, ... | `"Al"`, `"LiF"`, `"PbF2"`, `"Pb"`, `"Bi"`, ... |
 | Origin | clinical NeuCure (C-BENS type) system; dimensions estimated from IAEA CRCP-BOR-002 | Bayesian-optimized design R-0223 |
 
 <div class="grid" markdown>

@@ -59,13 +59,13 @@ BSA_DUMPS: dict = {
 # from estimated dimensions; its free beam has the measured epithermal flux but about 6 times the
 # fast-neutron and gamma kerma per epithermal neutron of the real NeuCure beam. The weights of
 # neutrons above 40 keV and of photons are scaled so that the free beam at the port matches
-# D_f/phi_epi = 6.6e-13 Gy cm2 (NeuCure, IAEA CRCP-BOR-002, 2023) and D_g/phi_epi = 2e-13 Gy cm2
+# D_f/φ_epi = 6.6e-13 Gy cm² (NeuCure, IAEA CRCP-BOR-002, 2023) and D_g/φ_epi = 2e-13 Gy cm²
 # (IAEA limit; no reliable measured NeuCure value is published). Factors from free-beam PHITS
 # runs of the split dump (phitskit 0.13.0, PHITS 3.370): D_f = 6.01e-4 Gy/s below 40 keV and
-# 3.79e-3 Gy/s above at 1 mA, D_g = 1.28e-3 Gy/s, phi_epi = 1.055e9 /cm2/s.
+# 3.79e-3 Gy/s above at 1 mA, D_g = 1.28e-3 Gy/s, φ_epi = 1.055e9 /cm²/s.
 # Since 0.14.1 the neutrons below 40 keV are also scaled, by 0.53, so that the thermal-neutron
 # flux in water (12 cm collimator, 1 mA) matches the measurement of Hu et al., Radiat. Oncol. 16,
-# 243 (2021), Fig. 3: 1.33e9 /cm2/s at 2 cm and 1.05e9 at 4 cm. The model beam gave 1.9 times
+# 243 (2021), Fig. 3: 1.33e9 /cm²/s at 2 cm and 1.05e9 at 4 cm. The model beam gave 1.9 times
 # that, with the measured free-air epithermal flux: its spectrum or angular distribution differs
 # from the real beam. The fast-neutron and photon kerma in air keep their values above (so per
 # epithermal neutron of the calibrated beam they are 1/0.53 times the targets).
@@ -404,7 +404,7 @@ class BeamDump:
         return float(mean), (float(math.sqrt(var) / mean) if mean > 0 else float("nan"))
 
     def flux(self, emin=0.0, emax=np.inf, particle="neutron", radius=None) -> tuple:
-        """``(flux, relative error)`` [1/cm2/source proton] averaged over the beam aperture (or a
+        """``(flux, relative error)`` [1/cm²/source proton] averaged over the beam aperture (or a
         disc of ``radius`` cm) at the exit face, from the surface-crossing estimator
         ``sum(weight / cos) / area``."""
         r = self.port_radius if radius is None else radius
@@ -416,7 +416,7 @@ class BeamDump:
         return self._mean(np.where(m, self.wt / w, 0.0) / (math.pi * r * r))
 
     def current(self, emin=0.0, emax=np.inf, particle="neutron", radius=None) -> tuple:
-        """``(current, relative error)`` [1/cm2/source proton] through the aperture."""
+        """``(current, relative error)`` [1/cm²/source proton] through the aperture."""
         r = self.port_radius if radius is None else radius
         m = ((self.kf == _KF[particle]) & (np.hypot(self.x, self.y) <= r)
              & (self.e > emin) & (self.e <= emax))
@@ -459,14 +459,14 @@ class BeamDump:
         return DumpSpectrum(edges[:-1], edges[1:], flux, err, particle, self.current_mA, self.bsa)
 
     def plot_spectrum(self, ax=None, lethargy=True, photon=False, per_mA=True, **kw):
-        """Plot the neutron spectrum at the port, per unit lethargy (E dphi/dE) by default, with
+        """Plot the neutron spectrum at the port, per unit lethargy (E dφ/dE) by default, with
         the thermal, epithermal and fast ranges marked. ``photon=True`` adds the photons. Other
         arguments go to :func:`plot_dump_spectra`, which also draws several dumps together."""
         return plot_dump_spectra(self, ax=ax, lethargy=lethargy, photon=photon, per_mA=per_mA, **kw)
 
     def summary(self) -> str:
         k = PROTONS_PER_MA * self.current_mA
-        row = lambda name, t: f"{name} {t[0] * k:.3e} /cm2/s ({100 * t[1]:.1f} %)"
+        row = lambda name, t: f"{name} {t[0] * k:.3e} /cm²/s ({100 * t[1]:.1f} %)"
         nn = int((self.kf == _KF["neutron"]).sum())
         return "\n".join([
             f"Dump source '{self.bsa}': {len(self):,} particles ({nn:,} neutrons, "
@@ -553,7 +553,7 @@ def _spectrum_edges(per_decade: int) -> np.ndarray:
 @dataclass
 class DumpSpectrum:
     """Energy spectrum of a :class:`BeamDump` at the beam port: ``flux`` of each bin
-    ``e_lo`` to ``e_hi`` [MeV] in 1/cm2 per source proton, and its relative error ``err``."""
+    ``e_lo`` to ``e_hi`` [MeV] in 1/cm² per source proton, and its relative error ``err``."""
 
     e_lo: np.ndarray
     e_hi: np.ndarray
@@ -573,7 +573,7 @@ class DumpSpectrum:
         return np.where(self.e_lo > 0, np.sqrt(self.e_lo * self.e_hi), 0.5 * (self.e_lo + self.e_hi))
 
     def values(self, lethargy=True, per_mA=True, normalize=False) -> np.ndarray:
-        """Flux per unit lethargy (or per MeV) at the beam current of the BSA [1/cm2/s], per
+        """Flux per unit lethargy (or per MeV) at the beam current of the BSA [1/cm²/s], per
         source proton (``per_mA=False``), or divided by the total flux (``normalize=True``)."""
         if lethargy and self.e_lo[0] <= 0:
             raise ValueError("a bin that starts at 0 has no lethargy width: use lethargy=False")
@@ -665,7 +665,7 @@ def plot_dump_spectra(*dumps, labels=None, ax=None, lethargy=True, photon=False,
     ax.set_xlabel("Energy (MeV)")
     what = "Flux per lethargy" if lethargy else "Flux per MeV"
     unit = ("fraction of total" + ("" if lethargy else " per MeV") if normalize
-            else "cm⁻² s⁻¹" if per_mA else "cm⁻² per proton")
+            else "/cm²/s" if per_mA else "cm⁻² per proton")
     ax.set_ylabel(f"{what} ({unit})")
     if len(dumps) > 1 or photon:
         ax.legend(frameon=False, loc="lower center")
@@ -691,7 +691,7 @@ class TissueCylinder:
 
 def boron_kerma_constant() -> float:
     """``C`` of the boron kerma multiplier ``(C m 1 -4)`` for **1 ppm** (1 microgram per gram) of
-    10B, with ``m`` a material of pure 10B: Gy per (MeV barn / cm2)."""
+    10B, with ``m`` a material of pure 10B: Gy per (MeV barn / cm²)."""
     return 1.602177e-10 * (1e-6 * 6.02214076e23 / 10.012937) * 1e-24
 
 
