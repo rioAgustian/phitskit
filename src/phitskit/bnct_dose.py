@@ -476,6 +476,25 @@ class TumorSphere:
         return {k: (r2 <= r * r).mean(axis=(3, 4, 5)) for k, r in self.radii.items()}
 
 
+#: correlation length [cm] of the statistical errors of neighboring tumor-mesh bins. Fitted to
+#: the GTV region tallies of 7 PHITS runs (GTV radius 0.5 and 2.2 cm, 0.25 cm bins): the error of
+#: the mean agrees within a factor 1.5, where independent bins gave 2 to 7 times too little.
+CORRELATION_CM = 0.3
+
+
+def _correlated_error(sigma, edges) -> float:
+    """Standard error of a sum over mesh bins with standard errors ``sigma[ix, iy, iz]``, for a
+    correlation ``exp(-distance / CORRELATION_CM)`` between bins."""
+    n = [2 * m for m in sigma.shape]
+    d = np.meshgrid(*[np.minimum(np.arange(m), m - np.arange(m)) * (e[1] - e[0])
+                      for m, e in zip(n, edges)], indexing="ij", sparse=True)
+    kernel = np.exp(-np.sqrt(sum(x * x for x in d)) / CORRELATION_CM)
+    f = np.fft.rfftn(sigma, s=n, axes=(0, 1, 2))
+    conv = np.fft.irfftn(f * np.fft.rfftn(kernel), s=n, axes=(0, 1, 2))
+    conv = conv[tuple(slice(m) for m in sigma.shape)]
+    return math.sqrt(max(float((sigma * conv).sum()), 0.0))
+
+
 def _within(sphere, plane, slab):
     """Circles ``(radius)`` of each target volume in the plane ``normal = slab``."""
     d = abs(sphere.center["xyz".index(plane)] - slab)
@@ -1191,19 +1210,42 @@ class BNCTDoseResult:
         self._occupancy = _points_in_body(ph, [np.asarray(e, float) for e in self.tumor_edges])
         return self._occupancy
 
+    def _target_mean_error(self, volume, weight, protocol) -> float:
+        """Statistical error of the mean weighted dose [Gy-Eq per source] of a target volume.
+
+        One neutron crosses many bins, so the bins are not independent. The GTV of an explicit
+        run has a region tally, whose error PHITS computes per history; otherwise the bins are
+        combined with a correlation ``exp(-distance / CORRELATION_CM)``. The neutron components
+        come from the same neutrons (errors added), the photons from others (in quadrature).
+        """
+        fac = protocol.factors(tumor=True)
+        neutron = photon = 0.0
+        for c in BNCT_COMPONENTS:
+            if volume == "GTV" and self.tumor_region:
+                v, e = self.tumor_region[c]
+                x = v * e * fac[c]
+            else:
+                v, e = self.tumor_dose[c]
+                x = _correlated_error(weight * v * e, self.tumor_edges) * fac[c] / weight.sum()
+            if c == "photon":
+                photon = x
+            else:
+                neutron += x
+        return math.hypot(neutron, photon)
+
     def target_table(self, protocol, minutes=None):
         """Dose statistics of the GTV, CTV and PTV: mean, minimum, maximum, D98, D95, D90, D50
         and D2 of the weighted dose (Gy-Eq/min, or Gy-Eq after ``minutes``), the mean of each
         absorbed component (boron at the tumor concentration), the nominal volume and the part
-        of it that lies in the body."""
+        of it that lies in the body. ``mean_rel_err`` is the statistical error of the mean: from
+        the GTV region tally of an explicit run, else estimated from the correlated mesh bins."""
         import pandas as pd
 
         wd, comp, w, frac = self._target_arrays(protocol, minutes)
         unit = "GyEq_per_min" if minutes is None else "GyEq"
         cunit = "Gy_per_min" if minutes is None else "Gy"
         vols = self.target.volumes
-        err = np.sqrt(sum((self.tumor_dose[c][0] * protocol.factors(tumor=True)[c]
-                           * self.tumor_dose[c][1]) ** 2 for c in BNCT_COMPONENTS))
+        k = self.rate * (1.0 if minutes is None else float(minutes))
         rows = []
         for s in ("GTV", "CTV", "PTV"):
             ws = w[s]
@@ -1211,8 +1253,7 @@ class BNCTDoseResult:
                 rows.append({"volume": s, "nominal_cm3": vols[s], "in_body": 0.0})
                 continue
             mean = float((ws * wd).sum() / ws.sum())
-            e = float(np.sqrt(((ws * err) ** 2).sum()) * (self.rate if minutes is None else
-                                                            self.rate * minutes) / (ws * wd).sum())
+            e = self._target_mean_error(s, ws, protocol) * k / mean if mean > 0 else 0.0
             d, v = self._dvh(wd, ws)
             row = {"volume": s, "radius_cm": self.target.radii[s], "nominal_cm3": vols[s],
                    "in_body": float(ws.sum() / frac[s].sum()),

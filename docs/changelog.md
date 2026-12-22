@@ -15,6 +15,9 @@
   Pass it to reproduce earlier results or to scan concentrations.
 - The ICRP 110 voxel phantoms support `"scaled"` only: they use it by default, with a warning.
 - A finished scaled run in an explicit `folder=` is loaded with a warning, never overwritten.
+- Fixed: `mean_rel_err` of `target_table` (and of the report) treated the mesh bins as
+  independent and was 2 to 7 times too small. It now comes from the GTV region tally of an
+  explicit run, else from the bins with their correlation. The doses do not change.
 - `res.boron_method` and the dose report say which method was used. An explicit run warns when
   it is evaluated with a protocol of other concentrations.
 

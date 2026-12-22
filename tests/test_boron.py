@@ -172,3 +172,32 @@ def test_default_method(ornl, phantom, phantom_dir, fake, tmp_path):  # noqa: F8
                                   tumor=pk.TumorSphere((0.0, 0.0, 0.0), 0.1),
                                   phantom_dir=phantom_dir, histories=1000, verbose=False)
     assert r.boron_method == "scaled"
+
+
+def test_error_of_the_target_mean(ornl, fake):
+    from phitskit.bnct_dose import CORRELATION_CM, _correlated_error
+
+    rng = np.random.default_rng(0)
+    sig = rng.random((5, 4, 3))
+    edges = tuple(0.25 * np.arange(n + 1) for n in sig.shape)
+    p = np.stack(np.meshgrid(*[0.25 * np.arange(n) for n in sig.shape], indexing="ij"),
+                 -1).reshape(-1, 3)
+    d = np.linalg.norm(p[:, None] - p[None], axis=2)
+    s = sig.ravel()
+    exact = np.sqrt(s @ np.exp(-d / CORRELATION_CM) @ s)
+    assert _correlated_error(sig, edges) == pytest.approx(exact)
+    assert np.sqrt((s ** 2).sum()) < exact < s.sum()
+    # explicit: the GTV error is that of the region tally (stand-in: same error in all components)
+    tum = pk.TumorSphere.at(ornl, "brain", 1.0, 0.5, 0.0)
+    kw = dict(tumor=tum, tilt=90, radius=5.0, histories=1000, verbose=False)
+    res = pk.simulate_bnct(FakeSpectrum(), ornl, protocol=PROTO, **kw)
+    t = res.target_table(PROTO).set_index("volume")
+    k = res.rate
+    fac = PROTO.factors(tumor=True)
+    x = {c: res.tumor_region[c][0] * res.tumor_region[c][1] * fac[c] for c in fac}
+    ph = x.pop("photon")
+    assert t.loc["GTV", "mean_rel_err"] * t.loc["GTV", "mean_GyEq_per_min"] == pytest.approx(
+        k * np.hypot(sum(x.values()), ph))
+    assert 0 < t.loc["CTV", "mean_rel_err"] < 0.05                # every bin has 5 %
+    m60 = res.target_table(PROTO, minutes=60).set_index("volume")
+    assert m60.loc["CTV", "mean_rel_err"] == pytest.approx(t.loc["CTV", "mean_rel_err"])
