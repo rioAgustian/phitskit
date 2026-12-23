@@ -2472,7 +2472,7 @@ in the first Al moderator. Downstream are:</p>
 <h2 id="one-call">One call<a class="headerlink" href="#one-call" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">phitskit</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pk</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">bsa</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_bsa</span><span class="p">(</span><span class="s2">"ardana-sardjono"</span><span class="p">)</span>          <span class="c1"># design R-0223 (= pk.ArdanaSardjonoBSA())</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">bsa</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_bsa</span><span class="p">(</span><span class="s2">"ardana-sardjono"</span><span class="p">)</span>          <span class="c1"># design R-0223 (= pk.ardana_sardjono_bsa())</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">bsa</span><span class="o">.</span><span class="n">dimensions</span><span class="p">()</span>                              <span class="c1"># the nine design variables and the fixed parts</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">bsa</span><span class="o">.</span><span class="n">plot</span><span class="p">()</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">bsa</span><span class="o">.</span><span class="n">plot_3d</span><span class="p">()</span>                                 <span class="c1"># interactive 3D cut-away</span>
@@ -2482,7 +2482,7 @@ in the first Al moderator. Downstream are:</p>
 <a id="__codelineno-0-10" name="__codelineno-0-10" href="#__codelineno-0-10"></a><span class="n">res</span><span class="o">.</span><span class="n">criteria</span><span class="p">()</span>                                <span class="c1"># the five IAEA criteria with errors and limits</span>
 </code></pre></div>
 <p>Every tool for the Kansai BSA works the same way: <code>write_bsa_input</code>, <code>simulate_bsa</code>,
-<code>BSAResult</code>, <code>criteria</code>, weight windows and <code>csg_check</code>
+<code>bsa_result</code>, <code>criteria</code>, weight windows and <code>csg_check</code>
 (see <a href="../kansai/">Kansai beam shaping assembly</a>).</p>
 <h2 id="design-variables">Design variables<a class="headerlink" href="#design-variables" title="Permanent link">&para;</a></h2>
 <p>The parameters keep the names used in the optimization (<code>var_1</code> ... <code>var_9</code>, in cm):</p>
@@ -2551,7 +2551,7 @@ is <code>var_6 + var_7</code> (59.04 cm for R-0223). <code>False</code> uses <co
 (122.31 cm for R-0223). The proton beam line (Al pipe, 7.5 cm outer and 5 cm inner radius)
 starts 35 cm upstream. The cone is a single one-sheet <code>kz</code> surface: apex
 <code>z = (var_6 (var_1+var_2+var_3) - 5 var_1) / (var_6 - 5)</code> and <code>tan²θ = ((var_6 - 5)/(var_2 + var_3))²</code>.
-For this, <code>Segment</code> gained <code>r_out_hi</code> (a tapered outer boundary), and <code>BSAModel</code> gained
+For this, <code>bsa_segment</code> gained <code>r_out_hi</code> (a tapered outer boundary), and <code>bsa_model</code> gained
 <code>surroundings="void"</code>. <code>csg_check()</code> finds no gaps or overlaps for R-0223 with
 either reading of <code>var_7</code>.</p>
 <table>

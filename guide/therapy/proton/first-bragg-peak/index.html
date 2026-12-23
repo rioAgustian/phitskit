@@ -2555,7 +2555,7 @@ Python script.</p>
 <p>If PHITS is not found, see <a href="../troubleshooting/#phits-is-not-found">Troubleshooting</a>. You can
 still do the whole tutorial: phitskit then uses the analytical model.</p>
 <h2 id="step-2-define-the-beam">Step 2. Define the beam<a class="headerlink" href="#step-2-define-the-beam" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">beam</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">ProtonBeam</span><span class="p">(</span><span class="n">energy</span><span class="o">=</span><span class="mi">150</span><span class="p">)</span>      <span class="c1"># 150 MeV protons</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">beam</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">proton_beam</span><span class="p">(</span><span class="n">energy</span><span class="o">=</span><span class="mi">150</span><span class="p">)</span>      <span class="c1"># 150 MeV protons</span>
 <a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"spot FWHM      : </span><span class="si">{</span><span class="n">beam</span><span class="o">.</span><span class="n">fwhm</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> cm"</span><span class="p">)</span>
 <a id="__codelineno-2-3" name="__codelineno-2-3" href="#__codelineno-2-3"></a><span class="nb">print</span><span class="p">(</span><span class="sa">f</span><span class="s2">"expected range : </span><span class="si">{</span><span class="n">beam</span><span class="o">.</span><span class="n">range_csda</span><span class="si">:</span><span class="s2">.2f</span><span class="si">}</span><span class="s2"> cm"</span><span class="p">)</span>
 </code></pre></div>
@@ -2568,7 +2568,7 @@ sigma 3 mm, aimed along +z at the center of the phantom, starting 1 cm in front 
 where the Bragg peak will be. All the options are in
 <a href="../options/#the-beam">Beam, phantom and simulation options</a>.</p>
 <h2 id="step-3-define-the-water-phantom">Step 3. Define the water phantom<a class="headerlink" href="#step-3-define-the-water-phantom" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">water</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">WaterPhantom</span><span class="p">()</span>             <span class="c1"># 30 x 30 x 30 cm water cube</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-4-1" name="__codelineno-4-1" href="#__codelineno-4-1"></a><span class="n">water</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">water_phantom</span><span class="p">()</span>             <span class="c1"># 30 x 30 x 30 cm water cube</span>
 <a id="__codelineno-4-2" name="__codelineno-4-2" href="#__codelineno-4-2"></a><span class="n">water</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span><span class="n">beam</span><span class="p">)</span>
 </code></pre></div>
 <p><img alt="Water cube" src="../../../../images/water_cube.png" /></p>
@@ -2678,8 +2678,8 @@ warning). To choose yourself:</p>
 <h2 id="exercises">Exercises<a class="headerlink" href="#exercises" title="Permanent link">&para;</a></h2>
 <ol>
 <li>Simulate 100 MeV and 200 MeV beams. Does R80 follow <code>pk.csda_range_water</code>? (For 200 MeV,
-   use a deeper phantom: <code>pk.WaterPhantom(size=(30, 30, 40))</code>.)</li>
-<li>Set <code>energy_spread=0</code> and then <code>0.02</code> in <code>ProtonBeam</code>. What happens to the peak height, the
+   use a deeper phantom: <code>pk.water_phantom(size=(30, 30, 40))</code>.)</li>
+<li>Set <code>energy_spread=0</code> and then <code>0.02</code> in <code>proton_beam</code>. What happens to the peak height, the
    fall-off and R80?</li>
 <li>Find the energy that puts the range at exactly 10 cm with <code>pk.energy_for_range(10)</code>, then
    check it with <code>simulate_water</code>.</li>

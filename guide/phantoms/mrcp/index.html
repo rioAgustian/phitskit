@@ -2492,7 +2492,7 @@ material and universe number. Some organs are split into sub-regions: for exampl
 <p>The first load takes about 20 s per phantom; later loads take about 1 s from the cache
 (see <a href="../../../installation/#cache-folder">Installation</a>).</p>
 <h2 id="the-phantom-object">The phantom object<a class="headerlink" href="#the-phantom-object" title="Permanent link">&para;</a></h2>
-<p><a href="../../../api/phantoms/#phitskit.phantom.MRCPPhantom"><code>MRCPPhantom</code></a> holds:</p>
+<p><a href="../../../api/phantoms/#phitskit.phantom.mrcp_phantom"><code>mrcp_phantom</code></a> holds:</p>
 <table>
 <thead>
 <tr>
@@ -2503,11 +2503,11 @@ material and universe number. Some organs are split into sub-regions: for exampl
 <tbody>
 <tr>
 <td><code>mesh</code></td>
-<td>a <a href="../../../api/tetmesh/#phitskit.tetmesh.TetMesh"><code>TetMesh</code></a>: <code>nodes</code> (M, 3) float32 cm, <code>tets</code> (N, 4) int32 0-based, <code>tags</code> (N,) organ IDs</td>
+<td>a <a href="../../../api/tetmesh/#phitskit.tetmesh.tet_mesh"><code>tet_mesh</code></a>: <code>nodes</code> (M, 3) float32 cm, <code>tets</code> (N, 4) int32 0-based, <code>tags</code> (N,) organ IDs</td>
 </tr>
 <tr>
 <td><code>organs</code></td>
-<td><code>{organ_id: Organ}</code> from <code>.cell</code> + <code>.material</code></td>
+<td><code>{organ_id: organ}</code> from <code>.cell</code> + <code>.material</code></td>
 </tr>
 <tr>
 <td><code>sex</code></td>
@@ -2543,16 +2543,16 @@ liver therefore weighs 2.36 kg, against the blood-free 1.80 kg of the ICRP 110 v
 See <a href="../voxel/#voxel-vs-mrcp">Voxel vs. MRCP</a>.</p>
 </div>
 <h2 id="working-with-the-mesh-directly">Working with the mesh directly<a class="headerlink" href="#working-with-the-mesh-directly" title="Permanent link">&para;</a></h2>
-<p><a href="../../../api/tetmesh/#phitskit.tetmesh.TetMesh"><code>TetMesh</code></a> is independent of the ICRP data and
+<p><a href="../../../api/tetmesh/#phitskit.tetmesh.tet_mesh"><code>tet_mesh</code></a> is independent of the ICRP data and
 works for any PHITS tetrahedral geometry:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">phitskit</span><span class="w"> </span><span class="kn">import</span> <span class="n">TetMesh</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="kn">from</span><span class="w"> </span><span class="nn">phitskit</span><span class="w"> </span><span class="kn">import</span> <span class="n">tet_mesh</span>
 <a id="__codelineno-3-2" name="__codelineno-3-2" href="#__codelineno-3-2"></a>
-<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">mesh</span> <span class="o">=</span> <span class="n">TetMesh</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"my_model.node"</span><span class="p">,</span> <span class="s2">"my_model.ele"</span><span class="p">)</span>   <span class="c1"># cached like the MRCP</span>
+<a id="__codelineno-3-3" name="__codelineno-3-3" href="#__codelineno-3-3"></a><span class="n">mesh</span> <span class="o">=</span> <span class="n">tet_mesh</span><span class="o">.</span><span class="n">load</span><span class="p">(</span><span class="s2">"my_model.node"</span><span class="p">,</span> <span class="s2">"my_model.ele"</span><span class="p">)</span>   <span class="c1"># cached like the MRCP</span>
 <a id="__codelineno-3-4" name="__codelineno-3-4" href="#__codelineno-3-4"></a><span class="n">poly</span><span class="p">,</span> <span class="n">tags</span><span class="p">,</span> <span class="n">idx</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">slice</span><span class="p">(</span><span class="s2">"z"</span><span class="p">,</span> <span class="mf">10.0</span><span class="p">)</span>          <span class="c1"># exact cut polygons (K, 4, 2)</span>
 <a id="__codelineno-3-5" name="__codelineno-3-5" href="#__codelineno-3-5"></a><span class="n">faces</span> <span class="o">=</span> <span class="n">mesh</span><span class="o">.</span><span class="n">boundary_faces</span><span class="p">(</span><span class="n">mesh</span><span class="o">.</span><span class="n">tags</span> <span class="o">==</span> <span class="mi">2</span><span class="p">)</span>            <span class="c1"># outer surface of universe 2</span>
 </code></pre></div>
 <p>To draw a custom tetrahedral model with the phitskit plotting functions, wrap it in
-<code>MRCPPhantom(mesh, organs)</code> with an <code>organs</code> dict of <a href="../../../api/organs/#phitskit.organs.Organ"><code>Organ</code></a>
+<code>mrcp_phantom(mesh, organs)</code> with an <code>organs</code> dict of <a href="../../../api/organs/#phitskit.organs.organ"><code>organ</code></a>
 objects.</p>
 
 

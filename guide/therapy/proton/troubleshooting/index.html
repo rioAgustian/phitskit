@@ -2494,7 +2494,7 @@ PHITS. Use <code>backend="phits"</code> to get an error instead of the fallback.
 </dl>
 <h2 id="phits-runs-but-something-goes-wrong">PHITS runs, but something goes wrong<a class="headerlink" href="#phits-runs-but-something-goes-wrong" title="Permanent link">&para;</a></h2>
 <dl>
-<dt><strong><code>PHITSRunError: ... tally file not found</code></strong></dt>
+<dt><strong><code>phits_run_error: ... tally file not found</code></strong></dt>
 <dd>PHITS stopped before writing its results, usually because of an input error. The error
 message ends with the last lines of <code>phits.out</code>, where PHITS explains the problem. The full
 log is in the run folder (<code>res.folder / "phits.out"</code>). If you edited the input by hand, check
@@ -2518,7 +2518,7 @@ update PHITS.</dd>
 <dl>
 <dt><strong>Warning: "the Bragg peak will not fit in the phantom"</strong></dt>
 <dd>The range of the beam is within 1 cm of the back face. Use a deeper phantom, for example
-<code>pk.WaterPhantom(size=(30, 30, 40))</code>.</dd>
+<code>pk.water_phantom(size=(30, 30, 40))</code>.</dd>
 <dt><strong>The curve is noisy</strong></dt>
 <dd>Too few histories. Look at <code>res.peak_error</code>: near the peak it should be about 1 % or less.
 Increase <code>histories</code>.</dd>
@@ -2541,7 +2541,7 @@ the wrong energy or density.</dd>
 <dt><strong><code>ValueError: no 1D table found</code></strong></dt>
 <dd>The file is empty or incomplete (PHITS stopped early), or it is not a depth-dose tally
 (<code>axis = z</code>). Use <code>pk.read_tally</code> for other tallies.</dd>
-<dt><strong><code>ValueError: cannot orient as ...</code> from <code>Map.oriented</code></strong></dt>
+<dt><strong><code>ValueError: cannot orient as ...</code> from <code>tally_map.oriented</code></strong></dt>
 <dd>The map's axes are not the ones you asked for. Check <code>m.xlabel</code> and <code>m.ylabel</code>.</dd>
 <dt><strong><code>plot_lateral</code> or <code>plot_let</code> says there is no data</strong></dt>
 <dd>Run with <code>lateral=True</code> or <code>let=True</code>. These need PHITS; the analytical model gives the depth

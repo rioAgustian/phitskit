@@ -2633,9 +2633,10 @@ PHITS works: histories done out of <code>maxcas</code> x <code>maxbch</code>, th
 left.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a>PHITS run.inp: [#############-----------------]  43.3% 433,000/1,000,000 histories (batch 14 of 30 running, 2m10s, ETA 2m50s)
 </code></pre></div>
-<p>The bar moves once per batch, because PHITS reports progress only at the end of each batch; in
-between, the clock runs on and the text says which batch is running. For a smoother bar split a long
-run into several batches with <code>maxbch</code>. With <code>tqdm</code> installed (<code>pip install tqdm</code>) the bar is a
+<p>PHITS reports progress only at the end of each batch. During a batch the bar moves on at the mean
+speed of the batches before it, never past the end of the running batch. Until the first batch ends
+it stays at 0 % while the clock runs. <code>pk.run_phits</code> on your own input needs several batches
+(<code>maxbch</code>): a run of one batch jumps from 0 % to 100 %. With <code>tqdm</code> installed (<code>pip install tqdm</code>) the bar is a
 tqdm bar, which looks better in Jupyter. To print the full PHITS console output as well, use
 <code>pk.run_phits(inp, quiet=False)</code>. To turn the bar off, pass <code>progress=False</code> to <code>pk.run_phits</code>,
 or set the environment variable <code>PHITSKIT_PROGRESS=0</code> for every run (useful for logs and batch

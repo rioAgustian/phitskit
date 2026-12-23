@@ -2597,10 +2597,10 @@
 
 
 <h1 id="working-with-results">Working with results<a class="headerlink" href="#working-with-results" title="Permanent link">&para;</a></h1>
-<p><code>simulate_water</code> returns a <code>WaterResult</code>. This page lists what it contains. The second part
+<p><code>simulate_water</code> returns a <code>water_result</code>. This page lists what it contains. The second part
 shows how to read any PHITS tally file yourself, including tallies phitskit did not write.</p>
 <h2 id="the-result-object">The result object<a class="headerlink" href="#the-result-object" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_water</span><span class="p">(</span><span class="n">pk</span><span class="o">.</span><span class="n">ProtonBeam</span><span class="p">(</span><span class="mi">150</span><span class="p">),</span> <span class="n">lateral</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">let</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_water</span><span class="p">(</span><span class="n">pk</span><span class="o">.</span><span class="n">proton_beam</span><span class="p">(</span><span class="mi">150</span><span class="p">),</span> <span class="n">lateral</span><span class="o">=</span><span class="kc">True</span><span class="p">,</span> <span class="n">let</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
 </code></pre></div>
 <table>
 <thead>
@@ -2620,7 +2620,7 @@ shows how to read any PHITS tally file yourself, including tallies phitskit did 
 </tr>
 <tr>
 <td><code>res.err</code></td>
-<td>relative statistical error of each bin (0.01 = 1 %)</td>
+<td>relative statistical error of each bin (0.01 = 1 %); <code>to_dataframe()</code> gives it in % as <code>rel_err_%</code></td>
 </tr>
 <tr>
 <td><code>res.relative_dose</code></td>
@@ -2841,9 +2841,9 @@ several particles, <code>samepage</code> layouts, contour and color maps, separa
 lines, and Fortran numbers written without <code>E</code> (such as <code>1.2345-100</code>). It has been tested on
 PHITS's own sample outputs.</p>
 <p>API: <a href="../../../../api/proton/#phitskit.tally.read_tally"><code>read_tally</code></a>,
-<a href="../../../../api/proton/#phitskit.tally.Table"><code>Table</code></a>,
-<a href="../../../../api/proton/#phitskit.tally.Map"><code>Map</code></a>,
-<a href="../../../../api/proton/#phitskit.simulate.WaterResult"><code>WaterResult</code></a>.</p>
+<a href="../../../../api/proton/#phitskit.tally.tally_table"><code>tally_table</code></a>,
+<a href="../../../../api/proton/#phitskit.tally.tally_map"><code>tally_map</code></a>,
+<a href="../../../../api/proton/#phitskit.simulate.water_result"><code>water_result</code></a>.</p>
 
 
 

@@ -2596,7 +2596,7 @@ beam.</p>
 <h2 id="one-call">One call<a class="headerlink" href="#one-call" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">phitskit</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pk</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">bsa</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_bsa</span><span class="p">(</span><span class="s2">"kansai"</span><span class="p">)</span>                 <span class="c1"># or pk.KansaiBSA(collimator_diameter=12)</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">bsa</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_bsa</span><span class="p">(</span><span class="s2">"kansai"</span><span class="p">)</span>                 <span class="c1"># or pk.kansai_bsa(collimator_diameter=12)</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">bsa</span><span class="o">.</span><span class="n">dimensions</span><span class="p">()</span>                            <span class="c1"># every dimension with its source</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">bsa</span><span class="o">.</span><span class="n">plot</span><span class="p">()</span>                                  <span class="c1"># section through the beam axis</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">bsa</span><span class="o">.</span><span class="n">plot_3d</span><span class="p">()</span>                               <span class="c1"># interactive 3D cut-away</span>
@@ -2708,7 +2708,7 @@ IAEA criteria:</p>
 </tbody>
 </table>
 <p>Pass <code>limits="tecdoc1223"</code> or your own dict (same form as <code>pk.BEAM_LIMITS</code>). The relative error
-of each ratio is <code>sqrt(rA² + rB²)</code>. The table gives the value, its relative error, the value moved
+of each ratio is <code>sqrt(rA² + rB²)</code>. The table gives the value, its relative error in %, the value moved
 by <code>k</code> standard deviations towards failing (<code>adjusted</code>) and whether the value meets the limit
 (<code>pass</code>; <code>"undetermined"</code> if the run counted nothing for it, so it needs more histories). If <code>adjusted</code> meets the limit too, statistics do not put the result in doubt. The table
 and <code>res.summary()</code> show the symbols φ_epi, φ_th/φ_epi, J/φ, D_f/φ and D_γ/φ; the keys above are
@@ -2825,7 +2825,7 @@ surrounds the reflector.</p>
 </tr>
 </tbody>
 </table>
-<p>Multiply by <code>pk.PROTONS_PER_MA</code> (6.24 × 10¹⁵ protons/s) for the flux at 1 mA; <code>BSAResult</code>
+<p>Multiply by <code>pk.PROTONS_PER_MA</code> (6.24 × 10¹⁵ protons/s) for the flux at 1 mA; <code>bsa_result</code>
 does it for you. <code>pk.read_beam_quantities(folder)</code> reads the four criterion tallies of any run
 folder.</p>
 <h2 id="sources">Sources<a class="headerlink" href="#sources" title="Permanent link">&para;</a></h2>

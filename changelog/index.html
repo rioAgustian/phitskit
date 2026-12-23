@@ -2188,6 +2188,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0160-2026-12-22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.16.0 — 2026-12-22
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0153-2026-12-22" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2585,6 +2596,17 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0160-2026-12-22" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.16.0 — 2026-12-22
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0153-2026-12-22" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2976,6 +2998,29 @@
 
 
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
+<h2 id="0160-2026-12-22">0.16.0 — 2026-12-22<a class="headerlink" href="#0160-2026-12-22" title="Permanent link">&para;</a></h2>
+<p><strong>snake_case names, relative errors in %, a progress bar that keeps moving</strong></p>
+<ul>
+<li>Every public class is now snake_case: <code>pk.tumor_sphere</code>, <code>pk.bnct_protocol</code>, <code>pk.kansai_bsa</code>,
+  <code>pk.mrcp_phantom</code>, <code>pk.phits_run_error</code>, ... The CamelCase names (<code>pk.TumorSphere</code>, ...) are
+  still there as aliases of the same classes, without a warning, so existing notebooks run as before.</li>
+<li>Names that would clash with a function, a module or a Python built-in got a longer one:
+  <code>BeamSetup</code> → <code>beam_setup_result</code>, <code>BraggMetrics</code> → <code>bragg_metrics_result</code>, <code>OrganMesh</code> →
+  <code>organ_dose_mesh</code>, <code>Tally</code> / <code>Table</code> / <code>Map</code> → <code>tally_result</code> / <code>tally_table</code> / <code>tally_map</code>,
+  <code>Slab</code> / <code>Segment</code> → <code>bsa_slab</code> / <code>bsa_segment</code>.</li>
+<li><code>pk.neutron_beam</code> is now the class (it was the module of the same name);
+  <code>from phitskit.neutron_beam import ...</code> works as before.</li>
+<li><strong>Changed columns:</strong> relative errors in tables are in %, and the columns say so: <code>rel_err</code> →
+  <code>rel_err_%</code>, <code>mean_rel_err</code> → <code>mean_rel_err_%</code>, <code>max_rel_err</code> → <code>max_rel_err_%</code>,
+  <code>weighted_rel_err</code> → <code>weighted_rel_err_%</code>, <code>&lt;component&gt;_rel_err</code> → <code>&lt;component&gt;_rel_err_%</code>. The
+  dose report shows % too. Code that reads an old column stops with a <code>KeyError</code>. Arrays
+  (<code>res.err</code>, <code>res.neutron_err</code>), <code>(value, rel_err)</code> pairs and <code>max_rel_err=</code> stay fractions.</li>
+<li>The progress bar moves during a batch too, at the mean speed of the finished batches. Before, it
+  moved only when a batch ended. The time left no longer counts the loading of the phantom.</li>
+<li><code>pk.simulate_bnct()</code> splits short runs into at least 10 batches where possible. Before, a dump run
+  with <code>histories</code> of 50,000 or less had one batch, so its bar jumped from 0 % to 100 %. Spectrum
+  beams use 10 to 50 batches by default (was 10). Finished runs are still loaded.</li>
+</ul>
 <h2 id="0153-2026-12-22">0.15.3 — 2026-12-22<a class="headerlink" href="#0153-2026-12-22" title="Permanent link">&para;</a></h2>
 <p>The first release after 0.15.0; it includes the changes of 0.15.1 and 0.15.2.</p>
 <p><strong>Clearer error when the beam misses the phantom</strong></p>

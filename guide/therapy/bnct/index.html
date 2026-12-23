@@ -2320,7 +2320,7 @@
 <h1 id="bnct-overview">BNCT: overview<a class="headerlink" href="#bnct-overview" title="Permanent link">&para;</a></h1>
 <p>phitskit includes two accelerator-based beam shaping assemblies (BSA) for boron neutron capture
 therapy. Both use 30 MeV protons on a beryllium target, and both share the same tools:
-<code>write_bsa_input</code>, <code>simulate_bsa</code>, <code>BSAResult</code> with its port spectrum and the five IAEA free-beam
+<code>write_bsa_input</code>, <code>simulate_bsa</code>, <code>bsa_result</code> with its port spectrum and the five IAEA free-beam
 criteria, and two-step T-WWG weight windows.</p>
 <table>
 <thead>
@@ -2371,7 +2371,7 @@ use, so the proton run is not needed: <a href="dumps/">dump sources and neutron 
 <p>The beam of either BSA (a dump of its exit, or its port spectrum) can irradiate any phantom
 (MRCP, ICRP 110 voxel, ORNL): <a href="dosimetry/">dosimetry in phantoms</a> gives the boron, nitrogen,
 hydrogen and photon dose of every organ and of a spherical tumor's GTV, CTV and PTV, with
-RBE/CBE weighting and DVHs (<code>pk.simulate_bnct</code>, <code>pk.TumorSphere</code>, <code>pk.BNCTProtocol</code>).
+RBE/CBE weighting and DVHs (<code>pk.simulate_bnct</code>, <code>pk.tumor_sphere</code>, <code>pk.bnct_protocol</code>).
 <a href="tolerance/">Normal-tissue tolerance</a> compares the organ doses with published limits (BNCT
 trials, AAPM TG-101, QUANTEC, ICRP) and lists the organs over a limit and the effect to expect.</p>
 <p>The whole workflow, from the BSAs to the dose report of a brain tumor, is in the notebook

@@ -1995,19 +1995,19 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#phitskit.tolerance.ToleranceLimit" class="md-nav__link">
+  <a href="#phitskit.tolerance.tolerance_limit" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ToleranceLimit
+        tolerance_limit
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="ToleranceLimit">
+    <nav class="md-nav" aria-label="tolerance_limit">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#phitskit.tolerance.ToleranceLimit.single_dose" class="md-nav__link">
+  <a href="#phitskit.tolerance.tolerance_limit.single_dose" class="md-nav__link">
     <span class="md-ellipsis">
       
         single_dose
@@ -2018,7 +2018,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#phitskit.tolerance.ToleranceLimit.organs" class="md-nav__link">
+  <a href="#phitskit.tolerance.tolerance_limit.organs" class="md-nav__link">
     <span class="md-ellipsis">
       
         organs
@@ -2105,19 +2105,19 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#phitskit.tolerance.ToleranceLimit" class="md-nav__link">
+  <a href="#phitskit.tolerance.tolerance_limit" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ToleranceLimit
+        tolerance_limit
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="ToleranceLimit">
+    <nav class="md-nav" aria-label="tolerance_limit">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#phitskit.tolerance.ToleranceLimit.single_dose" class="md-nav__link">
+  <a href="#phitskit.tolerance.tolerance_limit.single_dose" class="md-nav__link">
     <span class="md-ellipsis">
       
         single_dose
@@ -2128,7 +2128,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#phitskit.tolerance.ToleranceLimit.organs" class="md-nav__link">
+  <a href="#phitskit.tolerance.tolerance_limit.organs" class="md-nav__link">
     <span class="md-ellipsis">
       
         organs
@@ -2490,19 +2490,19 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#phitskit.tolerance.ToleranceLimit" class="md-nav__link">
+  <a href="#phitskit.tolerance.tolerance_limit" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ToleranceLimit
+        tolerance_limit
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="ToleranceLimit">
+    <nav class="md-nav" aria-label="tolerance_limit">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#phitskit.tolerance.ToleranceLimit.single_dose" class="md-nav__link">
+  <a href="#phitskit.tolerance.tolerance_limit.single_dose" class="md-nav__link">
     <span class="md-ellipsis">
       
         single_dose
@@ -2513,7 +2513,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#phitskit.tolerance.ToleranceLimit.organs" class="md-nav__link">
+  <a href="#phitskit.tolerance.tolerance_limit.organs" class="md-nav__link">
     <span class="md-ellipsis">
       
         organs
@@ -2600,19 +2600,19 @@
 </li>
       
         <li class="md-nav__item">
-  <a href="#phitskit.tolerance.ToleranceLimit" class="md-nav__link">
+  <a href="#phitskit.tolerance.tolerance_limit" class="md-nav__link">
     <span class="md-ellipsis">
       
-        ToleranceLimit
+        tolerance_limit
       
     </span>
   </a>
   
-    <nav class="md-nav" aria-label="ToleranceLimit">
+    <nav class="md-nav" aria-label="tolerance_limit">
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
-  <a href="#phitskit.tolerance.ToleranceLimit.single_dose" class="md-nav__link">
+  <a href="#phitskit.tolerance.tolerance_limit.single_dose" class="md-nav__link">
     <span class="md-ellipsis">
       
         single_dose
@@ -2623,7 +2623,7 @@
 </li>
         
           <li class="md-nav__item">
-  <a href="#phitskit.tolerance.ToleranceLimit.organs" class="md-nav__link">
+  <a href="#phitskit.tolerance.tolerance_limit.organs" class="md-nav__link">
     <span class="md-ellipsis">
       
         organs
@@ -2835,7 +2835,7 @@ or Gy (IsoE), is compared with <strong>single-fraction</strong> limits. Four set
 <blockquote>
 <p>import phitskit as pk
 pk.tolerance_table()                           # every limit, its effect and source
-chk = res.tolerance_check(proto, minutes=45)   # res: a BNCTDoseResult
+chk = res.tolerance_check(proto, minutes=45)   # res: a bnct_dose_result
 chk[chk.status == "exceeded"]                  # organs over a limit and the effect expected
 print(res.tolerance_report(proto, minutes=45))
 res.max_irradiation_time(proto)                # minutes until the first BNCT/TG-101 limit</p>
@@ -2848,7 +2848,7 @@ res.max_irradiation_time(proto)                # minutes until the first BNCT/TG
   <summary>Limitations</summary>
   <ul>
 <li>A <code>max</code> limit (point or small-volume dose) is compared with the organ's <strong>peak</strong> dose from
-  the organ dose mesh of the run (:meth:<code>phitskit.BNCTDoseResult.organ_peak</code>; highest 0.5 cm
+  the organ dose mesh of the run (:meth:<code>phitskit.bnct_dose_result.organ_peak</code>; highest 0.5 cm
   bin by default, <code>peak="D0.1cc"</code> etc. for a volume metric), column <code>basis</code>. Organs outside
   the mesh, and runs without one, fall back to the organ <strong>mean</strong>, a lower bound of the peak:
   <code>exceeded</code> is then certain, but <code>ok</code> does not prove that the peak is below the limit
@@ -2858,7 +2858,7 @@ res.max_irradiation_time(proto)                # minutes until the first BNCT/TG
   about 8-10 Gy per fraction; the <code>tg101</code> and <code>bnct</code> limits are measured single-session data
   and take priority where they exist.</li>
 <li>Limits are for photon-isoeffective doses. The BNCT weighted dose uses fixed RBE and CBE
-  factors (:class:<code>phitskit.BNCTProtocol</code>), which carry their own uncertainty.</li>
+  factors (:class:<code>phitskit.bnct_protocol</code>), which carry their own uncertainty.</li>
 <li>Not for clinical decisions: the values are for research and teaching.</li>
 </ul>
 </details>
@@ -2885,16 +2885,16 @@ res.max_irradiation_time(proto)                # minutes until the first BNCT/TG
 
 
 
-<h4 id="phitskit.tolerance.ToleranceLimit" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">ToleranceLimit</span>
+<h4 id="phitskit.tolerance.tolerance_limit" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">tolerance_limit</span>
 
 
   <span class="doc doc-labels">
       <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
   </span>
 
-<a href="#phitskit.tolerance.ToleranceLimit" class="headerlink" title="Permanent link">&para;</a></h4>
-<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">ToleranceLimit</span><span class="p">(</span><span class="n">organ</span><span class="p">,</span> <span class="n">match</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="s1">'max'</span><span class="p">,</span> <span class="n">effect</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">endpoint</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="nb">set</span><span class="o">=</span><span class="s1">'custom'</span><span class="p">,</span> <span class="n">fractionation</span><span class="o">=</span><span class="s1">'single'</span><span class="p">,</span> <span class="n">alpha_beta</span><span class="o">=</span><span class="mf">3.0</span><span class="p">,</span> <span class="n">exclude</span><span class="o">=</span><span class="s1">'content|air'</span><span class="p">)</span>
+<a href="#phitskit.tolerance.tolerance_limit" class="headerlink" title="Permanent link">&para;</a></h4>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">tolerance_limit</span><span class="p">(</span><span class="n">organ</span><span class="p">,</span> <span class="n">match</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="s1">'max'</span><span class="p">,</span> <span class="n">effect</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">endpoint</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="nb">set</span><span class="o">=</span><span class="s1">'custom'</span><span class="p">,</span> <span class="n">fractionation</span><span class="o">=</span><span class="s1">'single'</span><span class="p">,</span> <span class="n">alpha_beta</span><span class="o">=</span><span class="mf">3.0</span><span class="p">,</span> <span class="n">exclude</span><span class="o">=</span><span class="s1">'content|air'</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
@@ -3119,7 +3119,7 @@ EQD2 column of :func:<code>check_tolerance</code>.</p>
 
 
 
-<h5 id="phitskit.tolerance.ToleranceLimit.single_dose" class="doc doc-heading">
+<h5 id="phitskit.tolerance.tolerance_limit.single_dose" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">single_dose</span>
 
 
@@ -3127,7 +3127,7 @@ EQD2 column of :func:<code>check_tolerance</code>.</p>
       <small class="doc doc-label doc-label-property"><code>property</code></small>
   </span>
 
-<a href="#phitskit.tolerance.ToleranceLimit.single_dose" class="headerlink" title="Permanent link">&para;</a></h5>
+<a href="#phitskit.tolerance.tolerance_limit.single_dose" class="headerlink" title="Permanent link">&para;</a></h5>
 <div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">single_dose</span>
 </code></pre></div>
 
@@ -3145,30 +3145,30 @@ EQD2 column of :func:<code>check_tolerance</code>.</p>
 <div class="doc doc-object doc-function">
 
 
-<h5 id="phitskit.tolerance.ToleranceLimit.organs" class="doc doc-heading">
+<h5 id="phitskit.tolerance.tolerance_limit.organs" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">organs</span>
 
 
-<a href="#phitskit.tolerance.ToleranceLimit.organs" class="headerlink" title="Permanent link">&para;</a></h5>
+<a href="#phitskit.tolerance.tolerance_limit.organs" class="headerlink" title="Permanent link">&para;</a></h5>
 <div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">organs</span><span class="p">(</span><span class="n">organs</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>The :class:<code>phitskit.Organ</code> objects of <code>organs</code> (a dict or list) this limit covers.</p>
+        <p>The :class:<code>phitskit.organ</code> objects of <code>organs</code> (a dict or list) this limit covers.</p>
 
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/phitskit/tolerance.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-143">143</a></span>
-<span class="normal"><a href="#phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-144">144</a></span>
-<span class="normal"><a href="#phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-145">145</a></span>
-<span class="normal"><a href="#phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-146">146</a></span>
-<span class="normal"><a href="#phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-147">147</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-143" name="phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-143"></a><span class="k">def</span><span class="w"> </span><span class="nf">organs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">organs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
-<a id="phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-144" name="phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-144"></a><span class="w">    </span><span class="sd">"""The :class:`phitskit.Organ` objects of ``organs`` (a dict or list) this limit covers."""</span>
-<a id="phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-145" name="phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-145"></a>    <span class="n">vals</span> <span class="o">=</span> <span class="n">organs</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">organs</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="n">organs</span>
-<a id="phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-146" name="phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-146"></a>    <span class="n">inc</span><span class="p">,</span> <span class="n">exc</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">match</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">),</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">exclude</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">exclude</span> <span class="k">else</span> <span class="kc">None</span>
-<a id="phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-147" name="phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-147"></a>    <span class="k">return</span> <span class="p">[</span><span class="n">o</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">vals</span> <span class="k">if</span> <span class="n">inc</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">o</span><span class="o">.</span><span class="n">name</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">exc</span> <span class="ow">and</span> <span class="n">exc</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">o</span><span class="o">.</span><span class="n">name</span><span class="p">))]</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-143">143</a></span>
+<span class="normal"><a href="#phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-144">144</a></span>
+<span class="normal"><a href="#phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-145">145</a></span>
+<span class="normal"><a href="#phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-146">146</a></span>
+<span class="normal"><a href="#phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-147">147</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-143" name="phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-143"></a><span class="k">def</span><span class="w"> </span><span class="nf">organs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">organs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<a id="phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-144" name="phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-144"></a><span class="w">    </span><span class="sd">"""The :class:`phitskit.organ` objects of ``organs`` (a dict or list) this limit covers."""</span>
+<a id="phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-145" name="phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-145"></a>    <span class="n">vals</span> <span class="o">=</span> <span class="n">organs</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">organs</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="n">organs</span>
+<a id="phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-146" name="phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-146"></a>    <span class="n">inc</span><span class="p">,</span> <span class="n">exc</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">match</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">),</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">exclude</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">exclude</span> <span class="k">else</span> <span class="kc">None</span>
+<a id="phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-147" name="phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-147"></a>    <span class="k">return</span> <span class="p">[</span><span class="n">o</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">vals</span> <span class="k">if</span> <span class="n">inc</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">o</span><span class="o">.</span><span class="n">name</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">exc</span> <span class="ow">and</span> <span class="n">exc</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">o</span><span class="o">.</span><span class="n">name</span><span class="p">))]</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -3314,7 +3314,7 @@ list (:data:<code>TOLERANCE_LIMITS</code>).</p>
 
     <div class="doc doc-contents ">
 
-        <p>Compare the weighted organ doses of a :class:<code>phitskit.BNCTDoseResult</code> with the limits.</p>
+        <p>Compare the weighted organ doses of a :class:<code>phitskit.bnct_dose_result</code> with the limits.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -3333,12 +3333,12 @@ list (:data:<code>TOLERANCE_LIMITS</code>).</p>
                 <code>result</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="            BNCTDoseResult
+                  <code><a class="autorefs autorefs-internal" title="            bnct_dose_result
 
 
   
       dataclass
-   (phitskit.bnct_dose.BNCTDoseResult)" href="../bnct_dose/#phitskit.bnct_dose.BNCTDoseResult">BNCTDoseResult</a></code>
+   (phitskit.bnct_dose.bnct_dose_result)" href="../bnct_dose/#phitskit.bnct_dose.bnct_dose_result">bnct_dose_result</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -3354,12 +3354,12 @@ list (:data:<code>TOLERANCE_LIMITS</code>).</p>
                 <code>protocol</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="            BNCTProtocol
+                  <code><a class="autorefs autorefs-internal" title="            bnct_protocol
 
 
   
       dataclass
-   (phitskit.bnct_dose.BNCTProtocol)" href="../bnct_dose/#phitskit.bnct_dose.BNCTProtocol">BNCTProtocol</a></code>
+   (phitskit.bnct_dose.bnct_protocol)" href="../bnct_dose/#phitskit.bnct_dose.bnct_protocol">bnct_protocol</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -3395,7 +3395,7 @@ one minute).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>As in :func:<code>tolerance_table</code>; add your own :class:<code>ToleranceLimit</code> objects with
+                <p>As in :func:<code>tolerance_table</code>; add your own :class:<code>tolerance_limit</code> objects with
 <code>limits=pk.TOLERANCE_LIMITS + [...]</code>.</p>
               </div>
             </td>
@@ -3411,7 +3411,7 @@ one minute).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>As in :func:<code>tolerance_table</code>; add your own :class:<code>ToleranceLimit</code> objects with
+                <p>As in :func:<code>tolerance_table</code>; add your own :class:<code>tolerance_limit</code> objects with
 <code>limits=pk.TOLERANCE_LIMITS + [...]</code>.</p>
               </div>
             </td>
@@ -3590,18 +3590,18 @@ of the matching organs for <code>mean</code>; for <code>max</code> the highest o
 <span class="normal"><a href="#phitskit.tolerance.check_tolerance--source--__codelineno-0-412">412</a></span>
 <span class="normal"><a href="#phitskit.tolerance.check_tolerance--source--__codelineno-0-413">413</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-327" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-327"></a><span class="k">def</span><span class="w"> </span><span class="nf">check_tolerance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">protocol</span><span class="p">,</span> <span class="n">minutes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sets</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">limits</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">margin</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.8</span><span class="p">,</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-328" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-328"></a>                    <span class="n">phantom_only</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">peak</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"max"</span><span class="p">):</span>
-<a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-329" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-329"></a><span class="w">    </span><span class="sd">"""Compare the weighted organ doses of a :class:`phitskit.BNCTDoseResult` with the limits.</span>
+<a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-329" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-329"></a><span class="w">    </span><span class="sd">"""Compare the weighted organ doses of a :class:`phitskit.bnct_dose_result` with the limits.</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-330" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-330"></a>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-331" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-331"></a><span class="sd">    Parameters</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-332" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-332"></a><span class="sd">    ----------</span>
-<a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-333" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-333"></a><span class="sd">    result : BNCTDoseResult</span>
-<a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-334" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-334"></a><span class="sd">    protocol : BNCTProtocol</span>
+<a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-333" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-333"></a><span class="sd">    result : bnct_dose_result</span>
+<a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-334" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-334"></a><span class="sd">    protocol : bnct_protocol</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-335" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-335"></a><span class="sd">        Boron concentrations and RBE/CBE factors of the weighted dose.</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-336" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-336"></a><span class="sd">    minutes : float, optional</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-337" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-337"></a><span class="sd">        Irradiation time. Without it only ``time_to_limit_min`` is meaningful (the doses are for</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-338" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-338"></a><span class="sd">        one minute).</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-339" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-339"></a><span class="sd">    sets, limits</span>
-<a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-340" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-340"></a><span class="sd">        As in :func:`tolerance_table`; add your own :class:`ToleranceLimit` objects with</span>
+<a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-340" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-340"></a><span class="sd">        As in :func:`tolerance_table`; add your own :class:`tolerance_limit` objects with</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-341" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-341"></a><span class="sd">        ``limits=pk.TOLERANCE_LIMITS + [...]``.</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-342" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-342"></a><span class="sd">    margin : float</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-343" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-343"></a><span class="sd">        Fraction of a limit from which the status is ``near`` (default 0.8).</span>
@@ -3805,16 +3805,16 @@ row of :func:<code>check_tolerance</code> (the dose-limiting organ).</p>
 
 
 
-<h3 id="phitskit.tolerance.ToleranceLimit" class="doc doc-heading">
-<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">ToleranceLimit</span>
+<h3 id="phitskit.tolerance.tolerance_limit" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-class"></code>            <span class="doc doc-object-name doc-class-name">tolerance_limit</span>
 
 
   <span class="doc doc-labels">
       <small class="doc doc-label doc-label-dataclass"><code>dataclass</code></small>
   </span>
 
-<a href="#phitskit.tolerance.ToleranceLimit" class="headerlink" title="Permanent link">&para;</a></h3>
-<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">ToleranceLimit</span><span class="p">(</span><span class="n">organ</span><span class="p">,</span> <span class="n">match</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="s1">'max'</span><span class="p">,</span> <span class="n">effect</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">endpoint</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="nb">set</span><span class="o">=</span><span class="s1">'custom'</span><span class="p">,</span> <span class="n">fractionation</span><span class="o">=</span><span class="s1">'single'</span><span class="p">,</span> <span class="n">alpha_beta</span><span class="o">=</span><span class="mf">3.0</span><span class="p">,</span> <span class="n">exclude</span><span class="o">=</span><span class="s1">'content|air'</span><span class="p">)</span>
+<a href="#phitskit.tolerance.tolerance_limit" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">tolerance_limit</span><span class="p">(</span><span class="n">organ</span><span class="p">,</span> <span class="n">match</span><span class="p">,</span> <span class="n">value</span><span class="p">,</span> <span class="n">metric</span><span class="o">=</span><span class="s1">'max'</span><span class="p">,</span> <span class="n">effect</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">endpoint</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="n">source</span><span class="o">=</span><span class="s1">''</span><span class="p">,</span> <span class="nb">set</span><span class="o">=</span><span class="s1">'custom'</span><span class="p">,</span> <span class="n">fractionation</span><span class="o">=</span><span class="s1">'single'</span><span class="p">,</span> <span class="n">alpha_beta</span><span class="o">=</span><span class="mf">3.0</span><span class="p">,</span> <span class="n">exclude</span><span class="o">=</span><span class="s1">'content|air'</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents first">
@@ -4039,7 +4039,7 @@ EQD2 column of :func:<code>check_tolerance</code>.</p>
 
 
 
-<h4 id="phitskit.tolerance.ToleranceLimit.single_dose" class="doc doc-heading">
+<h4 id="phitskit.tolerance.tolerance_limit.single_dose" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-attribute"></code>            <span class="doc doc-object-name doc-attribute-name">single_dose</span>
 
 
@@ -4047,7 +4047,7 @@ EQD2 column of :func:<code>check_tolerance</code>.</p>
       <small class="doc doc-label doc-label-property"><code>property</code></small>
   </span>
 
-<a href="#phitskit.tolerance.ToleranceLimit.single_dose" class="headerlink" title="Permanent link">&para;</a></h4>
+<a href="#phitskit.tolerance.tolerance_limit.single_dose" class="headerlink" title="Permanent link">&para;</a></h4>
 <div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="n">single_dose</span>
 </code></pre></div>
 
@@ -4065,30 +4065,30 @@ EQD2 column of :func:<code>check_tolerance</code>.</p>
 <div class="doc doc-object doc-function">
 
 
-<h4 id="phitskit.tolerance.ToleranceLimit.organs" class="doc doc-heading">
+<h4 id="phitskit.tolerance.tolerance_limit.organs" class="doc doc-heading">
 <code class="doc-symbol doc-symbol-heading doc-symbol-method"></code>            <span class="doc doc-object-name doc-function-name">organs</span>
 
 
-<a href="#phitskit.tolerance.ToleranceLimit.organs" class="headerlink" title="Permanent link">&para;</a></h4>
+<a href="#phitskit.tolerance.tolerance_limit.organs" class="headerlink" title="Permanent link">&para;</a></h4>
 <div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">organs</span><span class="p">(</span><span class="n">organs</span><span class="p">)</span>
 </code></pre></div>
 
     <div class="doc doc-contents ">
 
-        <p>The :class:<code>phitskit.Organ</code> objects of <code>organs</code> (a dict or list) this limit covers.</p>
+        <p>The :class:<code>phitskit.organ</code> objects of <code>organs</code> (a dict or list) this limit covers.</p>
 
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/phitskit/tolerance.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-143">143</a></span>
-<span class="normal"><a href="#phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-144">144</a></span>
-<span class="normal"><a href="#phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-145">145</a></span>
-<span class="normal"><a href="#phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-146">146</a></span>
-<span class="normal"><a href="#phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-147">147</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-143" name="phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-143"></a><span class="k">def</span><span class="w"> </span><span class="nf">organs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">organs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
-<a id="phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-144" name="phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-144"></a><span class="w">    </span><span class="sd">"""The :class:`phitskit.Organ` objects of ``organs`` (a dict or list) this limit covers."""</span>
-<a id="phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-145" name="phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-145"></a>    <span class="n">vals</span> <span class="o">=</span> <span class="n">organs</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">organs</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="n">organs</span>
-<a id="phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-146" name="phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-146"></a>    <span class="n">inc</span><span class="p">,</span> <span class="n">exc</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">match</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">),</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">exclude</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">exclude</span> <span class="k">else</span> <span class="kc">None</span>
-<a id="phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-147" name="phitskit.tolerance.ToleranceLimit.organs--source--__codelineno-0-147"></a>    <span class="k">return</span> <span class="p">[</span><span class="n">o</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">vals</span> <span class="k">if</span> <span class="n">inc</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">o</span><span class="o">.</span><span class="n">name</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">exc</span> <span class="ow">and</span> <span class="n">exc</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">o</span><span class="o">.</span><span class="n">name</span><span class="p">))]</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-143">143</a></span>
+<span class="normal"><a href="#phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-144">144</a></span>
+<span class="normal"><a href="#phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-145">145</a></span>
+<span class="normal"><a href="#phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-146">146</a></span>
+<span class="normal"><a href="#phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-147">147</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-143" name="phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-143"></a><span class="k">def</span><span class="w"> </span><span class="nf">organs</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">organs</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">list</span><span class="p">:</span>
+<a id="phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-144" name="phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-144"></a><span class="w">    </span><span class="sd">"""The :class:`phitskit.organ` objects of ``organs`` (a dict or list) this limit covers."""</span>
+<a id="phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-145" name="phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-145"></a>    <span class="n">vals</span> <span class="o">=</span> <span class="n">organs</span><span class="o">.</span><span class="n">values</span><span class="p">()</span> <span class="k">if</span> <span class="nb">isinstance</span><span class="p">(</span><span class="n">organs</span><span class="p">,</span> <span class="nb">dict</span><span class="p">)</span> <span class="k">else</span> <span class="n">organs</span>
+<a id="phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-146" name="phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-146"></a>    <span class="n">inc</span><span class="p">,</span> <span class="n">exc</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">match</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">),</span> <span class="n">re</span><span class="o">.</span><span class="n">compile</span><span class="p">(</span><span class="bp">self</span><span class="o">.</span><span class="n">exclude</span><span class="p">,</span> <span class="n">re</span><span class="o">.</span><span class="n">I</span><span class="p">)</span> <span class="k">if</span> <span class="bp">self</span><span class="o">.</span><span class="n">exclude</span> <span class="k">else</span> <span class="kc">None</span>
+<a id="phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-147" name="phitskit.tolerance.tolerance_limit.organs--source--__codelineno-0-147"></a>    <span class="k">return</span> <span class="p">[</span><span class="n">o</span> <span class="k">for</span> <span class="n">o</span> <span class="ow">in</span> <span class="n">vals</span> <span class="k">if</span> <span class="n">inc</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">o</span><span class="o">.</span><span class="n">name</span><span class="p">)</span> <span class="ow">and</span> <span class="ow">not</span> <span class="p">(</span><span class="n">exc</span> <span class="ow">and</span> <span class="n">exc</span><span class="o">.</span><span class="n">search</span><span class="p">(</span><span class="n">o</span><span class="o">.</span><span class="n">name</span><span class="p">))]</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -4168,7 +4168,7 @@ list (:data:<code>TOLERANCE_LIMITS</code>).</p>
 
     <div class="doc doc-contents first">
 
-        <p>Compare the weighted organ doses of a :class:<code>phitskit.BNCTDoseResult</code> with the limits.</p>
+        <p>Compare the weighted organ doses of a :class:<code>phitskit.bnct_dose_result</code> with the limits.</p>
 
 
 <p><span class="doc-section-title">Parameters:</span></p>
@@ -4187,12 +4187,12 @@ list (:data:<code>TOLERANCE_LIMITS</code>).</p>
                 <code>result</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="            BNCTDoseResult
+                  <code><a class="autorefs autorefs-internal" title="            bnct_dose_result
 
 
   
       dataclass
-   (phitskit.bnct_dose.BNCTDoseResult)" href="../bnct_dose/#phitskit.bnct_dose.BNCTDoseResult">BNCTDoseResult</a></code>
+   (phitskit.bnct_dose.bnct_dose_result)" href="../bnct_dose/#phitskit.bnct_dose.bnct_dose_result">bnct_dose_result</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -4208,12 +4208,12 @@ list (:data:<code>TOLERANCE_LIMITS</code>).</p>
                 <code>protocol</code>
             </td>
             <td>
-                  <code><a class="autorefs autorefs-internal" title="            BNCTProtocol
+                  <code><a class="autorefs autorefs-internal" title="            bnct_protocol
 
 
   
       dataclass
-   (phitskit.bnct_dose.BNCTProtocol)" href="../bnct_dose/#phitskit.bnct_dose.BNCTProtocol">BNCTProtocol</a></code>
+   (phitskit.bnct_dose.bnct_protocol)" href="../bnct_dose/#phitskit.bnct_dose.bnct_protocol">bnct_protocol</a></code>
             </td>
             <td>
               <div class="doc-md-description">
@@ -4249,7 +4249,7 @@ one minute).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>As in :func:<code>tolerance_table</code>; add your own :class:<code>ToleranceLimit</code> objects with
+                <p>As in :func:<code>tolerance_table</code>; add your own :class:<code>tolerance_limit</code> objects with
 <code>limits=pk.TOLERANCE_LIMITS + [...]</code>.</p>
               </div>
             </td>
@@ -4265,7 +4265,7 @@ one minute).</p>
             </td>
             <td>
               <div class="doc-md-description">
-                <p>As in :func:<code>tolerance_table</code>; add your own :class:<code>ToleranceLimit</code> objects with
+                <p>As in :func:<code>tolerance_table</code>; add your own :class:<code>tolerance_limit</code> objects with
 <code>limits=pk.TOLERANCE_LIMITS + [...]</code>.</p>
               </div>
             </td>
@@ -4444,18 +4444,18 @@ of the matching organs for <code>mean</code>; for <code>max</code> the highest o
 <span class="normal"><a href="#phitskit.tolerance.check_tolerance--source--__codelineno-0-412">412</a></span>
 <span class="normal"><a href="#phitskit.tolerance.check_tolerance--source--__codelineno-0-413">413</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-327" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-327"></a><span class="k">def</span><span class="w"> </span><span class="nf">check_tolerance</span><span class="p">(</span><span class="n">result</span><span class="p">,</span> <span class="n">protocol</span><span class="p">,</span> <span class="n">minutes</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">sets</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">limits</span><span class="o">=</span><span class="kc">None</span><span class="p">,</span> <span class="n">margin</span><span class="p">:</span> <span class="nb">float</span> <span class="o">=</span> <span class="mf">0.8</span><span class="p">,</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-328" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-328"></a>                    <span class="n">phantom_only</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">True</span><span class="p">,</span> <span class="n">peak</span><span class="p">:</span> <span class="nb">str</span> <span class="o">=</span> <span class="s2">"max"</span><span class="p">):</span>
-<a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-329" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-329"></a><span class="w">    </span><span class="sd">"""Compare the weighted organ doses of a :class:`phitskit.BNCTDoseResult` with the limits.</span>
+<a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-329" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-329"></a><span class="w">    </span><span class="sd">"""Compare the weighted organ doses of a :class:`phitskit.bnct_dose_result` with the limits.</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-330" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-330"></a>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-331" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-331"></a><span class="sd">    Parameters</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-332" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-332"></a><span class="sd">    ----------</span>
-<a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-333" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-333"></a><span class="sd">    result : BNCTDoseResult</span>
-<a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-334" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-334"></a><span class="sd">    protocol : BNCTProtocol</span>
+<a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-333" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-333"></a><span class="sd">    result : bnct_dose_result</span>
+<a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-334" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-334"></a><span class="sd">    protocol : bnct_protocol</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-335" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-335"></a><span class="sd">        Boron concentrations and RBE/CBE factors of the weighted dose.</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-336" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-336"></a><span class="sd">    minutes : float, optional</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-337" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-337"></a><span class="sd">        Irradiation time. Without it only ``time_to_limit_min`` is meaningful (the doses are for</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-338" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-338"></a><span class="sd">        one minute).</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-339" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-339"></a><span class="sd">    sets, limits</span>
-<a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-340" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-340"></a><span class="sd">        As in :func:`tolerance_table`; add your own :class:`ToleranceLimit` objects with</span>
+<a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-340" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-340"></a><span class="sd">        As in :func:`tolerance_table`; add your own :class:`tolerance_limit` objects with</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-341" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-341"></a><span class="sd">        ``limits=pk.TOLERANCE_LIMITS + [...]``.</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-342" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-342"></a><span class="sd">    margin : float</span>
 <a id="phitskit.tolerance.check_tolerance--source--__codelineno-0-343" name="phitskit.tolerance.check_tolerance--source--__codelineno-0-343"></a><span class="sd">        Fraction of a limit from which the status is ``near`` (default 0.8).</span>

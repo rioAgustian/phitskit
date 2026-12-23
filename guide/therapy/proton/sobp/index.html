@@ -2578,7 +2578,7 @@ check run.</p>
 </tr>
 <tr>
 <td><code>phantom</code></td>
-<td>a <code>WaterPhantom</code></td>
+<td>a <code>water_phantom</code></td>
 <td>30 cm cube</td>
 </tr>
 <tr>
@@ -2624,12 +2624,12 @@ check run.</p>
 </tbody>
 </table>
 <p>The result has <code>sobp.plan</code> (energies and weights), <code>sobp.library</code>, <code>sobp.check</code> (the PHITS check
-run, a <code>WaterResult</code>) and <code>sobp.metrics</code> (measured on the check run when there is one).</p>
+run, a <code>water_result</code>) and <code>sobp.metrics</code> (measured on the check run when there is one).</p>
 <p>The rest of this tutorial goes through the same steps one by one, so you can see what happens
 inside.</p>
 <h2 id="step-1-choose-the-target">Step 1. Choose the target<a class="headerlink" href="#step-1-choose-the-target" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">proximal</span><span class="p">,</span> <span class="n">distal</span> <span class="o">=</span> <span class="mf">10.0</span><span class="p">,</span> <span class="mf">15.0</span>     <span class="c1"># the plateau should cover 10 to 15 cm of water</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">water</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">WaterPhantom</span><span class="p">()</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">water</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">water_phantom</span><span class="p">()</span>
 </code></pre></div>
 <h2 id="step-2-choose-the-energies">Step 2. Choose the energies<a class="headerlink" href="#step-2-choose-the-energies" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-3-1" name="__codelineno-3-1" href="#__codelineno-3-1"></a><span class="n">energies</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">sobp_energies</span><span class="p">(</span><span class="n">proximal</span><span class="p">,</span> <span class="n">distal</span><span class="p">)</span>
@@ -2648,7 +2648,7 @@ inside.</p>
 <p>Change the spacing with <code>spacing=</code> (cm) or the number of layers with <code>n=</code>.</p>
 <h2 id="step-3-make-the-library-of-bragg-peaks">Step 3. Make the library of Bragg peaks<a class="headerlink" href="#step-3-make-the-library-of-bragg-peaks" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">lib</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">run_bragg_library</span><span class="p">(</span><span class="n">energies</span><span class="p">,</span> <span class="n">water</span><span class="p">,</span> <span class="n">histories</span><span class="o">=</span><span class="mi">100_000</span><span class="p">)</span>    <span class="c1"># PHITS</span>
-<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">lib</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">BraggLibrary</span><span class="o">.</span><span class="n">from_bortfeld</span><span class="p">(</span><span class="n">energies</span><span class="p">)</span>                     <span class="c1"># or the analytical model</span>
+<a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">lib</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">bragg_library</span><span class="o">.</span><span class="n">from_bortfeld</span><span class="p">(</span><span class="n">energies</span><span class="p">)</span>                     <span class="c1"># or the analytical model</span>
 </code></pre></div>
 <p><code>run_bragg_library</code> simulates each energy (or loads it, if it has been run before) and returns
 all the depth-dose curves on one depth grid.</p>
@@ -2733,7 +2733,7 @@ the check run is repeated.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">check</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_water</span><span class="p">(</span><span class="n">plan</span><span class="o">.</span><span class="n">beams</span><span class="p">(),</span> <span class="n">water</span><span class="p">,</span> <span class="n">histories</span><span class="o">=</span><span class="mi">500_000</span><span class="p">)</span>
 <a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">pk</span><span class="o">.</span><span class="n">sobp_metrics</span><span class="p">(</span><span class="n">check</span><span class="o">.</span><span class="n">z</span><span class="p">,</span> <span class="n">check</span><span class="o">.</span><span class="n">dose</span><span class="p">,</span> <span class="n">proximal</span><span class="p">,</span> <span class="n">distal</span><span class="p">)</span>
 </code></pre></div>
-<p><code>plan.beams()</code> returns a list of <code>(ProtonBeam, weight)</code> pairs; PHITS samples each energy in
+<p><code>plan.beams()</code> returns a list of <code>(proton_beam, weight)</code> pairs; PHITS samples each energy in
 proportion to its weight. Pass <code>plan.beams(energy_spread=..., spot_sigma=...)</code> if your library
 used other beam settings.</p>
 <p>What to expect: with a PHITS library and the default histories, the flatness is usually about
@@ -2752,7 +2752,7 @@ flatter plateau.</p>
 <a href="../../../../api/proton/#phitskit.sobp.sobp_energies"><code>sobp_energies</code></a>,
 <a href="../../../../api/proton/#phitskit.simulate.run_bragg_library"><code>run_bragg_library</code></a>,
 <a href="../../../../api/proton/#phitskit.sobp.design_sobp"><code>design_sobp</code></a>,
-<a href="../../../../api/proton/#phitskit.sobp.SOBPPlan"><code>SOBPPlan</code></a>,
+<a href="../../../../api/proton/#phitskit.sobp.sobp_plan"><code>sobp_plan</code></a>,
 <a href="../../../../api/proton/#phitskit.sobp.sobp_metrics"><code>sobp_metrics</code></a>.</p>
 
 
