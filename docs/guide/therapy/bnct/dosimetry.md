@@ -79,7 +79,7 @@ res = pk.simulate_bnct(beam, ph, direction="-z", tumor=tum, histories=500_000, t
   (`pk.default_threads()`, at least 1), so the computer stays usable during a run. 0 uses every
   core and 1 is a single thread. The `PHITSKIT_THREADS` environment variable changes the default
   for every run (e.g. `PHITSKIT_THREADS=4` on a shared office computer). It does not change the settings, so a finished run is reused whatever `threads` is.
-  `pk.simulate_dump`, `pk.simulate_bsa`, `pk.simulate_water` and `pk.simulate_sobp` take
+  `pk.simulate_dump` and `pk.simulate_bsa` take
   `threads` too.
 - `reproducible`: with a dump on several threads, PHITS by default hands every thread its
   histories from one copy of the dump in memory (`idmpomp = 0`), and the threads mostly wait.

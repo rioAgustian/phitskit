@@ -12,10 +12,6 @@
 
 ::: phitskit.simulate.run_bragg_library
 
-::: phitskit.simulate.check_phits
-
-::: phitskit.simulate.phits_run_error
-
 ## Beams and water phantoms
 
 ::: phitskit.beam.proton_beam
@@ -51,19 +47,3 @@
 ::: phitskit.sobp.sobp_plan
 
 ::: phitskit.sobp.sobp_metrics
-
-## PHITS tally readers
-
-::: phitskit.tally.read_tally
-
-::: phitskit.tally.tally_result
-
-::: phitskit.tally.tally_table
-
-::: phitskit.tally.tally_map
-
-::: phitskit.tally.read_depth_dose
-
-::: phitskit.tally.read_let_spectra
-
-::: phitskit.tally.dose_averaged_let

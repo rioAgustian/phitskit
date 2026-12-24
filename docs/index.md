@@ -13,7 +13,7 @@ hide:
 # phitskit
 
 **A Python toolkit coupled with [PHITS](https://phits.jaea.go.jp/)** for computational
-phantoms, proton beams and BNCT beam shaping assemblies. Load a phantom, see it, write the
+phantoms and BNCT beam shaping assemblies. Load a phantom, see it, write the
 PHITS input, run PHITS, and map the results back onto the anatomy, all from Python.
 
 [Get started](getting-started.md){ .md-button .md-button--primary }
@@ -27,7 +27,7 @@ PHITS input, run PHITS, and map the results back onto the anatomy, all from Pyth
 
 ## What phitskit can do
 
-phitskit has two parts: **phantoms**, and **radiation therapy** beams (proton and BNCT).
+phitskit has two parts: **phantoms**, and **radiation therapy** beams (BNCT).
 
 ### :material-human: Phantoms
 
@@ -89,16 +89,6 @@ phitskit has two parts: **phantoms**, and **radiation therapy** beams (proton an
 
 <div class="grid cards pk-cards" markdown>
 
--   **Proton therapy**
-
-    ---
-
-    ![Spread-out Bragg peak, 10 to 15 cm](images/sobp_10_15.png)
-
-    One call simulates a pencil beam in water; Bragg-peak metrics, Bortfeld curves and SOBP design.
-
-    [:octicons-arrow-right-24: Proton therapy](guide/therapy/proton/index.md)
-
 -   **BNCT: Kansai BSA**
 
     ---
@@ -132,7 +122,7 @@ phitskit has two parts: **phantoms**, and **radiation therapy** beams (proton an
 <div class="pk-bp-node"><span class="pk-bp-n">S04</span><strong>Write input</strong><code>write_<wbr>mrcp_<wbr>input()</code><small>sources, tallies, weight windows</small></div>
 <div class="pk-bp-node"><span class="pk-bp-n">S05</span><strong>Run PHITS</strong><code>run_<wbr>phits()</code><small>cached runs</small></div>
 <div class="pk-bp-node"><span class="pk-bp-n">S06</span><strong>Read tallies</strong><code>read_<wbr>tally()</code><small>any ANGEL output</small></div>
-<div class="pk-bp-node"><span class="pk-bp-n">S07</span><strong>Map results</strong><code>read_<wbr>bnct_<wbr>doses()</code><small>organ doses, Bragg peaks, spectra</small></div>
+<div class="pk-bp-node"><span class="pk-bp-n">S07</span><strong>Map results</strong><code>read_<wbr>bnct_<wbr>doses()</code><small>organ doses, DVHs, spectra</small></div>
 </div>
 </div>
 
@@ -151,22 +141,6 @@ phitskit has two parts: **phantoms**, and **radiation therapy** beams (proton an
     ```
 
     ![Transverse series through MRCP-AM](images/transverse_series_AM.png)
-
-=== "Proton beams"
-
-    ```python
-    import phitskit as pk
-
-    beam = pk.proton_beam(energy=150)                          # 150 MeV protons
-    res = pk.simulate_water(beam, pk.water_phantom())          # writes, runs and reads PHITS
-    print(res.summary())                                      # R80, R90, fall-off, peak/entrance
-    res.plot()
-
-    sobp = pk.simulate_sobp(proximal=10, distal=15)           # 10 to 15 cm spread-out peak
-    sobp.plot()
-    ```
-
-    ![Bragg peaks at four energies](images/bragg_peaks.png)
 
 === "BNCT"
 
@@ -254,14 +228,6 @@ chooses the type.
 
     ICRP 110 orthogonal cuts
 
--   [![Anatomy of a Bragg curve](images/bragg_anatomy.png)](images/bragg_anatomy.png)
-
-    Anatomy of a Bragg curve
-
--   [![Energy spread and the Bragg peak](images/energy_spread.png)](images/energy_spread.png)
-
-    Energy spread and the Bragg peak
-
 </div>
 
 ## Features in full
@@ -287,10 +253,6 @@ chooses the type.
 
 ### Radiation therapy
 
-- **Proton therapy.** One call simulates a pencil beam in a water cube: phitskit writes the PHITS
-  input, runs PHITS and reads the results (depth dose, errors, Gy, lateral profiles, LET).
-  Also: CSDA ranges (checked against NIST PSTAR), Bragg-peak metrics, the Bortfeld analytical
-  curve, SOBP design and a reader for any PHITS tally. See [Proton beams](guide/therapy/proton/index.md).
 - **BNCT beam shaping assemblies.** The Kansai BNCT Medical Center BSA (NeuCure, 30 MeV protons
   on Be) and the Bayesian-optimized Ardana & Sardjono BSA (R-0223) as ready PHITS models, with
   two-step T-WWG weight windows and the five IAEA free-beam criteria. See [Kansai](guide/therapy/bnct/kansai.md)
@@ -303,8 +265,7 @@ chooses the type.
     - **Phantoms:** [MRCP (ICRP 145)](guide/phantoms/mrcp.md), [Voxel (ICRP 110)](guide/phantoms/voxel.md),
       [ORNL stylized](guide/phantoms/ornl.md), [Plotting](guide/phantoms/plotting.md),
       [Interactive 3D](guide/phantoms/interactive.md), [Organ dose with PHITS](guide/phantoms/organ-dose.md)
-    - **Radiation therapy:** [Proton therapy](guide/therapy/proton/index.md),
-      [BNCT](guide/therapy/bnct/index.md) ([Kansai BSA](guide/therapy/bnct/kansai.md),
+    - **Radiation therapy:** [BNCT](guide/therapy/bnct/index.md) ([Kansai BSA](guide/therapy/bnct/kansai.md),
       [Ardana & Sardjono BSA](guide/therapy/bnct/ardana-sardjono.md))
     - [Conventions](guide/conventions.md)
 - [API reference](api/index.md)
@@ -312,7 +273,6 @@ chooses the type.
   [`01_MRCP_phantom_visualisation`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/01_MRCP_phantom_visualisation.ipynb),
   [`02_ICRP110_voxel_vs_MRCP`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/02_ICRP110_voxel_vs_MRCP.ipynb),
   [`03_ORNL_stylised_phantoms`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/03_ORNL_stylised_phantoms.ipynb),
-  [`04_proton_bragg_peaks_and_SOBP`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/04_proton_bragg_peaks_and_SOBP.ipynb),
   [`05_interactive_3d`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/05_interactive_3d.ipynb),
   [`06_BNCT_brain_tumor`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/06_BNCT_brain_tumor.ipynb)
 

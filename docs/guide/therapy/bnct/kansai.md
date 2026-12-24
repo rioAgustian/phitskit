@@ -78,7 +78,7 @@ res.components                              # thermal / epithermal / fast / phot
 ```
 
 `simulate_bsa` keeps each run in `phitskit_runs/bsa_kansai_<id>` and reloads it when the settings
-are the same, exactly like `simulate_water`.
+are the same.
 
 ## Options
 

@@ -8,8 +8,8 @@
 phitskit loads **both ICRP adult reference phantoms that ship with PHITS** and the
 **ORNL stylized (mathematical) phantom family** (bundled) and visualizes them with matplotlib or
 in interactive 3D: exact planar cuts, shaded 3D-like views, organ surfaces, a geometry audit, and
-PHITS organ-dose tallies mapped onto the anatomy. For proton therapy it builds pencil beams in a
-water cube, reads PHITS tallies, measures Bragg peaks and designs spread-out Bragg peaks.
+PHITS organ-dose tallies mapped onto the anatomy. For BNCT it models
+beam shaping assemblies and computes tumor and organ doses in the phantoms.
 
 | | ICRP 145 **mesh (MRCP)** | ICRP 110 **voxel** | **ORNL stylized** |
 |---|---|---|---|
@@ -112,25 +112,6 @@ fig.write_html("am_3d.html")
 
 [Live demo on the documentation site](https://rioagustian.github.io/phitskit/guide/phantoms/interactive/).
 
-### Proton beams and spread-out Bragg peaks
-
-One call writes the PHITS input, runs PHITS, checks it and reads every tally. No `.inp` or
-`.out` files to handle; finished runs are reused automatically.
-
-```python
-res = pk.simulate_water(pk.proton_beam(150), lateral=True, let=True)   # 30 cm water cube
-res.plot(model=True)            # depth dose with error band, plus the analytical model
-res.metrics.r80                 # range [cm]
-res.plot_lateral(); res.plot_let()
-
-sobp = pk.simulate_sobp(proximal=10, distal=15)   # energies, library, weights, PHITS check
-sobp.plot(); sobp.table()
-```
-
-`pk.read_tally` reads any PHITS tally file (1D, 2D, all pages, `samepage` layouts, error files).
-
-![SOBP](https://raw.githubusercontent.com/rioAgustian/phitskit/media/docs/images/sobp_10_15.png)
-
 ### BNCT: Kansai beam shaping assembly
 
 The beam shaping assembly of the Kansai BNCT Medical Center (Sumitomo NeuCure, 30 MeV protons on
@@ -181,8 +162,6 @@ The links open the executed notebooks, with figures, on the `media` branch. The 
 - [`03_ORNL_stylised_phantoms.ipynb`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/03_ORNL_stylised_phantoms.ipynb): the ORNL family
   (newborn to adult), exact cuts, 3D views, a geometry audit of the inputs, three generations of
   adult male phantoms, and the ORNL PHITS input.
-- [`04_proton_bragg_peaks_and_SOBP.ipynb`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/04_proton_bragg_peaks_and_SOBP.ipynb): water
-  cube, proton ranges vs NIST PSTAR, Bragg peaks, PHITS inputs and tally reading, SOBP design.
 - [`05_interactive_3d.ipynb`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/05_interactive_3d.ipynb): rotatable 3D phantoms.
 - [`06_BNCT_brain_tumor.ipynb`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/06_BNCT_brain_tumor.ipynb): BNCT
   from the two BSAs (Kansai, optimized Ardana & Sardjono) and their dump spectra to a brain tumor
@@ -221,9 +200,6 @@ without any phantom data.
 
 ## Roadmap
 - xyz-mesh tally readers (`[t-deposit]`, `[t-track]`) overlaid on the cuts
-- Proton phase 3: tumor targets inside the phantoms, beam's-eye-view placement
-- Proton phase 4: pencil-beam scanning plans, DVHs and gamma index
-- Proton phase 5-6: LET-weighted and variable-RBE dose; out-of-field neutron dose with the phantoms
 - ORNL organ-dose tables (organ masses from the geometry instead of `[Volume]`)
 - Effective dose with ICRP 103 tissue weighting factors
 

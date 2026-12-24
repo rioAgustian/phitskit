@@ -25,10 +25,17 @@ Beam dump data is a separate release asset (`dump-data-v1`), downloaded by `load
 ## Docs
 
 MkDocs Material + mkdocstrings, site at https://rioagustian.github.io/phitskit/. Structure:
-User guide → Phantoms / Radiation therapy (Proton, BNCT); API grouped the same way. New pages
+User guide → Phantoms / Radiation therapy (BNCT); API grouped the same way. New pages
 must go into this tree and `mkdocs.yml` nav (and the always-expanded home sidebar in
 `overrides/home.html`). Dose maps use the **jet** palette with organ outlines. Old URLs are kept
 with `mkdocs-redirects`. Deploy: `mkdocs gh-deploy` from `main`.
+
+**Proton therapy is hidden from the docs for now** (maintainer, 2026-12-24: the focus is BNCT).
+The code, its tests, notebook 04 and the pages (`docs/guide/therapy/proton/`, `docs/api/proton.md`)
+stay in the repository; `exclude_docs` in `mkdocs.yml` keeps the pages out of the site. Do not add
+proton therapy to the docs or the README until the maintainer asks. To show it again, revert the
+commit "docs: hide proton therapy"; it also holds the nav entries, the redirects and the texts
+removed from the home page, the overviews and the README.
 
 ## Style preferences for docs and UI
 

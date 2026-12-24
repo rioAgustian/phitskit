@@ -52,11 +52,6 @@ For the bundled ORNL inputs, also cite the MCNP input files they were converted 
 > D. Krstić and D. Nikezić, 2011. Debugging of ORNL series of mathematical phantoms of human body.
 > Acta Physica Polonica A 119(3), 279. doi:10.12693/APhysPolA.119.279
 
-For the proton tools, cite the analytical Bragg curve if you use it:
-
-> T. Bortfeld, 1997. An analytical approximation of the Bragg curve for therapeutic proton beams.
-> Medical Physics 24, 2024–2033.
-
 To cite phitskit itself:
 
 > Fernando, R. A. G. (2026). *phitskit: a Python toolkit coupled with PHITS* (version 0.4.0).
