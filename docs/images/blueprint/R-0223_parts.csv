@@ -1,0 +1,13 @@
+﻿no,part,material,density_g_cm3,outer_diameter_cm,inner_diameter_cm,length_cm,z_from_cm,z_to_cm,volume_cm3,mass_kg
+1,Proton beam pipe,Al,2.6989,15,10,35,-35.0000,0.0000,3436.117,9.2737
+2,Target,Be,1.848,12,solid,0.5,0.0000,0.5000,56.549,0.1045
+3,Moderator 1,Al,2.6989,48.3,pocket 12,59.68,0.0000,59.6800,109291.983,294.9681
+4,Moderator 2 (cone),Al,2.6989,48.3 to 17.7959,solid,29.26,59.6800,88.9400,26880.811,72.5486
+5,Fast-neutron filter (cone),LiF,2.635,17.7959 to 10,solid,7.478,88.9400,96.4180,1164.178,3.0676
+6,Thermal-neutron filter,B4C,2.52,10,solid,0.1329,96.4180,96.5509,10.438,0.0263
+7,Gamma filter,Pb,11.35,10,solid,2.962,96.5509,99.5129,232.635,2.6404
+8,Reflector,PbF2,7.55,118.08,"stepped, sheet 4",126.9149,-27.4020,99.5129,1247330.273,9417.3436
+9,"Gamma shield, sleeve",Pb,11.35,133.276,118.08,126.9149,-27.4020,99.5129,380733.45,4321.3247
+10,"Gamma shield, rear plate",Pb,11.35,133.276,15,7.598,-35.0000,-27.4020,104654.2,1187.8252
+11,"Gamma shield, front plate",Pb,11.35,133.276,11,22.8,99.5129,122.3129,315907.579,3585.551
+12,Beam aperture tube,Bi,9.78,11,10,22.8,99.5129,122.3129,376.049,3.6778
