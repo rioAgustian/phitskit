@@ -54,7 +54,8 @@ The parameters keep the names used in the optimization (`var_1` ... `var_9`, in 
 | `var_8` | Pb gamma shield radial thickness | 7.598 |
 | `var_9` | Pb gamma shield axial thickness (aperture length) | 22.8 |
 
-R-0223 is the only design phitskit offers.
+R-0223 is the only design phitskit offers. The [R-0223 blueprint](r-0223-blueprint.md) shows the size
+of every component in dimensioned drawings, with a parts list.
 
 `reflector_is_margin=True` (default) reads `var_7` as a radial margin, so the reflector radius
 is `var_6 + var_7` (59.04 cm for R-0223). `False` uses `var_7` as the reflector radius itself.
