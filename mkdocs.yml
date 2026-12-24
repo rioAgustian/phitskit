@@ -1,5 +1,5 @@
 site_name: phitskit
-site_description: Python toolkit coupled with PHITS for the ICRP reference phantoms (ICRP 145 MRCP, ICRP 110 voxel), the ORNL stylized phantoms, proton beams and BNCT beam shaping assemblies.
+site_description: Python toolkit coupled with PHITS for the ICRP reference phantoms (ICRP 145 MRCP, ICRP 110 voxel), the ORNL stylized phantoms and BNCT beam shaping assemblies.
 site_author: Rio Agustian Gilang Fernando
 site_url: https://rioagustian.github.io/phitskit/
 repo_url: https://github.com/rioAgustian/phitskit
@@ -37,6 +37,12 @@ theme:
   icon:
     repo: fontawesome/brands/github
 
+# Hidden for now: the docs focus on BNCT. The proton pages stay in the repository but are not
+# built. To show them again, see "Docs" in project-brief/workflow.md.
+exclude_docs: |
+  /guide/therapy/proton/
+  /api/proton.md
+
 # Figures live on the `media` branch; this hook fetches them before a build.
 hooks:
   - tools/media.py
@@ -70,12 +76,6 @@ plugins:
           guide/interactive.md: guide/phantoms/interactive.md
           guide/plotting.md: guide/phantoms/plotting.md
           guide/phits.md: guide/phantoms/organ-dose.md
-          guide/proton/index.md: guide/therapy/proton/index.md
-          guide/proton/first-bragg-peak.md: guide/therapy/proton/first-bragg-peak.md
-          guide/proton/options.md: guide/therapy/proton/options.md
-          guide/proton/results.md: guide/therapy/proton/results.md
-          guide/proton/sobp.md: guide/therapy/proton/sobp.md
-          guide/proton/troubleshooting.md: guide/therapy/proton/troubleshooting.md
           guide/bnct.md: guide/therapy/bnct/kansai.md
           guide/bnct_ardana_sardjono.md: guide/therapy/bnct/ardana-sardjono.md
   - mkdocstrings:
@@ -111,13 +111,6 @@ nav:
           - Organ dose with PHITS: guide/phantoms/organ-dose.md
       - Radiation therapy:
           - guide/therapy/index.md
-          - Proton therapy:
-              - guide/therapy/proton/index.md
-              - "Tutorial 1: a Bragg peak": guide/therapy/proton/first-bragg-peak.md
-              - Beam, phantom and simulation options: guide/therapy/proton/options.md
-              - Working with results: guide/therapy/proton/results.md
-              - "Tutorial 2: a spread-out Bragg peak": guide/therapy/proton/sobp.md
-              - Troubleshooting: guide/therapy/proton/troubleshooting.md
           - BNCT:
               - guide/therapy/bnct/index.md
               - Kansai BNCT Medical Center BSA: guide/therapy/bnct/kansai.md
@@ -138,7 +131,6 @@ nav:
           - Organs: api/organs.md
           - Tetrahedral mesh: api/tetmesh.md
       - Radiation therapy:
-          - Proton beams and SOBP: api/proton.md
           - BNCT beam shaping assemblies: api/bnct.md
           - BNCT dump sources: api/dump.md
           - BNCT dosimetry: api/bnct_dose.md
@@ -146,6 +138,7 @@ nav:
           - Organ dose mesh and report: api/organ_mesh.md
       - PHITS and utilities:
           - PHITS coupling: api/phits.md
+          - Tally readers: api/tally.md
           - Paths: api/paths.md
   - Data and citation: data.md
   - Changelog: changelog.md

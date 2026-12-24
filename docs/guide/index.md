@@ -1,8 +1,8 @@
 # User guide
 
 The guide has two parts. **Phantoms** covers the computational human phantoms: loading them,
-drawing them and scoring organ doses with PHITS. **Radiation therapy** covers the beams:
-proton therapy and boron neutron capture therapy (BNCT).
+drawing them and scoring organ doses with PHITS. **Radiation therapy** covers the beams of
+boron neutron capture therapy (BNCT).
 
 <div class="grid cards" markdown>
 
@@ -27,12 +27,6 @@ proton therapy and boron neutron capture therapy (BNCT).
     ![Kansai BNCT beam shaping assembly](../images/kansai_bsa_section.png)
 
     - [Overview](therapy/index.md)
-    - [Proton therapy](therapy/proton/index.md)
-        - [Tutorial 1: a Bragg peak](therapy/proton/first-bragg-peak.md)
-        - [Beam, phantom and simulation options](therapy/proton/options.md)
-        - [Working with results](therapy/proton/results.md)
-        - [Tutorial 2: a spread-out Bragg peak](therapy/proton/sobp.md)
-        - [Troubleshooting](therapy/proton/troubleshooting.md)
     - [BNCT](therapy/bnct/index.md)
         - [Kansai BNCT Medical Center BSA](therapy/bnct/kansai.md)
         - [Optimized Ardana & Sardjono BSA](therapy/bnct/ardana-sardjono.md)
