@@ -40,6 +40,15 @@ def test_workflows_are_read_only_by_default():
             f"{wf.name}: set top-level `permissions: contents: read`")
 
 
+def test_release_build_tools_are_locked():
+    text = (ROOT / ".github" / "release-requirements.txt").read_text(encoding="utf-8")
+    for line in text.splitlines():
+        if line and not line.startswith("#"):
+            assert re.fullmatch(r"[\w-]+==[\w.]+ --hash=sha256:[0-9a-f]{64}", line), line
+    release = _code(ROOT / ".github" / "workflows" / "release.yml")
+    assert "--require-hashes" in release and "--no-isolation" in release
+
+
 def test_no_hidden_characters():
     """Invisible characters can hide instructions from a human reviewer."""
     if shutil.which("git") is None or not (ROOT / ".git").exists():
