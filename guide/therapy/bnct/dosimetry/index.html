@@ -1018,14 +1018,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../ardana-sardjono/" class="md-nav__link">
+      <a href="../r-0223/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Optimized Ardana & Sardjono BSA
+    R-0223 BSA
   
 
     
@@ -2544,7 +2544,7 @@
 
 
 <h1 id="bnct-dosimetry-in-phantoms">BNCT dosimetry in phantoms<a class="headerlink" href="#bnct-dosimetry-in-phantoms" title="Permanent link">&para;</a></h1>
-<p><code>pk.simulate_bnct</code> puts the beam of either BSA (Kansai or the optimized Ardana &amp; Sardjono) on
+<p><code>pk.simulate_bnct</code> puts the beam of either BSA (Kansai or R-0223) on
 any phitskit phantom and scores the mean absorbed dose of every organ, split into the BNCT dose
 components. A spherical tumor with adjustable center, GTV size and CTV and PTV margins adds
 target doses and dose-volume histograms. RBE and CBE weighting is applied afterwards. By default
@@ -2553,7 +2553,7 @@ PHITS run serves any concentration, at the cost of an overestimated dose (see
 <a href="#scaled-or-explicit-boron">scaled or explicit boron</a>). The example tables on this page come from
 scaled runs.</p>
 <p>The beam is best given as a ready-made dump of the BSA, <code>pk.load_dump("kansai")</code> or
-<code>pk.load_dump("ardana-sardjono")</code>: see <a href="../dumps/">dump sources and neutron spectra</a> for the
+<code>pk.load_dump("R-0223")</code>: see <a href="../dumps/">dump sources and neutron spectra</a> for the
 files, their neutron spectra and their statistical errors. The <a href="#example-brain-tumor-in-the-ornl-adult-male">example below</a>
 was run with PHITS 3.370.</p>
 <div class="admonition warning">
@@ -2577,7 +2577,7 @@ compared with published patient doses.</p>
 </tr>
 <tr>
 <td>BSA</td>
-<td><code>pk.load_bsa("kansai")</code>, <code>pk.load_bsa("ardana-sardjono")</code>, or a dump of either</td>
+<td><code>pk.load_bsa("kansai")</code>, <code>pk.load_bsa("R-0223")</code>, or a dump of either</td>
 </tr>
 <tr>
 <td>Tumor</td>
@@ -2593,7 +2593,7 @@ compared with published patient doses.</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">phitskit</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pk</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
 <a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">ph</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_mrcp</span><span class="p">(</span><span class="s2">"AF"</span><span class="p">)</span>                  <span class="c1"># or pk.load_voxel("AM"), pk.load_ornl("AFEMALE") ...</span>
-<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">beam</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="s2">"ardana-sardjono"</span><span class="p">)</span>   <span class="c1"># or "kansai"; downloaded once, then cached</span>
+<a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">beam</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="s2">"R-0223"</span><span class="p">)</span>   <span class="c1"># or "kansai"; downloaded once, then cached</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">tumor_sphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"brain"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
 <a id="__codelineno-0-7" name="__codelineno-0-7" href="#__codelineno-0-7"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">beam</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">direction</span><span class="o">=</span><span class="s2">"-z"</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>  <span class="c1"># from the top of the head, 2 cm gap</span>
@@ -2622,7 +2622,7 @@ without loading its mesh.</p>
 </code></pre></div>
 <ul>
 <li><code>histories</code>: with a dump, the whole dump is run by default (<code>beam.histories</code> source protons,
-  9 million for <code>"ardana-sardjono"</code>). A smaller number runs only the particles of the first
+  9 million for <code>"R-0223"</code>). A smaller number runs only the particles of the first
   <code>histories</code> protons, in whole batches (fewer than one batch is taken exactly), for quick
   tests. The doses stay correctly scaled, since they are per source proton; only the statistical
   errors grow. With a spectrum beam, <code>histories</code> is the number of source neutrons and photons
@@ -2641,7 +2641,7 @@ without loading its mesh.</p>
   same numbers whatever the thread count, but extra threads then gain little.</li>
 </ul>
 <h3 id="speed">Speed<a class="headerlink" href="#speed" title="Permanent link">&para;</a></h3>
-<p>Measured with PHITS 3.370 on a 14-core laptop (ORNL adult male, Ardana &amp; Sardjono dump,
+<p>Measured with PHITS 3.370 on a 14-core laptop (ORNL adult male, R-0223 dump,
 angle 60, tilt 20, brain tumor, 500,000 source protons):</p>
 <table>
 <thead>
@@ -2687,7 +2687,7 @@ angle 60, tilt 20, brain tumor, 500,000 source protons):</p>
 <ul>
 <li>All cores but two is the default; <code>threads=0</code> takes every core.</li>
 <li><code>outfield_keep</code> (with <code>outfield_radius</code>) plays Russian roulette with the dump particles that
-  leave the BSA face outside the aperture: 96 % of the <code>"ardana-sardjono"</code> particles. The
+  leave the BSA face outside the aperture: 96 % of the <code>"R-0223"</code> particles. The
   expected doses do not change, but their errors grow, and the tumor DVH (D98, D2) needs the
   particles just outside the aperture. Use it for quick scans of organ means, not for final DVHs.</li>
 <li>A dump is written once into <code>phitskit_runs/_dumps/</code> and shared by every run that uses it.</li>
@@ -2768,7 +2768,7 @@ the GTV gets 20 Gy-Eq (GTV D90), at 1 mA. The Kansai beam is the calibrated one 
 <a id="__codelineno-4-3" name="__codelineno-4-3" href="#__codelineno-4-3"></a><span class="n">ph</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_ornl</span><span class="p">(</span><span class="s2">"AMALE"</span><span class="p">)</span>
 <a id="__codelineno-4-4" name="__codelineno-4-4" href="#__codelineno-4-4"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">tumor_sphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"brain"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
 <a id="__codelineno-4-5" name="__codelineno-4-5" href="#__codelineno-4-5"></a><span class="n">proto</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">bnct_protocol</span><span class="p">()</span>
-<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"kansai"</span><span class="p">,</span> <span class="s2">"ardana-sardjono"</span><span class="p">):</span>
+<a id="__codelineno-4-6" name="__codelineno-4-6" href="#__codelineno-4-6"></a><span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"kansai"</span><span class="p">,</span> <span class="s2">"R-0223"</span><span class="p">):</span>
 <a id="__codelineno-4-7" name="__codelineno-4-7" href="#__codelineno-4-7"></a>    <span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">,</span>
 <a id="__codelineno-4-8" name="__codelineno-4-8" href="#__codelineno-4-8"></a>                           <span class="n">boron_method</span><span class="o">=</span><span class="s2">"scaled"</span><span class="p">)</span>
 <a id="__codelineno-4-9" name="__codelineno-4-9" href="#__codelineno-4-9"></a>    <span class="n">t</span> <span class="o">=</span> <span class="n">res</span><span class="o">.</span><span class="n">prescription_time</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="s2">"GTV"</span><span class="p">,</span> <span class="s2">"D90"</span><span class="p">)</span>
@@ -2779,7 +2779,7 @@ the GTV gets 20 Gy-Eq (GTV D90), at 1 mA. The Kansai beam is the calibrated one 
 <tr>
 <th></th>
 <th>Kansai</th>
-<th>Ardana &amp; Sardjono</th>
+<th>R-0223</th>
 </tr>
 </thead>
 <tbody>
@@ -2831,18 +2831,18 @@ the GTV gets 20 Gy-Eq (GTV D90), at 1 mA. The Kansai beam is the calibrated one 
 </tbody>
 </table>
 <p>The statistical errors of these values are below 1 %. With the calibrated Kansai beam the two
-BSAs give similar doses for the same tumor dose, and the Ardana &amp; Sardjono beam is more than
+BSAs give similar doses for the same tumor dose, and the R-0223 beam is more than
 twice as fast. The Kansai time follows from its thermal flux, calibrated to the measurement in
 water at 1 mA. (With the uncalibrated Kansai model of phitskit 0.13 and earlier, the Kansai beam
 looked faster and gave the normal brain twice the dose; both came from its excess fast neutrons
 and thermal flux.)</p>
-<p><img alt="Weighted dose rate through the beam axis, as if tumor were at every point" src="../../../../images/bnct_map_ornl_cal141.png" /></p>
-<p><img alt="Dose-volume histograms of the GTV, CTV and PTV" src="../../../../images/bnct_dvh_ornl_cal141.png" /></p>
-<p><img alt="Weighted dose of the organs with the highest dose" src="../../../../images/bnct_organ_doses_ornl_cal141.png" /></p>
+<p><img alt="Weighted dose rate through the beam axis, as if tumor were at every point" src="../../../../images/bnct_map_ornl_r_0223.png" /></p>
+<p><img alt="Dose-volume histograms of the GTV, CTV and PTV" src="../../../../images/bnct_dvh_ornl_r_0223.png" /></p>
+<p><img alt="Weighted dose of the organs with the highest dose" src="../../../../images/bnct_organ_doses_ornl_r_0223.png" /></p>
 <p>Things to know when reading these results:</p>
 <ul>
 <li>Organs outside the head (clavicles, thymus, lungs) still get up to a few Gy-Eq with the
-  Ardana &amp; Sardjono beam. The dump holds everything that leaves the exit face of the BSA,
+  R-0223 beam. The dump holds everything that leaves the exit face of the BSA,
   including what leaks around the port. See
   <a href="../dumps/#dose-in-a-patient-phantom">leakage around the port</a>.</li>
 <li>The facial skeleton and skull doses are less reliable: in this phantom the volumes PHITS uses
@@ -2855,7 +2855,7 @@ and thermal flux.)</p>
 with the whole dump of each BSA (0.4 cm between the BSA and the skin).</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-5-1" name="__codelineno-5-1" href="#__codelineno-5-1"></a><span class="n">ph</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_mrcp</span><span class="p">(</span><span class="s2">"AM"</span><span class="p">)</span>
 <a id="__codelineno-5-2" name="__codelineno-5-2" href="#__codelineno-5-2"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">tumor_sphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"brain"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
-<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"kansai"</span><span class="p">,</span> <span class="s2">"ardana-sardjono"</span><span class="p">):</span>
+<a id="__codelineno-5-3" name="__codelineno-5-3" href="#__codelineno-5-3"></a><span class="k">for</span> <span class="n">name</span> <span class="ow">in</span> <span class="p">(</span><span class="s2">"kansai"</span><span class="p">,</span> <span class="s2">"R-0223"</span><span class="p">):</span>
 <a id="__codelineno-5-4" name="__codelineno-5-4" href="#__codelineno-5-4"></a>    <span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="n">name</span><span class="p">),</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">,</span>
 <a id="__codelineno-5-5" name="__codelineno-5-5" href="#__codelineno-5-5"></a>                           <span class="n">boron_method</span><span class="o">=</span><span class="s2">"scaled"</span><span class="p">)</span>
 <a id="__codelineno-5-6" name="__codelineno-5-6" href="#__codelineno-5-6"></a>    <span class="n">t</span> <span class="o">=</span> <span class="n">res</span><span class="o">.</span><span class="n">prescription_time</span><span class="p">(</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="s2">"GTV"</span><span class="p">,</span> <span class="s2">"D90"</span><span class="p">)</span>
@@ -2866,7 +2866,7 @@ with the whole dump of each BSA (0.4 cm between the BSA and the skin).</p>
 <tr>
 <th></th>
 <th>Kansai</th>
-<th>Ardana &amp; Sardjono</th>
+<th>R-0223</th>
 </tr>
 </thead>
 <tbody>
@@ -2920,11 +2920,11 @@ with the whole dump of each BSA (0.4 cm between the BSA and the skin).</p>
 <p>The statistical errors are below 1 % for the targets and the brain, and up to 5 % for the small
 eye structures. As in the ORNL phantom, the two beams give similar brain doses. The detailed
 phantom shows organs the ORNL phantom does not have: the oral mucosa and the eye are among the
-highest normal-tissue doses, and the oral mucosa gets about twice as much with the Ardana &amp;
-Sardjono beam (its boron dose). Check these organs with <code>res.tolerance_check(proto)</code>.</p>
-<p><img alt="Weighted dose rate in the MRCP-AM head, through the beam axis" src="../../../../images/bnct_map_mrcp_cal141.png" /></p>
-<p><img alt="Dose-volume histograms of the GTV, CTV and PTV in MRCP-AM" src="../../../../images/bnct_dvh_mrcp_cal141.png" /></p>
-<p><img alt="Weighted dose of the organs with the highest dose in MRCP-AM" src="../../../../images/bnct_organ_doses_mrcp_cal141.png" /></p>
+highest normal-tissue doses, and the oral mucosa gets about twice as much with the
+R-0223 beam (its boron dose). Check these organs with <code>res.tolerance_check(proto)</code>.</p>
+<p><img alt="Weighted dose rate in the MRCP-AM head, through the beam axis" src="../../../../images/bnct_map_mrcp_r_0223.png" /></p>
+<p><img alt="Dose-volume histograms of the GTV, CTV and PTV in MRCP-AM" src="../../../../images/bnct_dvh_mrcp_r_0223.png" /></p>
+<p><img alt="Weighted dose of the organs with the highest dose in MRCP-AM" src="../../../../images/bnct_organ_doses_mrcp_r_0223.png" /></p>
 <p>PHITS loads the MRCP mesh in about a minute (phitskit 0.10.7 and later). The ICRP 110 voxel
 phantoms do not run on PHITS 3.370 yet.</p>
 <h2 id="weight-windows">Weight windows<a class="headerlink" href="#weight-windows" title="Permanent link">&para;</a></h2>
@@ -3023,7 +3023,7 @@ beam from above the head (traveling along -z), negative values come from below.<
 <div class="highlight"><pre><span></span><code><a id="__codelineno-7-1" name="__codelineno-7-1" href="#__codelineno-7-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">phitskit</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pk</span>
 <a id="__codelineno-7-2" name="__codelineno-7-2" href="#__codelineno-7-2"></a>
 <a id="__codelineno-7-3" name="__codelineno-7-3" href="#__codelineno-7-3"></a><span class="n">ph</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_mrcp</span><span class="p">(</span><span class="s2">"AM"</span><span class="p">)</span>
-<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">bsa</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="s2">"ardana-sardjono"</span><span class="p">)</span>
+<a id="__codelineno-7-4" name="__codelineno-7-4" href="#__codelineno-7-4"></a><span class="n">bsa</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="s2">"R-0223"</span><span class="p">)</span>
 <a id="__codelineno-7-5" name="__codelineno-7-5" href="#__codelineno-7-5"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">tumor_sphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"brain"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
 <a id="__codelineno-7-6" name="__codelineno-7-6" href="#__codelineno-7-6"></a><span class="n">proto</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">bnct_protocol</span><span class="p">()</span>
 <a id="__codelineno-7-7" name="__codelineno-7-7" href="#__codelineno-7-7"></a>
@@ -3059,18 +3059,18 @@ PHITS:</p>
 <a id="__codelineno-8-3" name="__codelineno-8-3" href="#__codelineno-8-3"></a><span class="n">ph</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_ornl</span><span class="p">(</span><span class="s2">"AMALE"</span><span class="p">)</span>                     <span class="c1"># any phantom</span>
 <a id="__codelineno-8-4" name="__codelineno-8-4" href="#__codelineno-8-4"></a><span class="n">tum</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">tumor_sphere</span><span class="o">.</span><span class="n">at</span><span class="p">(</span><span class="n">ph</span><span class="p">,</span> <span class="s2">"brain"</span><span class="p">,</span> <span class="n">gtv_radius</span><span class="o">=</span><span class="mf">2.0</span><span class="p">,</span> <span class="n">ctv_margin</span><span class="o">=</span><span class="mf">1.0</span><span class="p">,</span> <span class="n">ptv_margin</span><span class="o">=</span><span class="mf">0.5</span><span class="p">)</span>
 <a id="__codelineno-8-5" name="__codelineno-8-5" href="#__codelineno-8-5"></a>
-<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="n">setup</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">beam_setup</span><span class="p">(</span><span class="s2">"ardana-sardjono"</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>
+<a id="__codelineno-8-6" name="__codelineno-8-6" href="#__codelineno-8-6"></a><span class="n">setup</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">beam_setup</span><span class="p">(</span><span class="s2">"R-0223"</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>
 <a id="__codelineno-8-7" name="__codelineno-8-7" href="#__codelineno-8-7"></a><span class="nb">print</span><span class="p">(</span><span class="n">setup</span><span class="p">)</span>
 <a id="__codelineno-8-8" name="__codelineno-8-8" href="#__codelineno-8-8"></a><span class="n">setup</span><span class="o">.</span><span class="n">plot</span><span class="p">()</span>                                   <span class="c1"># axial cut through the tumor, front and side views</span>
 <a id="__codelineno-8-9" name="__codelineno-8-9" href="#__codelineno-8-9"></a><span class="n">setup</span><span class="o">.</span><span class="n">plot_3d</span><span class="p">()</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>                         <span class="c1"># interactive 3D</span>
 <a id="__codelineno-8-10" name="__codelineno-8-10" href="#__codelineno-8-10"></a>
 <a id="__codelineno-8-11" name="__codelineno-8-11" href="#__codelineno-8-11"></a><span class="c1"># Happy with it? Run the same set-up</span>
-<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="s2">"ardana-sardjono"</span><span class="p">),</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>
+<a id="__codelineno-8-12" name="__codelineno-8-12" href="#__codelineno-8-12"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="s2">"R-0223"</span><span class="p">),</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-9-1" name="__codelineno-9-1" href="#__codelineno-9-1"></a>beam_setup_result: angle 60 deg, tilt 20 deg (direction -0.814, 0.470, -0.342)
 <a id="__codelineno-9-2" name="__codelineno-9-2" href="#__codelineno-9-2"></a>  beam port center (8.6, -4.9, 95.0) cm, beam radius 5 cm
 <a id="__codelineno-9-3" name="__codelineno-9-3" href="#__codelineno-9-3"></a>  target (0.0, 0.0, 91.4) cm, 10.5 cm from the port, 8.5 cm below the skin
-<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>  BSA Optimized Ardana &amp; Sardjono BSA (R-0223), phitskit model (envelope r = 66.638 cm): clear of the body by 0.9 cm
+<a id="__codelineno-9-4" name="__codelineno-9-4" href="#__codelineno-9-4"></a>  BSA R-0223, phitskit model (envelope r = 66.638 cm): clear of the body by 0.9 cm
 </code></pre></div>
 <p><img alt="Beam set-up preview: axial cut, front and side views" src="../../../../images/beam_setup_preview.png" /></p>
 <p>The beam (red band, dashed axis, arrow), the beam port (red ring) and the GTV, CTV and PTV
@@ -3110,7 +3110,7 @@ a dump, a BSA model or a <code>bsa_result</code>; it sets the beam radius and th
 <a id="__codelineno-10-2" name="__codelineno-10-2" href="#__codelineno-10-2"></a>
 <a id="__codelineno-10-3" name="__codelineno-10-3" href="#__codelineno-10-3"></a><span class="n">fig</span><span class="p">,</span> <span class="n">axes</span> <span class="o">=</span> <span class="n">plt</span><span class="o">.</span><span class="n">subplots</span><span class="p">(</span><span class="mi">1</span><span class="p">,</span> <span class="mi">4</span><span class="p">,</span> <span class="n">figsize</span><span class="o">=</span><span class="p">(</span><span class="mi">17</span><span class="p">,</span> <span class="mf">4.8</span><span class="p">))</span>
 <a id="__codelineno-10-4" name="__codelineno-10-4" href="#__codelineno-10-4"></a><span class="k">for</span> <span class="n">ax</span><span class="p">,</span> <span class="n">angle</span> <span class="ow">in</span> <span class="nb">zip</span><span class="p">(</span><span class="n">axes</span><span class="p">,</span> <span class="p">(</span><span class="mi">0</span><span class="p">,</span> <span class="mi">90</span><span class="p">,</span> <span class="mi">135</span><span class="p">,</span> <span class="mi">270</span><span class="p">)):</span>
-<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>    <span class="n">pk</span><span class="o">.</span><span class="n">beam_setup</span><span class="p">(</span><span class="s2">"ardana-sardjono"</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="n">angle</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
+<a id="__codelineno-10-5" name="__codelineno-10-5" href="#__codelineno-10-5"></a>    <span class="n">pk</span><span class="o">.</span><span class="n">beam_setup</span><span class="p">(</span><span class="s2">"R-0223"</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="n">angle</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">)</span><span class="o">.</span><span class="n">plot</span><span class="p">(</span>
 <a id="__codelineno-10-6" name="__codelineno-10-6" href="#__codelineno-10-6"></a>        <span class="n">views</span><span class="o">=</span><span class="s2">"axial"</span><span class="p">,</span> <span class="n">axes</span><span class="o">=</span><span class="p">[</span><span class="n">ax</span><span class="p">],</span> <span class="n">legend</span><span class="o">=</span><span class="kc">False</span><span class="p">)</span>
 </code></pre></div>
 <p><img alt="Axial previews of four beam angles" src="../../../../images/beam_setup_angles.png" /></p>

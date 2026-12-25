@@ -1018,14 +1018,14 @@
   
   
     <li class="md-nav__item">
-      <a href="ardana-sardjono/" class="md-nav__link">
+      <a href="r-0223/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Optimized Ardana & Sardjono BSA
+    R-0223 BSA
   
 
     
@@ -2130,14 +2130,14 @@ criteria, and two-step T-WWG weight windows.</p>
 <tr>
 <th></th>
 <th><a href="kansai/">Kansai BNCT Medical Center</a></th>
-<th><a href="ardana-sardjono/">Optimized Ardana &amp; Sardjono</a></th>
+<th><a href="r-0223/">R-0223</a></th>
 </tr>
 </thead>
 <tbody>
 <tr>
 <td>Load</td>
 <td><code>pk.load_bsa("kansai")</code></td>
-<td><code>pk.load_bsa("ardana-sardjono")</code></td>
+<td><code>pk.load_bsa("R-0223")</code></td>
 </tr>
 <tr>
 <td>Material names in <code>plot_3d</code></td>
@@ -2147,17 +2147,17 @@ criteria, and two-step T-WWG weight windows.</p>
 <tr>
 <td>Origin</td>
 <td>clinical NeuCure (C-BENS type) system; dimensions estimated from IAEA CRCP-BOR-002</td>
-<td>Bayesian-optimized design R-0223</td>
+<td>Bayesian-optimized design; <a href="r-0223/#sources">baseline layout</a> from the literature</td>
 </tr>
 </tbody>
 </table>
 <div class="grid">
 <p><img alt="Kansai BSA" src="../../../images/kansai_bsa_section.png" /></p>
-<p><img alt="Optimized Ardana &amp; Sardjono BSA" src="../../../images/ardana_sardjono_bsa_section.png" /></p>
+<p><img alt="R-0223 BSA" src="../../../images/r_0223_bsa_section.png" /></p>
 </div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">phitskit</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pk</span>
 <a id="__codelineno-0-2" name="__codelineno-0-2" href="#__codelineno-0-2"></a>
-<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">bsa</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_bsa</span><span class="p">(</span><span class="s2">"kansai"</span><span class="p">)</span>                       <span class="c1"># or "ardana-sardjono"</span>
+<a id="__codelineno-0-3" name="__codelineno-0-3" href="#__codelineno-0-3"></a><span class="n">bsa</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_bsa</span><span class="p">(</span><span class="s2">"kansai"</span><span class="p">)</span>                       <span class="c1"># or "R-0223"</span>
 <a id="__codelineno-0-4" name="__codelineno-0-4" href="#__codelineno-0-4"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bsa</span><span class="p">(</span><span class="n">bsa</span><span class="p">,</span> <span class="n">histories</span><span class="o">=</span><span class="mi">10_000_000</span><span class="p">)</span>  <span class="c1"># T-WWG step, then the main run</span>
 <a id="__codelineno-0-5" name="__codelineno-0-5" href="#__codelineno-0-5"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_spectrum</span><span class="p">()</span>
 <a id="__codelineno-0-6" name="__codelineno-0-6" href="#__codelineno-0-6"></a><span class="n">res</span><span class="o">.</span><span class="n">criteria</span><span class="p">()</span>
@@ -2167,8 +2167,8 @@ criteria, and two-step T-WWG weight windows.</p>
 <h2 id="ready-made-beams-and-neutron-spectra">Ready-made beams and neutron spectra<a class="headerlink" href="#ready-made-beams-and-neutron-spectra" title="Permanent link">&para;</a></h2>
 <p>The neutrons and photons at the beam port of both BSAs are stored as dumps, downloaded on first
 use, so the proton run is not needed: <a href="dumps/">dump sources and neutron spectra</a>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">dump</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="s2">"kansai"</span><span class="p">)</span>                          <span class="c1"># or "ardana-sardjono"</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">pk</span><span class="o">.</span><span class="n">plot_dump_spectra</span><span class="p">(</span><span class="s2">"kansai"</span><span class="p">,</span> <span class="s2">"ardana-sardjono"</span><span class="p">)</span>      <span class="c1"># both neutron spectra in one figure</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">dump</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_dump</span><span class="p">(</span><span class="s2">"kansai"</span><span class="p">)</span>                          <span class="c1"># or "R-0223"</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">pk</span><span class="o">.</span><span class="n">plot_dump_spectra</span><span class="p">(</span><span class="s2">"kansai"</span><span class="p">,</span> <span class="s2">"R-0223"</span><span class="p">)</span>      <span class="c1"># both neutron spectra in one figure</span>
 </code></pre></div>
 <h2 id="organ-doses-in-a-patient-phantom">Organ doses in a patient phantom<a class="headerlink" href="#organ-doses-in-a-patient-phantom" title="Permanent link">&para;</a></h2>
 <p>The beam of either BSA (a dump of its exit, or its port spectrum) can irradiate any phantom

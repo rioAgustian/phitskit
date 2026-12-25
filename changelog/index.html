@@ -1001,14 +1001,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../guide/therapy/bnct/ardana-sardjono/" class="md-nav__link">
+      <a href="../guide/therapy/bnct/r-0223/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Optimized Ardana & Sardjono BSA
+    R-0223 BSA
   
 
     
@@ -1991,6 +1991,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0180-2026-12-25" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.18.0 — 2026-12-25
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0170-2026-12-25" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.17.0 — 2026-12-25
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0160-2026-12-22" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2399,6 +2421,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0180-2026-12-25" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.18.0 — 2026-12-25
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0170-2026-12-25" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.17.0 — 2026-12-25
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0160-2026-12-22" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2801,6 +2845,33 @@
 
 
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
+<h2 id="0180-2026-12-25">0.18.0 — 2026-12-25<a class="headerlink" href="#0180-2026-12-25" title="Permanent link">&para;</a></h2>
+<p><strong>The optimized BSA is now called R-0223</strong></p>
+<ul>
+<li><code>pk.load_bsa("R-0223")</code>, <code>pk.load_dump("R-0223")</code> and the class <code>pk.r_0223_bsa</code> are the names to
+  use. Plots, summaries, the dose report, the documentation and the blueprint say R-0223 too.</li>
+<li>The old names (<code>"ardana-sardjono"</code>, <code>pk.ardana_sardjono_bsa</code>, <code>pk.ArdanaSardjonoBSA</code>) still work,
+  without a warning. The key of this design in <code>pk.BSA_MODELS</code> is now <code>"R-0223"</code>.</li>
+<li>Finished runs and downloaded dumps are still found: run folders, the dump file and the PHITS input
+  title keep the old key <code>bsa_ardana_sardjono</code>.</li>
+<li>Ardana &amp; Sardjono (2017) stays cited as the source of the baseline layout.</li>
+</ul>
+<h2 id="0170-2026-12-25">0.17.0 — 2026-12-25<a class="headerlink" href="#0170-2026-12-25" title="Permanent link">&para;</a></h2>
+<p><strong>A message before the progress bar, title=False everywhere, blue neutrons and red photons</strong></p>
+<ul>
+<li><code>pk.simulate_bnct()</code> says what it does before the progress bar appears: finding the beam position,
+  checking for a collision and writing the PHITS input, and writing the beam dump the first time a
+  dump is used. With a BSA model as the beam it also says that PHITS simulates the BSA first.
+  <code>verbose=False</code> hides these messages.</li>
+<li><code>pk.simulate_bsa()</code> names the WWG generator in its message and on its progress bar
+  ("BSA step 1/2, WWG generator").</li>
+<li>Every plotting function and method takes <code>title=</code>: <code>False</code> for no title, <code>True</code> for the automatic
+  one, or your own text. Figures that had a title keep it by default; the others still have none.</li>
+<li><strong>Changed colors:</strong> in <code>plot_spectrum()</code> and <code>pk.plot_dump_spectra()</code> neutrons are blue and photons
+  red. The legend says only "neutron" / "photon"; with several spectra in one figure, also when drawn
+  one by one on the same <code>ax</code>, it names the beam too, and each beam has its own line style and shade.
+  <code>bsa_result.plot_spectrum()</code> takes <code>label=</code> for that name.</li>
+</ul>
 <h2 id="0160-2026-12-22">0.16.0 — 2026-12-22<a class="headerlink" href="#0160-2026-12-22" title="Permanent link">&para;</a></h2>
 <p><strong>snake_case names, relative errors in %, a progress bar that keeps moving</strong></p>
 <ul>

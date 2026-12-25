@@ -1018,14 +1018,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../ardana-sardjono/" class="md-nav__link">
+      <a href="../r-0223/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Optimized Ardana & Sardjono BSA
+    R-0223 BSA
   
 
     
@@ -2292,7 +2292,7 @@ downloads the one you ask for the first time and keeps it, with its checksum ver
 <td>0.34 % / 0.83 % / 0.99 %</td>
 </tr>
 <tr>
-<td><code>"ardana-sardjono"</code></td>
+<td><code>"R-0223"</code></td>
 <td>275 MB</td>
 <td>9.0 million</td>
 <td>12.5 million</td>
@@ -2312,21 +2312,23 @@ To use a file you already have, give its path (<code>pk.load_dump("kansai", path
 scaled to the published NeuCure beam quality, because the estimated Kansai geometry lets through
 about 6 times too many, and its slower neutrons to the thermal flux measured in water (see
 <a href="../kansai/#calibrated-beam">Kansai: calibrated beam</a>).
-<code>pk.load_dump("kansai", calibrated=False)</code> gives the modeled beam. The Ardana &amp; Sardjono dump is
+<code>pk.load_dump("kansai", calibrated=False)</code> gives the modeled beam. The R-0223 dump is
 used as it is.</p>
 <div class="admonition note">
 <p class="admonition-title">What the errors mean</p>
 <p>They are statistical errors only. The BSA models themselves carry their own assumptions: see
-<a href="../kansai/">Kansai</a> and <a href="../ardana-sardjono/">Ardana &amp; Sardjono</a>. Particles that leave through
+<a href="../kansai/">Kansai</a> and <a href="../r-0223/">R-0223</a>. Particles that leave through
 the side of the assembly are not stored.</p>
 </div>
 <h2 id="neutron-spectrum">Neutron spectrum<a class="headerlink" href="#neutron-spectrum" title="Permanent link">&para;</a></h2>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="n">dump</span><span class="o">.</span><span class="n">plot_spectrum</span><span class="p">()</span>                                   <span class="c1"># one BSA</span>
-<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">pk</span><span class="o">.</span><span class="n">plot_dump_spectra</span><span class="p">(</span><span class="s2">"kansai"</span><span class="p">,</span> <span class="s2">"ardana-sardjono"</span><span class="p">)</span>      <span class="c1"># both in one figure</span>
+<a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a><span class="n">pk</span><span class="o">.</span><span class="n">plot_dump_spectra</span><span class="p">(</span><span class="s2">"kansai"</span><span class="p">,</span> <span class="s2">"R-0223"</span><span class="p">)</span>      <span class="c1"># both in one figure</span>
 </code></pre></div>
-<p><img alt="Neutron spectra at the beam port of both BSAs" src="../../../../images/bsa_dump_spectra.png" /></p>
+<p><img alt="Neutron spectra at the beam port of both BSAs" src="../../../../images/bsa_port_spectra.png" /></p>
 <p>The dotted lines are the limits of the thermal, epithermal and fast ranges (0.5 eV and 10 keV).
-The flux is the mean over the beam aperture at the beam current of each BSA.</p>
+The flux is the mean over the beam aperture at the beam current of each BSA. Neutrons are blue and
+photons red. The legend says only "neutron" and "photon" for one dump; with several, it names the
+dump too, and each dump has its own line style and shade.</p>
 <table>
 <thead>
 <tr>
@@ -2349,7 +2351,11 @@ The flux is the mean over the beam aperture at the beam current of each BSA.</p>
 </tr>
 <tr>
 <td><code>photon=True</code></td>
-<td>add the photon spectrum, dashed</td>
+<td>add the photon spectrum (red)</td>
+</tr>
+<tr>
+<td><code>title=False</code></td>
+<td>no title (or <code>title="your text"</code>)</td>
 </tr>
 <tr>
 <td><code>radius=2</code></td>
@@ -2401,8 +2407,8 @@ median over the depth range (18 threads of a laptop, PHITS 3.370):</p>
 <th></th>
 <th>Kansai, off</th>
 <th>Kansai, <code>"wwg"</code></th>
-<th>Ardana &amp; Sardjono, off</th>
-<th>Ardana &amp; Sardjono, <code>"wwg"</code></th>
+<th>R-0223, off</th>
+<th>R-0223, <code>"wwg"</code></th>
 </tr>
 </thead>
 <tbody>

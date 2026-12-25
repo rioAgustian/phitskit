@@ -1018,14 +1018,14 @@
   
   
     <li class="md-nav__item">
-      <a href="../ardana-sardjono/" class="md-nav__link">
+      <a href="../r-0223/" class="md-nav__link">
         
   
   
   <span class="md-ellipsis">
     
   
-    Optimized Ardana & Sardjono BSA
+    R-0223 BSA
   
 
     
@@ -2203,7 +2203,7 @@ filters and collimator are visible inside.</p>
 </tbody>
 </table>
 <p>The red line is the proton beam and the dashed red circle is the beam port.</p>
-<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Kansai BNCT Medical Center</label><label for="__tabbed_1_2">Optimized Ardana &amp; Sardjono</label></div>
+<div class="tabbed-set tabbed-alternate" data-tabs="1:2"><input checked="checked" id="__tabbed_1_1" name="__tabbed_1" type="radio" /><input id="__tabbed_1_2" name="__tabbed_1" type="radio" /><div class="tabbed-labels"><label for="__tabbed_1_1">Kansai BNCT Medical Center</label><label for="__tabbed_1_2">R-0223</label></div>
 <div class="tabbed-content">
 <div class="tabbed-block">
 <p><iframe src="../../../../assets/interactive/kansai_bsa_3d.html" width="100%" height="700"
@@ -2213,10 +2213,10 @@ filters and collimator are visible inside.</p>
 drawn at 35 % opacity.</p>
 </div>
 <div class="tabbed-block">
-<p><iframe src="../../../../assets/interactive/ardana_sardjono_bsa_3d.html" width="100%" height="700"
+<p><iframe src="../../../../assets/interactive/r_0223_bsa_3d.html" width="100%" height="700"
         style="border: 1px solid #ddd; border-radius: 4px;" loading="lazy"
-        title="Interactive 3D optimized Ardana & Sardjono BSA"></iframe></p>
-<p><a href="../../../../assets/interactive/ardana_sardjono_bsa_3d.html">Open in a new tab</a></p>
+        title="Interactive 3D R-0223 BSA"></iframe></p>
+<p><a href="../../../../assets/interactive/r_0223_bsa_3d.html">Open in a new tab</a></p>
 </div>
 </div>
 </div>
@@ -2225,7 +2225,7 @@ drawn at 35 % opacity.</p>
 </code></pre></div>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-1-1" name="__codelineno-1-1" href="#__codelineno-1-1"></a><span class="kn">import</span><span class="w"> </span><span class="nn">phitskit</span><span class="w"> </span><span class="k">as</span><span class="w"> </span><span class="nn">pk</span>
 <a id="__codelineno-1-2" name="__codelineno-1-2" href="#__codelineno-1-2"></a>
-<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">bsa</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_bsa</span><span class="p">(</span><span class="s2">"kansai"</span><span class="p">)</span>                       <span class="c1"># or "ardana-sardjono"</span>
+<a id="__codelineno-1-3" name="__codelineno-1-3" href="#__codelineno-1-3"></a><span class="n">bsa</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">load_bsa</span><span class="p">(</span><span class="s2">"kansai"</span><span class="p">)</span>                       <span class="c1"># or "R-0223"</span>
 <a id="__codelineno-1-4" name="__codelineno-1-4" href="#__codelineno-1-4"></a><span class="n">fig</span> <span class="o">=</span> <span class="n">bsa</span><span class="o">.</span><span class="n">plot_3d</span><span class="p">(</span><span class="n">opacity</span><span class="o">=</span><span class="p">{</span><span class="s2">"polyethylene"</span><span class="p">:</span> <span class="mf">0.35</span><span class="p">})</span>
 <a id="__codelineno-1-5" name="__codelineno-1-5" href="#__codelineno-1-5"></a><span class="n">fig</span><span class="o">.</span><span class="n">show</span><span class="p">()</span>                                        <span class="c1"># in Jupyter</span>
 <a id="__codelineno-1-6" name="__codelineno-1-6" href="#__codelineno-1-6"></a><span class="n">fig</span><span class="o">.</span><span class="n">write_html</span><span class="p">(</span><span class="s2">"kansai_bsa_3d.html"</span><span class="p">,</span> <span class="n">include_plotlyjs</span><span class="o">=</span><span class="s2">"cdn"</span><span class="p">)</span>   <span class="c1"># stand-alone page, ~0.4 MB</span>
@@ -2233,7 +2233,7 @@ drawn at 35 % opacity.</p>
 <p>Changed parameters are drawn as they are, so a design variant can be checked by eye before it
 is simulated:</p>
 <div class="highlight"><pre><span></span><code><a id="__codelineno-2-1" name="__codelineno-2-1" href="#__codelineno-2-1"></a><span class="n">pk</span><span class="o">.</span><span class="n">load_bsa</span><span class="p">(</span><span class="s2">"kansai"</span><span class="p">,</span> <span class="n">collimator_diameter</span><span class="o">=</span><span class="mi">15</span><span class="p">,</span> <span class="n">t_caf2</span><span class="o">=</span><span class="mi">20</span><span class="p">)</span><span class="o">.</span><span class="n">plot_3d</span><span class="p">(</span><span class="n">cutaway</span><span class="o">=</span><span class="mi">180</span><span class="p">,</span> <span class="n">view</span><span class="o">=</span><span class="s2">"side"</span><span class="p">)</span>
-<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">pk</span><span class="o">.</span><span class="n">load_bsa</span><span class="p">(</span><span class="s2">"ardana-sardjono"</span><span class="p">)</span><span class="o">.</span><span class="n">plot_3d</span><span class="p">(</span><span class="n">exclude</span><span class="o">=</span><span class="p">[</span><span class="s2">"Pb"</span><span class="p">,</span> <span class="s2">"void"</span><span class="p">,</span> <span class="s2">"air"</span><span class="p">])</span>   <span class="c1"># without the Pb shield</span>
+<a id="__codelineno-2-2" name="__codelineno-2-2" href="#__codelineno-2-2"></a><span class="n">pk</span><span class="o">.</span><span class="n">load_bsa</span><span class="p">(</span><span class="s2">"R-0223"</span><span class="p">)</span><span class="o">.</span><span class="n">plot_3d</span><span class="p">(</span><span class="n">exclude</span><span class="o">=</span><span class="p">[</span><span class="s2">"Pb"</span><span class="p">,</span> <span class="s2">"void"</span><span class="p">,</span> <span class="s2">"air"</span><span class="p">])</span>   <span class="c1"># without the Pb shield</span>
 </code></pre></div>
 <table>
 <thead>
