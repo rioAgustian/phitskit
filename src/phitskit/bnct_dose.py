@@ -1316,9 +1316,15 @@ class bnct_dose_result:
             raise ValueError(f"no dose in the {volume}")
         return dose / r
 
-    def plot_dvh(self, protocol, minutes=None, ax=None, volumes=("GTV", "CTV", "PTV")):
-        """Cumulative DVHs of the target volumes (weighted dose)."""
+    def plot_dvh(self, protocol, minutes=None, ax=None, volumes=("GTV", "CTV", "PTV"),
+                 title=False):
+        """Cumulative DVHs of the target volumes (weighted dose).
+
+        ``title``: ``False`` (default) for no title, ``True`` for an automatic one, or your own
+        text."""
         import matplotlib.pyplot as plt
+
+        from .plotting import _set_title
 
         if ax is None:
             _, ax = plt.subplots(figsize=(6.5, 4.2))
@@ -1335,6 +1341,7 @@ class bnct_dose_result:
         ax.spines[["top", "right"]].set_visible(False)
         ax.grid(color="0.9", lw=0.6)
         ax.legend(frameon=False)
+        _set_title(ax, title, f"{self.phantom_label or 'BNCT'}: target dose-volume histogram")
         return ax
 
     # ---- organ dose mesh: peak doses and organ DVHs
@@ -1455,7 +1462,7 @@ class bnct_dose_result:
 
     def plot_organ_dvh(self, protocol, organs=None, n: int = 8, minutes=None, ax=None,
                        cumulative: bool = True, bins: int = 60, min_volume: float = 0.5,
-                       targets="auto"):
+                       targets="auto", title=False):
         """DVHs of organs from the organ dose mesh. ``organs=None`` shows the ``n`` organs with
         the highest D1cc (at least ``min_volume`` cm3 in the mesh); otherwise one curve per
         name (a group or part of a name combines its organs). ``cumulative=False`` draws the
@@ -1464,8 +1471,13 @@ class bnct_dose_result:
 
         ``targets`` adds the tumor target volumes to the same plot (thick dashed lines, tumor
         boron and CBE): ``"auto"`` (default) = the GTV when the run has a tumor, a name or a
-        list such as ``("GTV", "CTV", "PTV")``, or None for organs only."""
+        list such as ``("GTV", "CTV", "PTV")``, or None for organs only.
+
+        ``title``: ``False`` (default) for no title, ``True`` for an automatic one, or your own
+        text."""
         import matplotlib.pyplot as plt
+
+        from .plotting import _set_title
 
         u = "GyEq_per_min" if minutes is None else "GyEq"
         if organs is None:
@@ -1517,6 +1529,7 @@ class bnct_dose_result:
         ax.spines[["top", "right"]].set_visible(False)
         ax.grid(color="0.9", lw=0.6)
         ax.legend(frameon=False, fontsize=8, ncol=2 if len(data) > 5 else 1)
+        _set_title(ax, title, f"{self.phantom_label or 'BNCT'}: organ dose-volume histogram")
         return ax
 
     # ---- maps
@@ -1546,10 +1559,16 @@ class bnct_dose_result:
         return vals * self.rate, m.x, m.y, (m.xlabel, m.ylabel)
 
     # ---- plots
-    def plot_organs(self, protocol, n: int = 12, organs=None, ax=None, minutes=None):
+    def plot_organs(self, protocol, n: int = 12, organs=None, ax=None, minutes=None,
+                    title=False):
         """Stacked horizontal bars of the weighted dose (rate) of each component, for the ``n``
-        organs with the highest weighted dose (or the listed ``organs``)."""
+        organs with the highest weighted dose (or the listed ``organs``).
+
+        ``title``: ``False`` (default) for no title, ``True`` for an automatic one, or your own
+        text."""
         import matplotlib.pyplot as plt
+
+        from .plotting import _set_title
 
         df = self.table(protocol, minutes)
         if organs is not None:
@@ -1575,11 +1594,13 @@ class bnct_dose_result:
         ax.set_axisbelow(True)
         ax.legend(frameon=False, ncol=5, loc="lower center", bbox_to_anchor=(0.5, 1.0),
                   fontsize="small")
+        _set_title(ax, title, f"{self.phantom_label or 'BNCT'}: organ doses", pad=28)
         return ax
 
     @renamed_kwargs(tumour="tumor")
     def plot_map(self, quantity="weighted", protocol=None, tumor=False, ax=None, cmap="jet",
-                 log=False, targets=True, outlines="organ", phantom=None, outline_style=None):
+                 log=False, targets=True, outlines="organ", phantom=None, outline_style=None,
+                 title=False):
         """Dose map through the beam axis (see :meth:`map`), with the outlines of the phantom's
         regions and the GTV, CTV and PTV where they cross its plane (``targets``). The map plane
         holds the beam axis; place the tumor on the axis (:func:`aim_beam`) to see it.
@@ -1588,9 +1609,14 @@ class bnct_dose_result:
         groups), ``"body"`` (skin only) or ``None``/``False`` (no outlines). They are drawn in
         the middle plane of the map slab, from ``phantom`` (default: the irradiated phantom).
         ``outline_style`` overrides the line style (:data:`phitskit.plotting.OUTLINE_STYLE`),
-        e.g. ``{"color": "black", "halo": False}``."""
+        e.g. ``{"color": "black", "halo": False}``.
+
+        ``title``: ``False`` (default) for no title, ``True`` for an automatic one, or your own
+        text."""
         import matplotlib as mpl
         import matplotlib.pyplot as plt
+
+        from .plotting import _set_title
 
         v, x, y, (xl, yl) = self.map(quantity, protocol, tumor)
         if ax is None:
@@ -1614,6 +1640,7 @@ class bnct_dose_result:
             self._draw_outlines(ax, xl, yl, outlines, phantom, outline_style)
         if self.target is not None and targets:
             self._draw_targets(ax, xl, yl)
+        _set_title(ax, title, f"{self.phantom_label or 'BNCT'}: dose map")
         return ax
 
     def _phantom(self, phantom=None):
@@ -1667,7 +1694,8 @@ class bnct_dose_result:
         """Color the organs of a phantom cut by their mean dose rate (weighted with a
         protocol, else total absorbed), with the region outlines (``outlines=False`` to hide
         them). ``phantom`` defaults to the irradiated one; ``value`` defaults to the beam port
-        coordinate."""
+        coordinate. ``title=False`` removes the title; other arguments go to
+        :func:`phitskit.plotting.plot_slice`."""
         phantom = self._phantom(phantom)
         if phantom is None:
             raise ValueError("give the phantom: plot_slice(phantom, ...)")
@@ -2065,6 +2093,9 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
             map_plane = "xy"           # coplanar beams all lie in the axial plane: same map view
     if tumor is not None and not isinstance(tumor, tumor_sphere):
         raise TypeError("tumor must be a tumor_sphere")
+    if verbose:
+        print(f"Preparing the BNCT run on {sp.label}: beam position, collision check and PHITS "
+              "input. The progress bar appears when PHITS starts.", flush=True)
     if position is None:
         if tumor is None:
             raise ValueError("give position=, or a tumor to aim at")
@@ -2097,6 +2128,8 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
         _refuse_collision()                    # before the (long) BSA run
         from .bnct import simulate_bsa
 
+        if verbose:
+            print("The beam is a BSA model, so PHITS simulates the BSA first.", flush=True)
         beam = simulate_bsa(beam, phits_path=phits_path, verbose=verbose,
                             **({"threads": threads} | (bsa_kwargs or {})))
         kind = "spectrum"
@@ -2252,6 +2285,9 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
             if split is not beam:
                 beam, tag = split, f"{tag}_{split.maxbch}"
         dump_file = run_dir.parent / "_dumps" / f"{bsa_name}_{tag}"
+        if verbose and not dump_file.with_name(dump_file.name + "_dmp.out").exists():
+            print(f"Writing the {len(beam):,} dump particles for PHITS (once per dump) ...",
+                  flush=True)
     for old in (run_dir / "source.out", run_dir / "source_dmp.out"):
         old.unlink(missing_ok=True)            # copies left by phitskit <= 0.10.5
     src = bnct_source(beam, position, direction, run_dir, radius, dump_file=dump_file,

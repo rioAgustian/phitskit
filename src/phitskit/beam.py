@@ -141,10 +141,16 @@ class water_phantom:
                     "   $ water cube"]
         return [f"  10   rcc  0 0 0   0 0 {wz:.4f}   {wx/2:.4f}   $ water cylinder"]
 
-    def plot(self, beam: "proton_beam | None" = None, ax=None, tally_radius: float | None = None):
-        """Side view (x-z) of the phantom, the beam and its expected range."""
+    def plot(self, beam: "proton_beam | None" = None, ax=None, tally_radius: float | None = None,
+             title=False):
+        """Side view (x-z) of the phantom, the beam and its expected range.
+
+        ``title``: ``False`` (default) for no title, ``True`` for an automatic one, or your own
+        text."""
         import matplotlib.pyplot as plt
         from matplotlib.patches import Rectangle
+
+        from .plotting import _set_title
 
         if ax is None:
             _, ax = plt.subplots(figsize=(7, 4.2))
@@ -171,6 +177,7 @@ class water_phantom:
         ax.set_xlabel("z (cm)  [beam direction]")
         ax.set_ylabel("x (cm)")
         ax.legend(loc="upper right", fontsize=8, frameon=False)
+        _set_title(ax, title, "Water phantom")
         return ax
 
 

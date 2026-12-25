@@ -404,16 +404,20 @@ class bsa_model:
                          "importance": s.importance})
         return pd.DataFrame(rows)
 
-    def plot(self, ax=None, half=False, legend=True, resolution=0.1, beam=True, **kw):
+    def plot(self, ax=None, half=False, legend=True, resolution=0.1, beam=True, title=True,
+             **kw):
         """Section through the beam axis (x-z plane), colored by material.
 
         Returns the matplotlib axes. In a notebook, end the line with ``;`` or call
         ``plt.show()`` to hide the ``<Axes: ...>`` text that Jupyter prints for it.
+        ``title``: the BSA name (``True``), a custom title, or ``False`` for none.
         """
         _check_bsa_kwargs("plot", kw)
         import matplotlib.pyplot as plt
         from matplotlib.colors import ListedColormap
         from matplotlib.patches import Patch
+
+        from .plotting import _set_title
 
         if ax is None:
             _, ax = plt.subplots(figsize=(9, 5.5))
@@ -448,7 +452,7 @@ class bsa_model:
                     rotation=90, ha="left", va="top")
         ax.set_xlabel("z (cm)  [beam direction]")
         ax.set_ylabel("x (cm)")
-        ax.set_title(self.name, fontsize=10)
+        _set_title(ax, title, self.name, fontsize=10)
         if legend:
             present = [k for k in keys if (mat == k).any()]
             handles = [Patch(facecolor=BSA_MATERIALS[k].color if k in BSA_MATERIALS else "#1B2631",
@@ -1587,19 +1591,27 @@ class bsa_result:
             raise FileNotFoundError(f"{f} not found: run simulate_bsa(..., dump=True)")
         return beam_dump.read_phits(f, self.bsa)
 
-    def plot_spectrum(self, ax=None, lethargy=True, photon=False, per_mA=True):
-        """Neutron spectrum at the port, per unit lethargy (E dφ/dE) by default."""
+    def plot_spectrum(self, ax=None, lethargy=True, photon=False, per_mA=True, title=False,
+                      label=None):
+        """Neutron spectrum (blue) at the port, per unit lethargy (E dφ/dE) by default;
+        ``photon=True`` adds the photons (red). A second spectrum drawn on the same ``ax`` gets
+        another line style and shade, and the legend then names the beams (``label``, default the
+        BSA name). ``title``: ``False`` (default) for no title, ``True`` for an automatic one, or
+        your own text."""
         import matplotlib.pyplot as plt
+
+        from .plotting import _spectrum_legend
 
         if ax is None:
             _, ax = plt.subplots(figsize=(7, 4.2))
         scale = PROTONS_PER_MA * self.current_mA if per_mA else 1.0
         parts = ["neutron"] + (["photon"] if photon and self.photon is not None else [])
+        curves = []
         for part in parts:
             v = getattr(self, part) * scale
             y = v / np.log(self.e_hi / self.e_lo) if lethargy else v / (self.e_hi - self.e_lo)
             edges = np.r_[self.e_lo, self.e_hi[-1]]
-            ax.stairs(y, edges, label=part)
+            curves.append((part, ax.stairs(y, edges)))
         for e in (THERMAL_MAX, EPITHERMAL_MAX):
             ax.axvline(e, color="0.6", ls=":", lw=0.8)
         ax.set_xscale("log")
@@ -1607,7 +1619,11 @@ class bsa_result:
         ax.set_xlabel("Energy (MeV)")
         unit = "/cm²/s" if per_mA else "cm⁻² per proton"
         ax.set_ylabel(("Flux per lethargy" if lethargy else "Flux per MeV") + f" ({unit})")
-        ax.legend(frameon=False)
+        from .dump import _BSA_LABEL
+
+        run_name = getattr(self.bsa, "RUN_NAME", None)
+        name = label or _BSA_LABEL.get(run_name) or getattr(self.bsa, "name", None) or "BSA"
+        _spectrum_legend(ax, [(name, curves)], title, frameon=False)
         return ax
 
 
@@ -1745,10 +1761,11 @@ def simulate_bsa(bsa=None, histories: int = 10_000_000,
         for old in list(gen_dir.glob("*.out")):
             old.unlink()
         if verbose:
-            print(f"Step 1/2: generating weight windows ({wwg_cas * wwg_batches:,} protons max) "
-                  f"in {gen_dir} ...", flush=True)
+            print(f"Step 1/2: running the WWG generator (a short PHITS run that makes the weight "
+                  f"windows for the main run, {wwg_cas * wwg_batches:,} protons max) in "
+                  f"{gen_dir} ...", flush=True)
         proc = run_phits(gen_dir / f"{stem}.inp", phits_path=phits_path, timeout=timeout,
-                         label="BSA step 1/2, weight windows")
+                         label="BSA step 1/2, WWG generator")
         ww = gen_dir / "wwg.out"
         if not ww.exists() or "weight" not in ww.read_text(errors="replace").lower():
             raise fail("the [T-WWG] run wrote no [Weight Window] (wwg.out)", gen_dir, proc)

@@ -168,7 +168,7 @@ class beam_setup_result:
 
     # ---- static figure
     def plot(self, views=("axial", "front", "side"), window: float | None = 35.0, axes=None,
-             show_bsa=True, figsize=None, legend=True, **slice_kw):
+             show_bsa=True, figsize=None, legend=True, title=True, **slice_kw):
         """Static preview: the beam, port, BSA and tumor over the phantom.
 
         Parameters
@@ -181,6 +181,8 @@ class beam_setup_result:
             for the whole phantom and BSA.
         axes : matplotlib axes to draw into, one per view.
         show_bsa : draw the BSA envelope behind the port.
+        title : automatic title on each view, one custom title for the figure, or ``False`` for
+            none.
         slice_kw : passed to the phantom plot (e.g. ``exclude_groups=[...]``).
 
         Returns
@@ -189,7 +191,7 @@ class beam_setup_result:
         """
         import matplotlib.pyplot as plt
 
-        from .plotting import plot_projection, plot_slice
+        from .plotting import _set_title, plot_projection, plot_slice
         from .render import VIEWS
 
         views = [views] if isinstance(views, str) else list(views)
@@ -212,14 +214,14 @@ class beam_setup_result:
                 ia, ib = [i for i in range(3) if i != k]
                 proj = (lambda P, ia=ia, ib=ib: np.atleast_2d(P)[:, [ia, ib]])
                 cut = (k, float(center[k]), ia, ib, 1)
-                title = f"{v} cut, {normal} = {center[k]:.1f} cm"
+                name = f"{v} cut, {normal} = {center[k]:.1f} cm"
             else:
                 plot_projection(ph, v, ax=ax, legend=False, title=False, **slice_kw)
                 ua, usgn, va, kn, _ = VIEWS[v]
                 proj = (lambda P, ua=ua, usgn=usgn, va=va:
                         np.column_stack([usgn * np.atleast_2d(P)[:, ua], np.atleast_2d(P)[:, va]]))
                 cut = (kn, float(center[kn]), ua, va, usgn)   # BSA: plane through the target
-                title = f"{v} view"
+                name = f"{v} view"
             self._draw(ax, proj, show_bsa, cut)
             if window is not None:
                 c = proj(center)[0]
@@ -228,13 +230,16 @@ class beam_setup_result:
                 ax.set_ylim((c[1] + window, c[1] - window) if flip else (c[1] - window, c[1] + window))
             else:
                 ax.autoscale()
-            ax.set_title(f"{title}\nangle {self.angle:g}°, tilt {self.tilt:g}°", fontsize=10)
+            _set_title(ax, title is True, f"{name}\nangle {self.angle:g}°, tilt {self.tilt:g}°",
+                       fontsize=10)
             if self.collides:
                 ax.text(0.5, 0.02, f"BSA cuts {-self.clearance:.1f} cm into the body",
                         transform=ax.transAxes, ha="center", va="bottom", color="white",
                         fontsize=9, fontweight="bold", zorder=10,
                         bbox=dict(boxstyle="round", fc=_BEAM, ec="none"))
             out.append(ax)
+        if isinstance(title, str) and out:
+            out[0].figure.suptitle(title)
         if legend and out:
             hs, ls = out[0].get_legend_handles_labels()
             out[0].figure.legend(hs, ls, loc="lower center", ncol=len(hs), fontsize=9,
@@ -319,6 +324,7 @@ class beam_setup_result:
         bsa_opacity : opacity of the BSA layers.
         include, exclude, include_groups, exclude_groups, resolution :
             tissue selection and detail, as in :func:`phitskit.plot_3d`.
+        title : automatic title, a custom title, or ``False`` for none.
 
         Returns
         -------
@@ -567,7 +573,7 @@ def plot_beam_setup(beam=None, phantom=None, views=("axial", "front", "side"), w
                     **kw):
     """:func:`beam_setup` and :meth:`beam_setup_result.plot` in one call; returns the
     :class:`beam_setup_result` (its axes are ``setup.axes``)."""
-    plot_kw = {k: kw.pop(k) for k in ("axes", "show_bsa", "figsize", "legend") if k in kw}
+    plot_kw = {k: kw.pop(k) for k in ("axes", "show_bsa", "figsize", "legend", "title") if k in kw}
     s = beam_setup(beam, phantom, **kw)
     s.axes = s.plot(views=views, window=window, **plot_kw)
     return s

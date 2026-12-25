@@ -207,14 +207,60 @@ def slice_outlines(ph, axis="z", value=0.0, level="organ", resolution=0.1):
     return seg[sel], (a, b)
 
 
+def _set_title(ax, title, auto, **kw):
+    """Title of a figure: ``True`` = the automatic text ``auto``, a string = that text,
+    ``False`` or None = no title (a title already on ``ax`` is left alone)."""
+    if title is True:
+        ax.set_title(auto, **kw)
+    elif title not in (False, None):
+        ax.set_title(str(title), **kw)
+
+
+# spectra: neutrons are blue and photons red; every further spectrum in a figure gets the next
+# shade and line style
+SPECTRUM_COLORS = {"neutron": ("#1f5fd6", "#6fb1f5", "#0b2a6b", "#3fa0c8"),
+                   "photon": ("#d62728", "#f58a7a", "#7a0f14", "#e0559a")}
+_SPECTRUM_STYLES = ("-", "--", ":", "-.")
+
+
+def _spectrum_legend(ax, runs, title=False, **legend_kw):
+    """Color, legend and title of the spectra on ``ax``: ``runs`` = ``[(name, [(particle,
+    artist), ...]), ...]``, added to the runs drawn on ``ax`` before. One run: the legend says
+    only "neutron" / "photon"; more runs: it names the run too, and there is no automatic title."""
+    runs = getattr(ax, "_phitskit_spectra", []) + list(runs)
+    ax._phitskit_spectra = runs
+    names = [n for n, _ in runs]
+    if len(set(names)) < len(names):               # two runs with one name: number them
+        names = [f"{n} ({names[:i + 1].count(n)})" if names.count(n) > 1 else n
+                 for i, n in enumerate(names)]
+    for i, (name, (_, curves)) in enumerate(zip(names, runs)):
+        for part, art in curves:
+            shades = SPECTRUM_COLORS[part]
+            art.set_edgecolor(shades[i % len(shades)])
+            art.set_linestyle(_SPECTRUM_STYLES[i % len(_SPECTRUM_STYLES)])
+            art.set_label(part if len(runs) == 1 else f"{name}, {part}")
+    ax.legend(**legend_kw)
+    old = getattr(ax, "_phitskit_auto_title", None)
+    if len(runs) > 1 and old and ax.get_title() == old:
+        ax.set_title("")                           # it named the first run only
+    if title is True and len(runs) == 1:
+        parts = [p for p, _ in runs[0][1]]
+        ax._phitskit_auto_title = (f"{names[0]}: {' and '.join(parts)} "
+                                   f"{'spectra' if len(parts) > 1 else 'spectrum'} at the beam port")
+        ax.set_title(ax._phitskit_auto_title)
+    elif title is not True:
+        _set_title(ax, title, "")
+
+
 def plot_outlines(ph, axis="z", value=0.0, ax=None, level="organ", resolution=0.1,
-                  swap=False, halo=True, **style):
+                  swap=False, halo=True, title=False, **style):
     """Draw the region outlines of :func:`slice_outlines` on ``ax`` (for example over a dose
     map). ``swap=True`` puts the second in-plane axis horizontal. ``style`` overrides
     :data:`OUTLINE_STYLE` (``color``, ``linewidth``, ``alpha``, ...), e.g. ``color="black"``.
     ``halo`` draws a thin dark edge under each line (:data:`OUTLINE_HALO`; ``False`` for none,
-    or a dict of ``Stroke`` arguments) so white lines stay visible on light colors. Returns the
-    ``LineCollection``."""
+    or a dict of ``Stroke`` arguments) so white lines stay visible on light colors.
+    ``title``: ``False`` (default) for no title, ``True`` for an automatic one, or your own text.
+    Returns the ``LineCollection``."""
     from matplotlib import patheffects as pe
     from matplotlib.collections import LineCollection
 
@@ -228,6 +274,7 @@ def plot_outlines(ph, axis="z", value=0.0, ax=None, level="organ", resolution=0.
         h = OUTLINE_HALO | (halo if isinstance(halo, dict) else {})
         lc.set_path_effects([pe.Stroke(**h), pe.Normal()])
     ax.add_collection(lc, autolim=False)
+    _set_title(ax, title, f"{_label(ph)}  {_PLANE[axis]} outlines, {axis} = {value:g} cm")
     return lc
 
 
@@ -272,8 +319,8 @@ def plot_slice(ph, axis="z", value=0.0, ax=None, color_by="group", values=None,
         Show the tissue-group legend (``color_by="group"``).
     edges : bool
         Outline every tetrahedron cut (MRCP only), useful to inspect the mesh.
-    title : bool
-        Add an automatic title.
+    title : bool or str
+        Automatic title, a custom title, or ``False`` for none.
     slice_resolution : float
         Pixel size in cm for ORNL (CSG) phantoms, whose cuts are evaluated directly from
         the surfaces. Ignored for MRCP and voxel phantoms.
@@ -317,15 +364,14 @@ def plot_slice(ph, axis="z", value=0.0, ax=None, color_by="group", values=None,
     ax.set_aspect("equal")
     ax.set_xlabel(_AXNAME[a])
     ax.set_ylabel(_AXNAME[b])
-    if title:
-        ax.set_title(f"{_label(ph)}  {_PLANE[axis]} cut, {axis} = {value:g} cm")
+    _set_title(ax, title, f"{_label(ph)}  {_PLANE[axis]} cut, {axis} = {value:g} cm")
     _legend_or_cbar(ph, ax, tags, color_by, legend,
                     (cmap, norm, value_label) if color_by == "value" else None)
     return ax
 
 
 def plot_orthogonal(ph, point=(0.0, 0.0, 0.0), color_by="group", figsize=(14, 7.5),
-                    legend=True, **kw):
+                    legend=True, title=True, **kw):
     """Coronal, sagittal and transverse cuts through one point, side by side.
 
     Dashed lines in the coronal and sagittal panels mark where the other cuts lie.
@@ -341,6 +387,8 @@ def plot_orthogonal(ph, point=(0.0, 0.0, 0.0), color_by="group", figsize=(14, 7.
         Figure size in inches.
     legend : bool
         Show the tissue-group legend next to the transverse panel.
+    title : bool or str
+        Automatic title on each panel, one custom title for the figure, or ``False`` for none.
     **kw
         Passed to :func:`plot_slice` (e.g. ``values``, ``exclude_groups``).
 
@@ -351,10 +399,13 @@ def plot_orthogonal(ph, point=(0.0, 0.0, 0.0), color_by="group", figsize=(14, 7.
     x, y, z = point
     fig = plt.figure(figsize=figsize)
     gs = fig.add_gridspec(1, 3, width_ratios=[1.0, 0.75, 1.25], wspace=0.35)
+    if isinstance(title, str):
+        fig.suptitle(title)
+        title = False
     axc, axs, axt = (fig.add_subplot(gs[i]) for i in range(3))
-    plot_slice(ph, "y", y, ax=axc, color_by=color_by, legend=False, **kw)
-    plot_slice(ph, "x", x, ax=axs, color_by=color_by, legend=False, **kw)
-    plot_slice(ph, "z", z, ax=axt, color_by=color_by, legend=False, **kw)
+    plot_slice(ph, "y", y, ax=axc, color_by=color_by, legend=False, title=title, **kw)
+    plot_slice(ph, "x", x, ax=axs, color_by=color_by, legend=False, title=title, **kw)
+    plot_slice(ph, "z", z, ax=axt, color_by=color_by, legend=False, title=title, **kw)
     for a, v in ((axc, None),):
         a.axhline(z, color="k", lw=0.6, ls="--")
         a.axvline(x, color="k", lw=0.6, ls="--")
@@ -405,8 +456,10 @@ def plot_projection(ph, view="front", ax=None, color_by="group", values=None, cm
         Image pixel size in cm (MRCP only; voxel views use the voxel size).
     shading : bool
         Apply lighting; ``False`` gives flat colors.
-    legend, title : bool
-        Legend of the tissue groups shown / automatic title.
+    legend : bool
+        Legend of the tissue groups shown.
+    title : bool or str
+        Automatic title, a custom title, or ``False`` for none.
     background : str
         Background color.
 
@@ -459,15 +512,14 @@ def plot_projection(ph, view="front", ax=None, color_by="group", values=None, cm
     if usgn < 0:  # image axis is -coordinate: label ticks with the true coordinate
         ax.xaxis.set_major_formatter(mpl.ticker.FuncFormatter(lambda t, _: f"{0.0 - t:g}"))
     ax.set_aspect("equal")
-    if title:
-        ax.set_title(f"{_label(ph)}, {view} view")
+    _set_title(ax, title, f"{_label(ph)}, {view} view")
     _legend_or_cbar(ph, ax, uniq, color_by, legend,
                     (cmap, norm, value_label) if color_by == "value" else None)
     return ax
 
 
 def plot_organ_3d(ph, organs, ax=None, color_by="group", alpha=1.0, max_faces=300_000,
-                  elev=10, azim=-60, seed=0):
+                  elev=10, azim=-60, seed=0, title=False):
     """3D surfaces of one or more organs with matplotlib's ``Poly3DCollection``.
 
     MRCP: boundary triangles of each organ's tetrahedra. Voxel: exposed voxel faces.
@@ -492,6 +544,8 @@ def plot_organ_3d(ph, organs, ax=None, color_by="group", alpha=1.0, max_faces=30
         Initial camera elevation and azimuth in degrees.
     seed : int
         Random seed for face thinning.
+    title : bool or str
+        ``False`` (default) for no title, ``True`` for an automatic one, or your own text.
 
     Returns
     -------
@@ -562,4 +616,5 @@ def plot_organ_3d(ph, organs, ax=None, color_by="group", alpha=1.0, max_faces=30
     ax.set_xlabel("x (cm)")
     ax.set_ylabel("y (cm)")
     ax.set_zlabel("z (cm)")
+    _set_title(ax, title, f"{_label(ph)}: " + ", ".join(str(o) for o in organs))
     return ax

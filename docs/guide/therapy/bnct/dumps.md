@@ -45,14 +45,17 @@ pk.plot_dump_spectra("kansai", "ardana-sardjono")      # both in one figure
 ![Neutron spectra at the beam port of both BSAs](../../../images/bsa_dump_spectra.png)
 
 The dotted lines are the limits of the thermal, epithermal and fast ranges (0.5 eV and 10 keV).
-The flux is the mean over the beam aperture at the beam current of each BSA.
+The flux is the mean over the beam aperture at the beam current of each BSA. Neutrons are blue and
+photons red. The legend says only "neutron" and "photon" for one dump; with several, it names the
+dump too, and each dump has its own line style and shade.
 
 | Option | Effect |
 |---|---|
 | `lethargy=False` | flux per MeV instead of per unit lethargy |
 | `normalize=True` | divide by the total flux, to compare shapes |
 | `per_mA=False` | per source proton |
-| `photon=True` | add the photon spectrum, dashed |
+| `photon=True` | add the photon spectrum (red) |
+| `title=False` | no title (or `title="your text"`) |
 | `radius=2` | mean over a disc of 2 cm instead of the aperture |
 | `bins_per_decade=20` | finer bins (default 10) |
 | `ax=ax` | draw in your own matplotlib axes |

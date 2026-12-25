@@ -82,7 +82,8 @@ def test_plot_spectra_of_two_dumps():
     a, b = _dump(), _dump()
     b.bsa = "bsa_ardana_sardjono"
     ax = pk.plot_dump_spectra(a, b)
-    assert [x.get_text() for x in ax.get_legend().get_texts()] == ["Kansai", "Ardana & Sardjono"]
+    assert [x.get_text() for x in ax.get_legend().get_texts()] == [
+        "Kansai, neutron", "Ardana & Sardjono, neutron"]
     assert ax.get_xscale() == ax.get_yscale() == "log"
     assert len(a.plot_spectrum(photon=True).patches) == 2
 

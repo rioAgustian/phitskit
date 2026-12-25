@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.17.0 — 2026-12-25
+
+**A message before the progress bar, title=False everywhere, blue neutrons and red photons**
+
+- `pk.simulate_bnct()` says what it does before the progress bar appears: finding the beam position,
+  checking for a collision and writing the PHITS input, and writing the beam dump the first time a
+  dump is used. With a BSA model as the beam it also says that PHITS simulates the BSA first.
+  `verbose=False` hides these messages.
+- `pk.simulate_bsa()` names the WWG generator in its message and on its progress bar
+  ("BSA step 1/2, WWG generator").
+- Every plotting function and method takes `title=`: `False` for no title, `True` for the automatic
+  one, or your own text. Figures that had a title keep it by default; the others still have none.
+- **Changed colors:** in `plot_spectrum()` and `pk.plot_dump_spectra()` neutrons are blue and photons
+  red. The legend says only "neutron" / "photon"; with several spectra in one figure, also when drawn
+  one by one on the same `ax`, it names the beam too, and each beam has its own line style and shade.
+  `bsa_result.plot_spectrum()` takes `label=` for that name.
+
 ## 0.16.0 — 2026-12-22
 
 **snake_case names, relative errors in %, a progress bar that keeps moving**
