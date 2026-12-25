@@ -92,9 +92,9 @@ def test_spectrum_colors_and_legend(beam):
 def test_spectra_drawn_one_by_one():
     ax = _dump().plot_spectrum()
     assert ax.get_title() == "Kansai: neutron spectrum at the beam port"
-    _bsa_result("ardana-sardjono").plot_spectrum(ax=ax, photon=True)
+    _bsa_result("R-0223").plot_spectrum(ax=ax, photon=True)
     assert [t.get_text() for t in ax.get_legend().get_texts()] == [
-        "Kansai, neutron", "Ardana & Sardjono, neutron", "Ardana & Sardjono, photon"]
+        "Kansai, neutron", "R-0223, neutron", "R-0223, photon"]
     assert ax.get_title() == ""                                      # it named one beam only
     assert len({(a.get_edgecolor(), a.get_linestyle()) for a in ax.patches}) == 3
     _dump().plot_spectrum(ax=ax, labels=["third"])

@@ -16,7 +16,7 @@ About 12 000 lines of Python in `src/phitskit/`. Everything public is re-exporte
 | `ornl.py`, `csg.py`, `data/ornl/` | ORNL stylized phantoms: bundled PHITS inputs, a CSG evaluator for plotting |
 | `plotting.py`, `render.py`, `interactive.py` | matplotlib slices/projections/outlines; plotly 3D (organs, BSAs) |
 | `beam.py`, `bragg.py`, `sobp.py`, `simulate.py` | Proton beams in water, Bragg metrics, SOBP; `simulate_water`, `simulate_sobp`, run cache |
-| `bnct.py` | BSA models (`kansai_bsa`, `ardana_sardjono_bsa`, `load_bsa`), `simulate_bsa`, IAEA beam criteria, weight windows |
+| `bnct.py` | BSA models (`kansai_bsa`, `r_0223_bsa`, `load_bsa`), `simulate_bsa`, IAEA beam criteria, weight windows |
 | `dump.py` | `beam_dump`: particles leaving the BSA face (PHITS dump files), spectra, calibration, `load_dump` (downloads release asset `dump-data-v1`) |
 | `neutron_beam.py` | `neutron_beam`: idealized disc beams for benchmarks |
 | `beam_setup.py` | Beam angle/tilt geometry, preview plots, BSA–body collision check |

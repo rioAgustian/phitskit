@@ -103,11 +103,11 @@ phitskit has two parts: **phantoms**, and **radiation therapy** beams (BNCT).
 
     ---
 
-    ![Optimized Ardana & Sardjono BSA](images/ardana_sardjono_bsa_section.png)
+    ![R-0223 BSA](images/r_0223_bsa_section.png)
 
-    The Bayesian-optimized Ardana & Sardjono design (R-0223), checked against the five IAEA criteria.
+    The Bayesian-optimized design R-0223, checked against the five IAEA criteria.
 
-    [:octicons-arrow-right-24: Ardana & Sardjono BSA](guide/therapy/bnct/ardana-sardjono.md)
+    [:octicons-arrow-right-24: R-0223 BSA](guide/therapy/bnct/r-0223.md)
 
 </div>
 
@@ -147,7 +147,7 @@ phitskit has two parts: **phantoms**, and **radiation therapy** beams (BNCT).
     ```python
     import phitskit as pk
 
-    bsa = pk.load_bsa("ardana-sardjono")                      # or "kansai"
+    bsa = pk.load_bsa("R-0223")                               # or "kansai"
     bsa.plot()
 
     res = pk.simulate_bsa(bsa, histories=10_000_000)          # T-WWG step, then the main run
@@ -254,9 +254,9 @@ chooses the type.
 ### Radiation therapy
 
 - **BNCT beam shaping assemblies.** The Kansai BNCT Medical Center BSA (NeuCure, 30 MeV protons
-  on Be) and the Bayesian-optimized Ardana & Sardjono BSA (R-0223) as ready PHITS models, with
+  on Be) and the Bayesian-optimized R-0223 BSA as ready PHITS models, with
   two-step T-WWG weight windows and the five IAEA free-beam criteria. See [Kansai](guide/therapy/bnct/kansai.md)
-  and [Ardana & Sardjono](guide/therapy/bnct/ardana-sardjono.md).
+  and [R-0223](guide/therapy/bnct/r-0223.md).
 
 ## Where to go next
 
@@ -266,7 +266,7 @@ chooses the type.
       [ORNL stylized](guide/phantoms/ornl.md), [Plotting](guide/phantoms/plotting.md),
       [Interactive 3D](guide/phantoms/interactive.md), [Organ dose with PHITS](guide/phantoms/organ-dose.md)
     - **Radiation therapy:** [BNCT](guide/therapy/bnct/index.md) ([Kansai BSA](guide/therapy/bnct/kansai.md),
-      [Ardana & Sardjono BSA](guide/therapy/bnct/ardana-sardjono.md))
+      [R-0223 BSA](guide/therapy/bnct/r-0223.md))
     - [Conventions](guide/conventions.md)
 - [API reference](api/index.md)
 - Notebooks on GitHub:

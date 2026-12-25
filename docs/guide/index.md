@@ -29,7 +29,7 @@ boron neutron capture therapy (BNCT).
     - [Overview](therapy/index.md)
     - [BNCT](therapy/bnct/index.md)
         - [Kansai BNCT Medical Center BSA](therapy/bnct/kansai.md)
-        - [Optimized Ardana & Sardjono BSA](therapy/bnct/ardana-sardjono.md)
+        - [R-0223 BSA](therapy/bnct/r-0223.md)
         - [Interactive 3D BSA](therapy/bnct/interactive.md)
         - [Dump sources and neutron spectra](therapy/bnct/dumps.md)
         - [Dosimetry in phantoms (organs, tumor)](therapy/bnct/dosimetry.md)

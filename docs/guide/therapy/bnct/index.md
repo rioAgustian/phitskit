@@ -5,24 +5,24 @@ therapy. Both use 30 MeV protons on a beryllium target, and both share the same 
 `write_bsa_input`, `simulate_bsa`, `bsa_result` with its port spectrum and the five IAEA free-beam
 criteria, and two-step T-WWG weight windows.
 
-| | [Kansai BNCT Medical Center](kansai.md) | [Optimized Ardana & Sardjono](ardana-sardjono.md) |
+| | [Kansai BNCT Medical Center](kansai.md) | [R-0223](r-0223.md) |
 |---|---|---|
-| Load | `pk.load_bsa("kansai")` | `pk.load_bsa("ardana-sardjono")` |
+| Load | `pk.load_bsa("kansai")` | `pk.load_bsa("R-0223")` |
 | Material names in `plot_3d` | `"Pb"`, `"Fe"`, `"Al"`, `"CaF2"`, `"polyethylene"`, ... | `"Al"`, `"LiF"`, `"PbF2"`, `"Pb"`, `"Bi"`, ... |
-| Origin | clinical NeuCure (C-BENS type) system; dimensions estimated from IAEA CRCP-BOR-002 | Bayesian-optimized design R-0223 |
+| Origin | clinical NeuCure (C-BENS type) system; dimensions estimated from IAEA CRCP-BOR-002 | Bayesian-optimized design; [baseline layout](r-0223.md#sources) from the literature |
 
 <div class="grid" markdown>
 
 ![Kansai BSA](../../../images/kansai_bsa_section.png)
 
-![Optimized Ardana & Sardjono BSA](../../../images/ardana_sardjono_bsa_section.png)
+![R-0223 BSA](../../../images/r_0223_bsa_section.png)
 
 </div>
 
 ```python
 import phitskit as pk
 
-bsa = pk.load_bsa("kansai")                       # or "ardana-sardjono"
+bsa = pk.load_bsa("kansai")                       # or "R-0223"
 res = pk.simulate_bsa(bsa, histories=10_000_000)  # T-WWG step, then the main run
 res.plot_spectrum()
 res.criteria()
@@ -37,8 +37,8 @@ The neutrons and photons at the beam port of both BSAs are stored as dumps, down
 use, so the proton run is not needed: [dump sources and neutron spectra](dumps.md).
 
 ```python
-dump = pk.load_dump("kansai")                          # or "ardana-sardjono"
-pk.plot_dump_spectra("kansai", "ardana-sardjono")      # both neutron spectra in one figure
+dump = pk.load_dump("kansai")                          # or "R-0223"
+pk.plot_dump_spectra("kansai", "R-0223")      # both neutron spectra in one figure
 ```
 
 ## Organ doses in a patient phantom

@@ -1,6 +1,6 @@
 # BNCT dosimetry in phantoms
 
-`pk.simulate_bnct` puts the beam of either BSA (Kansai or the optimized Ardana & Sardjono) on
+`pk.simulate_bnct` puts the beam of either BSA (Kansai or R-0223) on
 any phitskit phantom and scores the mean absorbed dose of every organ, split into the BNCT dose
 components. A spherical tumor with adjustable center, GTV size and CTV and PTV margins adds
 target doses and dose-volume histograms. RBE and CBE weighting is applied afterwards. By default
@@ -10,7 +10,7 @@ PHITS run serves any concentration, at the cost of an overestimated dose (see
 scaled runs.
 
 The beam is best given as a ready-made dump of the BSA, `pk.load_dump("kansai")` or
-`pk.load_dump("ardana-sardjono")`: see [dump sources and neutron spectra](dumps.md) for the
+`pk.load_dump("R-0223")`: see [dump sources and neutron spectra](dumps.md) for the
 files, their neutron spectra and their statistical errors. The [example below](#example-brain-tumor-in-the-ornl-adult-male)
 was run with PHITS 3.370.
 
@@ -24,7 +24,7 @@ was run with PHITS 3.370.
 | | Options |
 |---|---|
 | Phantom | MRCP (ICRP 145) `pk.load_mrcp("AM" / "AF")`, ICRP 110 voxel `pk.load_voxel("AM" / "AF")`, ORNL stylized `pk.load_ornl("NEWB" ... "AMALE")` |
-| BSA | `pk.load_bsa("kansai")`, `pk.load_bsa("ardana-sardjono")`, or a dump of either |
+| BSA | `pk.load_bsa("kansai")`, `pk.load_bsa("R-0223")`, or a dump of either |
 | Tumor | `pk.tumor_sphere(center, gtv_radius, ctv_margin, ptv_margin)`, or `tumor_sphere.at(phantom, "brain", ...)` |
 | Protocol | `pk.bnct_protocol(...)`: boron, ratios, CBE and RBE (all adjustable) |
 
@@ -34,7 +34,7 @@ was run with PHITS 3.370.
 import phitskit as pk
 
 ph = pk.load_mrcp("AF")                  # or pk.load_voxel("AM"), pk.load_ornl("AFEMALE") ...
-beam = pk.load_dump("ardana-sardjono")   # or "kansai"; downloaded once, then cached
+beam = pk.load_dump("R-0223")   # or "kansai"; downloaded once, then cached
 
 tum = pk.tumor_sphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
 res = pk.simulate_bnct(beam, ph, direction="-z", tumor=tum)  # from the top of the head, 2 cm gap
@@ -69,7 +69,7 @@ res = pk.simulate_bnct(beam, ph, direction="-z", tumor=tum, histories=500_000, t
 ```
 
 - `histories`: with a dump, the whole dump is run by default (`beam.histories` source protons,
-  9 million for `"ardana-sardjono"`). A smaller number runs only the particles of the first
+  9 million for `"R-0223"`). A smaller number runs only the particles of the first
   `histories` protons, in whole batches (fewer than one batch is taken exactly), for quick
   tests. The doses stay correctly scaled, since they are per source proton; only the statistical
   errors grow. With a spectrum beam, `histories` is the number of source neutrons and photons
@@ -89,7 +89,7 @@ res = pk.simulate_bnct(beam, ph, direction="-z", tumor=tum, histories=500_000, t
 
 ### Speed
 
-Measured with PHITS 3.370 on a 14-core laptop (ORNL adult male, Ardana & Sardjono dump,
+Measured with PHITS 3.370 on a 14-core laptop (ORNL adult male, R-0223 dump,
 angle 60, tilt 20, brain tumor, 500,000 source protons):
 
 | Settings | PHITS time | Results |
@@ -103,7 +103,7 @@ angle 60, tilt 20, brain tumor, 500,000 source protons):
 
 - All cores but two is the default; `threads=0` takes every core.
 - `outfield_keep` (with `outfield_radius`) plays Russian roulette with the dump particles that
-  leave the BSA face outside the aperture: 96 % of the `"ardana-sardjono"` particles. The
+  leave the BSA face outside the aperture: 96 % of the `"R-0223"` particles. The
   expected doses do not change, but their errors grow, and the tumor DVH (D98, D2) needs the
   particles just outside the aperture. Use it for quick scans of organ means, not for final DVHs.
 - A dump is written once into `phitskit_runs/_dumps/` and shared by every run that uses it.
@@ -176,14 +176,14 @@ import phitskit as pk
 ph = pk.load_ornl("AMALE")
 tum = pk.tumor_sphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
 proto = pk.bnct_protocol()
-for name in ("kansai", "ardana-sardjono"):
+for name in ("kansai", "R-0223"):
     res = pk.simulate_bnct(pk.load_dump(name), ph, angle=60, tilt=20, tumor=tum,
                            boron_method="scaled")
     t = res.prescription_time(20.0, proto, "GTV", "D90")
     print(name, t, res.target_table(proto, minutes=t))
 ```
 
-| | Kansai | Ardana & Sardjono |
+| | Kansai | R-0223 |
 |---|---|---|
 | Time for GTV D90 = 20 Gy-Eq at 1 mA | 83.0 min | 35.0 min |
 | GTV mean / D98 | 29.5 / 16.5 Gy-Eq | 27.4 / 17.8 Gy-Eq |
@@ -196,22 +196,22 @@ for name in ("kansai", "ardana-sardjono"):
 | PHITS time (18 threads) | 5 min | 8 min |
 
 The statistical errors of these values are below 1 %. With the calibrated Kansai beam the two
-BSAs give similar doses for the same tumor dose, and the Ardana & Sardjono beam is more than
+BSAs give similar doses for the same tumor dose, and the R-0223 beam is more than
 twice as fast. The Kansai time follows from its thermal flux, calibrated to the measurement in
 water at 1 mA. (With the uncalibrated Kansai model of phitskit 0.13 and earlier, the Kansai beam
 looked faster and gave the normal brain twice the dose; both came from its excess fast neutrons
 and thermal flux.)
 
-![Weighted dose rate through the beam axis, as if tumor were at every point](../../../images/bnct_map_ornl_cal141.png)
+![Weighted dose rate through the beam axis, as if tumor were at every point](../../../images/bnct_map_ornl_r_0223.png)
 
-![Dose-volume histograms of the GTV, CTV and PTV](../../../images/bnct_dvh_ornl_cal141.png)
+![Dose-volume histograms of the GTV, CTV and PTV](../../../images/bnct_dvh_ornl_r_0223.png)
 
-![Weighted dose of the organs with the highest dose](../../../images/bnct_organ_doses_ornl_cal141.png)
+![Weighted dose of the organs with the highest dose](../../../images/bnct_organ_doses_ornl_r_0223.png)
 
 Things to know when reading these results:
 
 - Organs outside the head (clavicles, thymus, lungs) still get up to a few Gy-Eq with the
-  Ardana & Sardjono beam. The dump holds everything that leaves the exit face of the BSA,
+  R-0223 beam. The dump holds everything that leaves the exit face of the BSA,
   including what leaks around the port. See
   [leakage around the port](dumps.md#dose-in-a-patient-phantom).
 - The facial skeleton and skull doses are less reliable: in this phantom the volumes PHITS uses
@@ -227,14 +227,14 @@ with the whole dump of each BSA (0.4 cm between the BSA and the skin).
 ```python
 ph = pk.load_mrcp("AM")
 tum = pk.tumor_sphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
-for name in ("kansai", "ardana-sardjono"):
+for name in ("kansai", "R-0223"):
     res = pk.simulate_bnct(pk.load_dump(name), ph, angle=60, tilt=20, tumor=tum,
                            boron_method="scaled")
     t = res.prescription_time(20.0, proto, "GTV", "D90")
     print(name, t, res.target_table(proto, minutes=t))
 ```
 
-| | Kansai | Ardana & Sardjono |
+| | Kansai | R-0223 |
 |---|---|---|
 | Time for GTV D90 = 20 Gy-Eq at 1 mA | 73.8 min | 35.1 min |
 | GTV mean / D98 | 31.6 / 16.5 Gy-Eq | 29.6 / 17.3 Gy-Eq |
@@ -249,14 +249,14 @@ for name in ("kansai", "ardana-sardjono"):
 The statistical errors are below 1 % for the targets and the brain, and up to 5 % for the small
 eye structures. As in the ORNL phantom, the two beams give similar brain doses. The detailed
 phantom shows organs the ORNL phantom does not have: the oral mucosa and the eye are among the
-highest normal-tissue doses, and the oral mucosa gets about twice as much with the Ardana &
-Sardjono beam (its boron dose). Check these organs with `res.tolerance_check(proto)`.
+highest normal-tissue doses, and the oral mucosa gets about twice as much with the
+R-0223 beam (its boron dose). Check these organs with `res.tolerance_check(proto)`.
 
-![Weighted dose rate in the MRCP-AM head, through the beam axis](../../../images/bnct_map_mrcp_cal141.png)
+![Weighted dose rate in the MRCP-AM head, through the beam axis](../../../images/bnct_map_mrcp_r_0223.png)
 
-![Dose-volume histograms of the GTV, CTV and PTV in MRCP-AM](../../../images/bnct_dvh_mrcp_cal141.png)
+![Dose-volume histograms of the GTV, CTV and PTV in MRCP-AM](../../../images/bnct_dvh_mrcp_r_0223.png)
 
-![Weighted dose of the organs with the highest dose in MRCP-AM](../../../images/bnct_organ_doses_mrcp_cal141.png)
+![Weighted dose of the organs with the highest dose in MRCP-AM](../../../images/bnct_organ_doses_mrcp_r_0223.png)
 
 PHITS loads the MRCP mesh in about a minute (phitskit 0.10.7 and later). The ICRP 110 voxel
 phantoms do not run on PHITS 3.370 yet.
@@ -322,7 +322,7 @@ beam from above the head (traveling along -z), negative values come from below.
 import phitskit as pk
 
 ph = pk.load_mrcp("AM")
-bsa = pk.load_dump("ardana-sardjono")
+bsa = pk.load_dump("R-0223")
 tum = pk.tumor_sphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
 proto = pk.bnct_protocol()
 
@@ -364,20 +364,20 @@ import phitskit as pk
 ph = pk.load_ornl("AMALE")                     # any phantom
 tum = pk.tumor_sphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
 
-setup = pk.beam_setup("ardana-sardjono", ph, angle=60, tilt=20, tumor=tum)
+setup = pk.beam_setup("R-0223", ph, angle=60, tilt=20, tumor=tum)
 print(setup)
 setup.plot()                                   # axial cut through the tumor, front and side views
 setup.plot_3d().show()                         # interactive 3D
 
 # Happy with it? Run the same set-up
-res = pk.simulate_bnct(pk.load_dump("ardana-sardjono"), ph, angle=60, tilt=20, tumor=tum)
+res = pk.simulate_bnct(pk.load_dump("R-0223"), ph, angle=60, tilt=20, tumor=tum)
 ```
 
 ```text
 beam_setup_result: angle 60 deg, tilt 20 deg (direction -0.814, 0.470, -0.342)
   beam port center (8.6, -4.9, 95.0) cm, beam radius 5 cm
   target (0.0, 0.0, 91.4) cm, 10.5 cm from the port, 8.5 cm below the skin
-  BSA Optimized Ardana & Sardjono BSA (R-0223), phitskit model (envelope r = 66.638 cm): clear of the body by 0.9 cm
+  BSA R-0223, phitskit model (envelope r = 66.638 cm): clear of the body by 0.9 cm
 ```
 
 ![Beam set-up preview: axial cut, front and side views](../../../images/beam_setup_preview.png)
@@ -404,7 +404,7 @@ import matplotlib.pyplot as plt
 
 fig, axes = plt.subplots(1, 4, figsize=(17, 4.8))
 for ax, angle in zip(axes, (0, 90, 135, 270)):
-    pk.beam_setup("ardana-sardjono", ph, angle=angle, tumor=tum).plot(
+    pk.beam_setup("R-0223", ph, angle=angle, tumor=tum).plot(
         views="axial", axes=[ax], legend=False)
 ```
 

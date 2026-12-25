@@ -10,7 +10,7 @@ downloads the one you ask for the first time and keeps it, with its checksum ver
 | `pk.load_dump(...)` | Download | Source protons | Particles | Relative error at the aperture: epithermal flux / fast-neutron dose / photon dose |
 |---|---|---|---|---|
 | `"kansai"` | 119 MB | 7.5 million | 8.1 million | 0.34 % / 0.83 % / 0.99 % |
-| `"ardana-sardjono"` | 275 MB | 9.0 million | 12.5 million | 0.33 % / 1.55 % / 3.00 % |
+| `"R-0223"` | 275 MB | 9.0 million | 12.5 million | 0.33 % / 1.55 % / 3.00 % |
 
 ```python
 import phitskit as pk
@@ -27,22 +27,22 @@ The Kansai dump is **calibrated** when loaded: its fast neutrons (above 40 keV) 
 scaled to the published NeuCure beam quality, because the estimated Kansai geometry lets through
 about 6 times too many, and its slower neutrons to the thermal flux measured in water (see
 [Kansai: calibrated beam](kansai.md#calibrated-beam)).
-`pk.load_dump("kansai", calibrated=False)` gives the modeled beam. The Ardana & Sardjono dump is
+`pk.load_dump("kansai", calibrated=False)` gives the modeled beam. The R-0223 dump is
 used as it is.
 
 !!! note "What the errors mean"
     They are statistical errors only. The BSA models themselves carry their own assumptions: see
-    [Kansai](kansai.md) and [Ardana & Sardjono](ardana-sardjono.md). Particles that leave through
+    [Kansai](kansai.md) and [R-0223](r-0223.md). Particles that leave through
     the side of the assembly are not stored.
 
 ## Neutron spectrum
 
 ```python
 dump.plot_spectrum()                                   # one BSA
-pk.plot_dump_spectra("kansai", "ardana-sardjono")      # both in one figure
+pk.plot_dump_spectra("kansai", "R-0223")      # both in one figure
 ```
 
-![Neutron spectra at the beam port of both BSAs](../../../images/bsa_dump_spectra.png)
+![Neutron spectra at the beam port of both BSAs](../../../images/bsa_port_spectra.png)
 
 The dotted lines are the limits of the thermal, epithermal and fast ranges (0.5 eV and 10 keV).
 The flux is the mean over the beam aperture at the beam current of each BSA. Neutrons are blue and
@@ -103,7 +103,7 @@ You set nothing by hand. The windows split neutrons above 10 keV only.
 Relative error of the dose on the axis of a 10 cm radius, 20 cm long tissue cylinder, whole dump,
 median over the depth range (18 threads of a laptop, PHITS 3.370):
 
-| | Kansai, off | Kansai, `"wwg"` | Ardana & Sardjono, off | Ardana & Sardjono, `"wwg"` |
+| | Kansai, off | Kansai, `"wwg"` | R-0223, off | R-0223, `"wwg"` |
 |---|---|---|---|---|
 | Fast neutrons, 10 to 15 cm | 10.1 % | 7.0 % | 34.6 % | 16.4 % |
 | Fast neutrons, 15 to 20 cm | 13.1 % | 8.0 % | 38.0 % | 18.9 % |

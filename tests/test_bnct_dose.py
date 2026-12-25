@@ -369,7 +369,7 @@ def test_ornl_phantom(tmp_path, monkeypatch):
     assert res.phantom_label == "ORNL-AMALE"
 
 
-@pytest.mark.parametrize("name", ["kansai", "ardana-sardjono"])
+@pytest.mark.parametrize("name", ["kansai", "R-0223"])
 def test_both_bsas(name, phantom_dir, phantom, tmp_path, monkeypatch):
     """Both BSA models run end to end: simulate_bsa (stand-in), then the phantom run."""
     monkeypatch.setenv("PHITSPATH", str(FAKE))
@@ -381,7 +381,7 @@ def test_both_bsas(name, phantom_dir, phantom, tmp_path, monkeypatch):
     text = (res.folder / "run.inp").read_text()
     r = float(re.search(r"r0 =  (\S+)", text).group(1))
     assert r == pytest.approx(bsa.model().port_radius)
-    assert res.label == bsa.RUN_NAME and res.current_mA == bsa.proton_current_mA
+    assert res.label == {"kansai": "bsa_kansai"}.get(name, name) and res.current_mA == bsa.proton_current_mA
 
 
 def test_messages_before_the_progress_bar_and_titles(phantom, tmp_path, monkeypatch, capsys):

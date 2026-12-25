@@ -24,13 +24,13 @@ The red line is the proton beam and the dashed red circle is the beam port.
     [Open in a new tab](../../../assets/interactive/kansai_bsa_3d.html). The polyethylene shield is
     drawn at 35 % opacity.
 
-=== "Optimized Ardana & Sardjono"
+=== "R-0223"
 
-    <iframe src="../../../../assets/interactive/ardana_sardjono_bsa_3d.html" width="100%" height="700"
+    <iframe src="../../../../assets/interactive/r_0223_bsa_3d.html" width="100%" height="700"
             style="border: 1px solid #ddd; border-radius: 4px;" loading="lazy"
-            title="Interactive 3D optimized Ardana & Sardjono BSA"></iframe>
+            title="Interactive 3D R-0223 BSA"></iframe>
 
-    [Open in a new tab](../../../assets/interactive/ardana_sardjono_bsa_3d.html)
+    [Open in a new tab](../../../assets/interactive/r_0223_bsa_3d.html)
 
 ## Usage
 
@@ -41,7 +41,7 @@ pip install "phitskit[interactive]"
 ```python
 import phitskit as pk
 
-bsa = pk.load_bsa("kansai")                       # or "ardana-sardjono"
+bsa = pk.load_bsa("kansai")                       # or "R-0223"
 fig = bsa.plot_3d(opacity={"polyethylene": 0.35})
 fig.show()                                        # in Jupyter
 fig.write_html("kansai_bsa_3d.html", include_plotlyjs="cdn")   # stand-alone page, ~0.4 MB
@@ -52,7 +52,7 @@ is simulated:
 
 ```python
 pk.load_bsa("kansai", collimator_diameter=15, t_caf2=20).plot_3d(cutaway=180, view="side")
-pk.load_bsa("ardana-sardjono").plot_3d(exclude=["Pb", "void", "air"])   # without the Pb shield
+pk.load_bsa("R-0223").plot_3d(exclude=["Pb", "void", "air"])   # without the Pb shield
 ```
 
 | Argument | Meaning |

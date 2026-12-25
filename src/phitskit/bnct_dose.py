@@ -1,6 +1,6 @@
 """BNCT dosimetry in any phitskit phantom, with a spherical tumor and its target volumes.
 
-A beam from either beam shaping assembly (BSA: Kansai or the optimized Ardana & Sardjono)
+A beam from either beam shaping assembly (BSA: Kansai or R-0223)
 irradiates an MRCP (ICRP 145), ICRP 110 voxel or ORNL stylized phantom. PHITS scores the absorbed
 dose of every organ and, around an optional spherical tumor, a fine dose mesh, split into the
 BNCT dose components. They are weighted with RBE and CBE factors for a boron uptake protocol
@@ -9,7 +9,7 @@ afterwards, without running PHITS again.
 >>> import phitskit as pk
 >>> ph = pk.load_mrcp("AF")                      # or pk.load_voxel("AM"), pk.load_ornl("AMALE")
 >>> tum = pk.tumor_sphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
->>> res = pk.simulate_bnct(pk.load_bsa("ardana-sardjono"), ph, direction="-z", tumor=tum)
+>>> res = pk.simulate_bnct(pk.load_bsa("R-0223"), ph, direction="-z", tumor=tum)
 >>> proto = pk.bnct_protocol()                    # 25 ppm blood, tumor/blood 3.5, ...
 >>> res.target_table(proto)                      # GTV/CTV/PTV mean, D90, ... (Gy-Eq/min)
 >>> t = res.prescription_time(20.0, proto, "GTV", "D90")    # minutes for D90 = 20 Gy-Eq
@@ -1901,7 +1901,7 @@ _PHANTOM_DATA = {
 
 
 def _bsa_object(beam):
-    """The BSA description (kansai_bsa, ardana_sardjono_bsa ...) behind a beam, or None."""
+    """The BSA description (kansai_bsa, r_0223_bsa ...) behind a beam, or None."""
     for obj in (beam, getattr(beam, "bsa", None)):
         if obj is None:
             continue
@@ -1971,7 +1971,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
     Parameters
     ----------
     beam : the beam of either BSA (``pk.load_bsa("kansai")`` or
-        ``pk.load_bsa("ardana-sardjono")``) as a dump (``phitskit.beam_dump`` or a saved
+        ``pk.load_bsa("R-0223")``) as a dump (``phitskit.beam_dump`` or a saved
         ``.npz``), a :class:`phitskit.bsa_result`, or the BSA model itself (then
         :func:`phitskit.simulate_bsa` runs first, with ``bsa_kwargs``).
     phantom : any phitskit phantom: MRCP (:func:`phitskit.load_mrcp`), ICRP 110 voxel
@@ -2010,7 +2010,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
         divided by ``outfield_keep``; see :meth:`phitskit.beam_dump.roulette`). 1 (default)
         transports all. The expected doses stay the same, but the errors of doses that come
         from the out-of-field leakage grow; the dose in and near the beam barely changes. Most
-        dump particles are out of field (about 96 % for ``"ardana-sardjono"``), so e.g. 0.1
+        dump particles are out of field (about 96 % for ``"R-0223"``), so e.g. 0.1
         runs several times faster. Speed/accuracy trade-off: check the errors.
     outfield_radius : radius [cm] on the BSA face beyond which ``outfield_keep`` applies
         (default: the aperture radius). Much of the tumor dose comes from particles that leave
@@ -2236,9 +2236,11 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
                               organ_mesh_resolution=om.resolution if om is not None else None,
                               boron_method=boron_method, radius=radius,
                               boron_ref_ppm=None if explicit else boron_ref_ppm))
+        from .dump import shown_name
+
         return bnct_dose_result(od, sp.organs, maps, current_mA, sp.name, td, tumor, edges,
                               sp.label, position=position, direction=direction, source_kind=kind,
-                              label=bsa_name, folder=run_dir, cached=cached,
+                              label=shown_name(bsa_name), folder=run_dir, cached=cached,
                               angle=angle if angled else None, tilt=tilt if angled else None,
                               organ_mesh=om, meta=meta, boron=loading, tumor_region=region,
                               phantom=sp.phantom,
@@ -2276,7 +2278,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
     for old in [done, *run_dir.glob(f"{stem}_*.out")]:
         old.unlink(missing_ok=True)
     # a dump is written once, into _dumps/ next to the run folders, and shared by every run
-    # that uses it (the whole "ardana-sardjono" dump is 1.2 GB)
+    # that uses it (the whole "R-0223" dump is 1.2 GB)
     dump_file = None
     if kind == "dump":
         tag = beam_fp[:12]

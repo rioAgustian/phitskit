@@ -22,7 +22,7 @@ CAMEL_CASE = {
     "Slab": "bsa_slab",
     "BSAModel": "bsa_model",
     "KansaiBSA": "kansai_bsa",
-    "ArdanaSardjonoBSA": "ardana_sardjono_bsa",
+    "ArdanaSardjonoBSA": "r_0223_bsa",
     "BSAResult": "bsa_result",
     "BNCTProtocol": "bnct_protocol",
     "TumorSphere": "tumor_sphere",

@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.18.0 — 2026-12-25
+
+**The optimized BSA is now called R-0223**
+
+- `pk.load_bsa("R-0223")`, `pk.load_dump("R-0223")` and the class `pk.r_0223_bsa` are the names to
+  use. Plots, summaries, the dose report, the documentation and the blueprint say R-0223 too.
+- The old names (`"ardana-sardjono"`, `pk.ardana_sardjono_bsa`, `pk.ArdanaSardjonoBSA`) still work,
+  without a warning. The key of this design in `pk.BSA_MODELS` is now `"R-0223"`.
+- Finished runs and downloaded dumps are still found: run folders, the dump file and the PHITS input
+  title keep the old key `bsa_ardana_sardjono`.
+- Ardana & Sardjono (2017) stays cited as the source of the baseline layout.
+
 ## 0.17.0 — 2026-12-25
 
 **A message before the progress bar, title=False everywhere, blue neutrons and red photons**

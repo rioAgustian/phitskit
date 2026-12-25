@@ -23,7 +23,7 @@ def blueprint():
 
 @pytest.mark.parametrize("kw", [{}, {"var_1": 50.0, "var_6": 20.0, "target_radius": 9.0}])
 def test_parts_match_the_model(blueprint, kw):
-    bsa = pk.ardana_sardjono_bsa(**kw)
+    bsa = pk.r_0223_bsa(**kw)
     parts, g = blueprint.build(bsa)
     model = bsa.model()
     rng = np.random.default_rng(0)

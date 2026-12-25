@@ -298,7 +298,7 @@ def bsa_meshes(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, n_ph
 
     Parameters
     ----------
-    bsa : kansai_bsa, ardana_sardjono_bsa or bsa_model
+    bsa : kansai_bsa, r_0223_bsa or bsa_model
     exclude : iterable of str
         Material keys that are not drawn (default air and vacuum).
     cutaway : float
@@ -390,7 +390,7 @@ def plot_bsa_3d(bsa, exclude=("air", "void"), cutaway=90.0, cut_angle=135.0, opa
 
     Parameters
     ----------
-    bsa : kansai_bsa, ardana_sardjono_bsa or bsa_model
+    bsa : kansai_bsa, r_0223_bsa or bsa_model
     exclude : iterable of str
         Material keys not drawn (default ``("air", "void")``). The keys of a BSA are in the
         ``key`` column of ``bsa.materials()``, e.g. ``"Pb"``, ``"Al"``, ``"PbF2"``,

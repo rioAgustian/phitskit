@@ -180,16 +180,16 @@ def test_simulate_bsa_default_batches_and_old_runs(tmp_path, monkeypatch):
     assert pk.simulate_bsa(**kw).folder == new.folder
 
 
-# ---- Ardana & Sardjono optimized BSA (design R-0223)
-def test_ardana_sardjono_design_and_loading():
-    b = pk.load_bsa("ardana-sardjono")
-    assert isinstance(b, pk.ardana_sardjono_bsa) and b.design == "R-0223"
+# ---- R-0223 BSA
+def test_r_0223_design_and_loading():
+    b = pk.load_bsa("R-0223")
+    assert isinstance(b, pk.r_0223_bsa) and b.design == "R-0223"
     assert b.reflector_radius == pytest.approx(24.15 + 34.89)
     assert b.port_z == pytest.approx(59.68 + 29.26 + 7.478 + 0.1329 + 2.962 + 22.8)
-    custom = pk.ardana_sardjono_bsa.from_vars((59.42, 9.139, 10.98, 0.7256, 11.21, 18.77, 33.57,
+    custom = pk.r_0223_bsa.from_vars((59.42, 9.139, 10.98, 0.7256, 11.21, 18.77, 33.57,
                                              9.218, 28.15))
     assert custom.design == "custom" and custom.var_9 == 28.15
-    lit = pk.ardana_sardjono_bsa(reflector_is_margin=False)
+    lit = pk.r_0223_bsa(reflector_is_margin=False)
     assert lit.reflector_radius == 34.89 and lit.outer_radius == pytest.approx(34.89 + 7.598)
     m = b.model()
     assert m.surroundings == "void" and "air" not in m.materials_used()
@@ -200,18 +200,18 @@ def test_ardana_sardjono_design_and_loading():
     # the cone reaches the 5 cm aperture at the end of the LiF filter
     assert m.slabs[5].segments[0].r_hi == pytest.approx(5.0)
     with pytest.raises(ValueError):
-        pk.ardana_sardjono_bsa(var_6=4.0)
+        pk.r_0223_bsa(var_6=4.0)
 
 
-@pytest.mark.parametrize("bsa", [pk.ardana_sardjono_bsa(), pk.ardana_sardjono_bsa(reflector_is_margin=False),
-                                 pk.ardana_sardjono_bsa.from_vars("R-0223")])
-def test_ardana_sardjono_geometry_has_no_gaps_or_overlaps(bsa):
+@pytest.mark.parametrize("bsa", [pk.r_0223_bsa(), pk.r_0223_bsa(reflector_is_margin=False),
+                                 pk.r_0223_bsa.from_vars("R-0223")])
+def test_r_0223_geometry_has_no_gaps_or_overlaps(bsa):
     chk = bsa.model().csg_check(step=0.5)
     assert chk["gaps"] == 0 and chk["overlaps"] == 0
 
 
-def test_ardana_sardjono_input(tmp_path):
-    text = pk.write_bsa_input(tmp_path / "a.inp", pk.ardana_sardjono_bsa()).read_text()
+def test_r_0223_input(tmp_path):
+    text = pk.write_bsa_input(tmp_path / "a.inp", pk.r_0223_bsa()).read_text()
     surf, cell = _section(text, "Surface"), _section(text, "Cell")
     kz = [l for l in surf.splitlines() if " kz " in l]
     assert len(kz) == 1                                              # one cone for both parts
@@ -227,28 +227,43 @@ def test_ardana_sardjono_input(tmp_path):
     assert min(abs(z0 - p) for p in planes) > 0.01
 
 
-def test_ardana_sardjono_with_fake_phits(tmp_path, monkeypatch):
+def test_r_0223_with_fake_phits(tmp_path, monkeypatch):
     monkeypatch.setenv("PHITSPATH", str(FAKE))
     monkeypatch.chdir(tmp_path)
-    r = pk.simulate_bsa(pk.load_bsa("ardana-sardjono"), histories=1000, verbose=False)
+    r = pk.simulate_bsa(pk.load_bsa("R-0223"), histories=1000, verbose=False)
     assert "bsa_ardana_sardjono" in str(r.folder)
     assert "R-0223" in r.summary()
     assert len(r.criteria()) == 5
 
 
-def test_ardana_sardjono_only_r0223_and_plain_dimensions():
-    assert list(pk.ardana_sardjono_bsa.DESIGNS) == ["R-0223"]
+def test_r_0223_only_r0223_and_plain_dimensions():
+    assert list(pk.r_0223_bsa.DESIGNS) == ["R-0223"]
     assert pk.load_bsa("R-0223").design == "R-0223"
     with pytest.raises(ValueError):
         pk.load_bsa("S1-0307")
     for other in ("ompu", "kbmc", "ardana", "R-0231"):
-        with pytest.raises(ValueError, match="ardana-sardjono"):
+        with pytest.raises(ValueError, match="R-0223"):
             pk.load_bsa(other)
-    assert pk.load_bsa("Ardana_Sardjono").design == "R-0223"
+    assert pk.load_bsa("Ardana_Sardjono").design == pk.load_bsa("r_0223").design == "R-0223"
     with pytest.raises(ValueError):
-        pk.ardana_sardjono_bsa.from_vars("S1-0307")
-    df = pk.load_bsa("ardana-sardjono").dimensions()
+        pk.r_0223_bsa.from_vars("S1-0307")
+    df = pk.load_bsa("R-0223").dimensions()
     assert "status" not in df.columns and "design" not in set(df["parameter"])
+
+
+def test_r_0223_old_names_and_run_keys(tmp_path):
+    assert pk.ardana_sardjono_bsa is pk.ArdanaSardjonoBSA is pk.r_0223_bsa
+    old, new = pk.load_bsa("ardana-sardjono"), pk.load_bsa("R-0223")
+    assert old == new and list(pk.BSA_MODELS) == ["kansai", "R-0223"]
+    # shown names say R-0223 only
+    for text in (new.model().name, new.summary(), repr(new)):
+        assert "R-0223" in text and "ardana" not in text.lower()
+    custom = pk.r_0223_bsa.from_vars(pk.r_0223_bsa.DESIGNS["R-0223"]).model()
+    assert custom.name == "R-0223 layout (custom), phitskit model"
+    # the PHITS title and the run name key finished runs: they must not change
+    title = "Optimised Ardana & Sardjono BSA (R-0223), phitskit model (phitskit BSA)"
+    assert title in pk.write_bsa_input(tmp_path / "a.inp", new).read_text()
+    assert new.RUN_NAME == "bsa_ardana_sardjono"
 
 
 def test_bsa_plot_labels_and_setup_hints():
@@ -256,7 +271,7 @@ def test_bsa_plot_labels_and_setup_hints():
     matplotlib.use("Agg")
     import matplotlib.pyplot as plt
 
-    bsa = pk.load_bsa("ardana-sardjono")
+    bsa = pk.load_bsa("R-0223")
     ax = bsa.plot()
     labels = [t.get_text() for t in ax.get_legend().get_texts()]
     assert "Lead fluoride" in labels and not any("_" in s for s in labels)

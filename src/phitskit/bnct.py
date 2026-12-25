@@ -63,7 +63,7 @@ from .naming import label_dict
 __all__ = ["bsa_material", "bsa_segment", "bsa_slab", "bsa_model", "kansai_bsa", "BSA_MODELS", "load_bsa",
            "write_bsa_input", "simulate_bsa", "bsa_result", "read_port_spectrum",
            "PROTONS_PER_MA", "BSA_MATERIALS", "BEAM_LIMITS", "kerma_constant",
-           "ardana_sardjono_bsa", "read_beam_quantities"]
+           "r_0223_bsa", "read_beam_quantities"]
 
 PROTONS_PER_MA = 6.241509074e15     # protons per second in 1 mA
 THERMAL_MAX = 0.5e-6                # MeV, IAEA TECDOC-1223 groups
@@ -195,7 +195,7 @@ BSA_MATERIALS = _MaterialDict({
     "LiF-polyethylene": bsa_material("LiF-polyethylene", "LiF-polyethylene", _LIFPE_DENS,
                          _LIFPE_COMP, None, "poly.20t", "#82E0AA",
                       description="polyethylene + natural LiF (50/50 by mass)"),
-    # materials of the Ardana & Sardjono BSA (densities and compositions of the authors' input)
+    # materials of the R-0223 BSA (densities and compositions of the authors' input)
     "LiF": bsa_material("LiF", "lithium_fluoride", 2.635,
                        _fractions((("Li", 0.267275), ("F", 0.731667))), None, None, "#58D68D",
                       description="lithium fluoride (natural Li)"),
@@ -290,6 +290,7 @@ class bsa_model:
     source_z: float
     notes: list = field(default_factory=list)
     surroundings: str = "air"
+    input_name: str | None = None     # name in the PHITS input title, when it is not ``name``
 
     @staticmethod
     def bounds(slab):
@@ -722,16 +723,16 @@ class kansai_bsa:
         return f"<kansai_bsa\n{self.summary()}>"
 
 
-# --------------------------------------------------------------------------- Ardana & Sardjono BSA
+# --------------------------------------------------------------------------- R-0223 BSA
 _AS = "design value (optimization study, Table S1)"
 _AS_FIX = "fixed in the optimization study (PHITS input)"
 
 
 @dataclass
-class ardana_sardjono_bsa:
-    """Bayesian-optimized version of the Ardana & Sardjono (2017) BSA, design R-0223.
+class r_0223_bsa:
+    """R-0223, a Bayesian-optimized beam shaping assembly.
 
-    The baseline layout of Ardana & Sardjono (Tri Dasa Mega 19(3), 2017) was optimized with a
+    Its baseline layout (Ardana & Sardjono, Tri Dasa Mega 19(3), 2017) was optimized with a
     multi-fidelity Tree-structured Parzen Estimator search (Optuna) over nine dimensions
     against the five IAEA free-beam criteria; R-0223 is the best compromise design.
     30 MeV protons (5 cm radius, 1 mA) on a 0.5 cm, 6 cm radius Be target embedded in an Al
@@ -771,6 +772,7 @@ class ardana_sardjono_bsa:
     beam_radius: float = 5.0
     design: str = "R-0223"
 
+    # run folders and dump files keep the name of phitskit <= 0.17, so they are still found
     RUN_NAME = "bsa_ardana_sardjono"
     REFERENCE = ("optimization study, design R-0223 (PHITS, 1e8 histories): epithermal flux 7.03e8 /cm²/s, "
                  "th/epi 0.0307, J/φ 0.671, fast dose/flux 4.93e-13, gamma dose/flux "
@@ -909,9 +911,11 @@ class ardana_sardjono_bsa:
         notes = [f"design {self.design}; var_7 read as "
                  + ("a margin over var_6" if self.reflector_is_margin else "the reflector radius"),
                  "outside and exit plane are vacuum, as in the authors' input"]
-        # the name goes into the PHITS input title, which keys cached runs: kept as in <= 0.11.0
-        m = bsa_model(f"Optimised Ardana & Sardjono BSA ({self.design}), phitskit model", S,
-                     round(z6, 6), ra, round(zr + 0.5, 6), notes, surroundings="void")
+        label = self.design if self.design == "R-0223" else f"R-0223 layout ({self.design})"
+        # the PHITS input title keys cached runs: kept as in <= 0.11.0
+        m = bsa_model(f"{label}, phitskit model", S,
+                     round(z6, 6), ra, round(zr + 0.5, 6), notes, surroundings="void",
+                     input_name=f"Optimised Ardana & Sardjono BSA ({self.design}), phitskit model")
         m.validate()
         return m
 
@@ -929,7 +933,7 @@ class ardana_sardjono_bsa:
         return self.model().plot_3d(**kw)
 
     def summary(self) -> str:
-        return (f"Optimized Ardana & Sardjono BSA, design {self.design}: {self.proton_energy:g} MeV protons, "
+        return (f"R-0223 BSA, design {self.design}: {self.proton_energy:g} MeV protons, "
                 f"{self.proton_current_mA:g} mA, Be {self.target_thickness:g} cm "
                 f"(r = {self.target_radius:g} cm)\n"
                 f"Al {self.var_1:g} (r = {self.var_6:g}) | Al cone {self.var_2:g} | "
@@ -939,24 +943,23 @@ class ardana_sardjono_bsa:
                 f"r = {self.outer_radius:g}; target to port {self.port_z:.2f} cm")
 
     def __repr__(self):
-        return f"<ardana_sardjono_bsa\n{self.summary()}>"
+        return f"<r_0223_bsa\n{self.summary()}>"
 
 
-BSA_MODELS = {"kansai": kansai_bsa, "ardana-sardjono": ardana_sardjono_bsa}
+BSA_MODELS = {"kansai": kansai_bsa, "R-0223": r_0223_bsa}
 
 
 def load_bsa(name: str = "kansai", **kw):
     """One of the two BSA models by name; keyword arguments set its parameters.
 
-    ``"kansai"`` is the :class:`kansai_bsa`; ``"ardana-sardjono"`` (or ``"R-0223"``) is the
-    :class:`ardana_sardjono_bsa` with the optimized design R-0223. Case, spaces, ``-`` and ``_``
-    do not matter.
+    ``"kansai"`` is the :class:`kansai_bsa`; ``"R-0223"`` is the
+    :class:`r_0223_bsa`, a Bayesian-optimized design. Case, spaces, ``-`` and ``_`` do not matter.
+    The name of phitskit <= 0.17, ``"ardana-sardjono"``, still works for R-0223.
     """
     key = re.sub(r"[\s_&-]", "", str(name).lower())
-    models = {"kansai": kansai_bsa, "ardanasardjono": ardana_sardjono_bsa, "r0223": ardana_sardjono_bsa}
+    models = {"kansai": kansai_bsa, "ardanasardjono": r_0223_bsa, "r0223": r_0223_bsa}
     if key not in models:
-        raise ValueError(f"unknown BSA '{name}'; available: 'kansai' and 'ardana-sardjono' "
-                         "(design R-0223)")
+        raise ValueError(f"unknown BSA '{name}'; available: 'kansai' and 'R-0223'")
     return models[key](**kw)
 
 
@@ -1102,7 +1105,7 @@ def write_bsa_input(path, bsa=None, mode="spectrum", maxcas=100000, maxbch=10,
 
     icntl = 7 if mode == "gshow" else 0
     L = [f"$OMP = {int(threads)}"] if int(threads) != 1 else []
-    L += [f"[ Title ]\n{title or model.name + ' (phitskit BSA)'}\n"]
+    L += [f"[ Title ]\n{title or (model.input_name or model.name) + ' (phitskit BSA)'}\n"]
     L += ["[ Parameters ]",
           f" icntl    = {icntl:>11d}",
           f" maxcas   = {int(maxcas):>11d}",
@@ -1791,5 +1794,6 @@ Segment = bsa_segment
 Slab = bsa_slab
 BSAModel = bsa_model
 KansaiBSA = kansai_bsa
-ArdanaSardjonoBSA = ardana_sardjono_bsa
+ardana_sardjono_bsa = r_0223_bsa      # the name of phitskit <= 0.17
+ArdanaSardjonoBSA = r_0223_bsa
 BSAResult = bsa_result
