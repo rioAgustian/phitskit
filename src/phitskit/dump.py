@@ -353,7 +353,7 @@ class beam_dump:
         particles inside the aperture are all kept. The expected dose everywhere is unchanged
         (the game is unbiased), so only the statistical error of the doses that come from the
         out-of-field leakage grows. In a BSA without a front shield most particles leave outside
-        the aperture (about 96 % for ``"ardana-sardjono"``), so ``keep = 0.1`` cuts a phantom
+        the aperture (about 96 % for ``"R-0223"``), so ``keep = 0.1`` cuts a phantom
         run several times. ``seed`` makes the choice repeatable (same particles, same run id).
         """
         keep = float(keep)
@@ -486,7 +486,7 @@ class beam_dump:
         row = lambda name, t: f"{name} {t[0] * k:.3e} /cm²/s ({100 * t[1]:.1f} %)"
         nn = int((self.kf == _KF["neutron"]).sum())
         return "\n".join([
-            f"Dump source '{self.bsa}': {len(self):,} particles ({nn:,} neutrons, "
+            f"Dump source '{shown_name(self.bsa)}': {len(self):,} particles ({nn:,} neutrons, "
             f"{len(self) - nn:,} photons) from {self.histories:,} protons",
             f"exit face z = {self.port_z:g} cm, aperture radius {self.port_radius:g} cm; at "
             f"{self.current_mA:g} mA:",
@@ -496,7 +496,7 @@ class beam_dump:
             row("  photon flux    ", self.flux(particle="photon"))])
 
     def __repr__(self):
-        return f"<beam_dump '{self.bsa}', {len(self):,} particles, {self.histories:,} protons>"
+        return f"<beam_dump '{shown_name(self.bsa)}', {len(self):,} particles, {self.histories:,} protons>"
 
     # ---- [Source]
     def source(self, path, position=None, direction="+z", multiply: float = 1.0,
@@ -614,7 +614,12 @@ class dump_spectrum:
         return df
 
 
-_BSA_LABEL = {"bsa_kansai": "Kansai", "bsa_ardana_sardjono": "Ardana & Sardjono"}
+_BSA_LABEL = {"bsa_kansai": "Kansai", "bsa_ardana_sardjono": "R-0223"}
+
+
+def shown_name(run_name):
+    """The name to show for a run name: R-0223 for the key that its runs and dumps keep."""
+    return "R-0223" if run_name == "bsa_ardana_sardjono" else run_name
 
 
 def plot_dump_spectra(*dumps, labels=None, ax=None, lethargy=True, photon=False, per_mA=True,
@@ -626,12 +631,12 @@ def plot_dump_spectra(*dumps, labels=None, ax=None, lethargy=True, photon=False,
     with several spectra in the figure (also when drawn one by one on the same ``ax``) it names
     the dump too, and each dump has its own line style and shade.
 
-    >>> pk.plot_dump_spectra("kansai", "ardana-sardjono")
+    >>> pk.plot_dump_spectra("kansai", "R-0223")
 
     Parameters
     ----------
     dumps : :class:`beam_dump` or a name
-        Names (``"kansai"``, ``"ardana-sardjono"``) go to :func:`load_bsa_dump`, which downloads
+        Names (``"kansai"``, ``"R-0223"``) go to :func:`load_bsa_dump`, which downloads
         the dump the first time.
     labels : list of str, optional
         Names of the dumps in the legend and title, one per dump.
@@ -776,7 +781,7 @@ def _fast_windows(text: str, lower: float) -> str:
 
     Windows that also follow the thermal neutrons make PHITS split them all through the phantom;
     for a beam with many fast neutrons that took ten times longer than it saved. Do not use 0
-    (no window) as ``lower``: in a test with the full Ardana & Sardjono dump the boron and photon
+    (no window) as ``lower``: in a test with the full R-0223 dump the boron and photon
     doses came out 6 % too low, up to 6 standard deviations.
     """
     new, n = re.subn(r"\([^()]*\+c100\)/c101", f"{lower:.4E}", text)
@@ -837,7 +842,7 @@ def write_dump_input(path, dump, bsa=None, phantom=None, dump_path="source", mul
                     variance_reduction="none", threads=threads, source=src,
                     phantom=phantom, depth_step=depth_step, tally_radius=tally_radius,
                     predefined_materials=predefined_materials,
-                    title=f"{m.name}: restart from a dump (phitskit BSA)")
+                    title=f"{m.input_name or m.name}: restart from a dump (phitskit BSA)")
     extra = []
     if variance_reduction in ("wwg-refine", "wwg"):
         extra += [f"infl:{{{f}}}" for f in _WW_FILES] + [""]
@@ -1091,7 +1096,7 @@ def simulate_dump(dump, phantom=None, bsa=None, multiply: float = 1.0,
 # --------------------------------------------------------------------------- ready-made dumps
 def load_bsa_dump(name: str = "kansai", path=None, download: bool = True,
                   calibrated: bool = True) -> beam_dump:
-    """A ready-made dump of one of phitskit's BSAs: ``"kansai"`` or ``"ardana-sardjono"``.
+    """A ready-made dump of one of phitskit's BSAs: ``"kansai"`` or ``"R-0223"``.
 
     Looks for ``<BSA>.npz`` (``bsa_kansai.npz``, ``bsa_ardana_sardjono.npz``) in ``path`` (a file
     or a folder), then in ``$PHITSKIT_DUMPS``, then in the phitskit cache; if it is in none of

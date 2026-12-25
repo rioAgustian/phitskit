@@ -77,7 +77,8 @@ plugins:
           guide/plotting.md: guide/phantoms/plotting.md
           guide/phits.md: guide/phantoms/organ-dose.md
           guide/bnct.md: guide/therapy/bnct/kansai.md
-          guide/bnct_ardana_sardjono.md: guide/therapy/bnct/ardana-sardjono.md
+          guide/bnct_ardana_sardjono.md: guide/therapy/bnct/r-0223.md
+          guide/therapy/bnct/ardana-sardjono.md: guide/therapy/bnct/r-0223.md
   - mkdocstrings:
       handlers:
         python:
@@ -114,7 +115,7 @@ nav:
           - BNCT:
               - guide/therapy/bnct/index.md
               - Kansai BNCT Medical Center BSA: guide/therapy/bnct/kansai.md
-              - Optimized Ardana & Sardjono BSA: guide/therapy/bnct/ardana-sardjono.md
+              - R-0223 BSA: guide/therapy/bnct/r-0223.md
               - R-0223 blueprint: guide/therapy/bnct/r-0223-blueprint.md
               - Interactive 3D BSA: guide/therapy/bnct/interactive.md
               - Dump sources and neutron spectra: guide/therapy/bnct/dumps.md

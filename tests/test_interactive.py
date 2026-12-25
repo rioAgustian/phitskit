@@ -27,7 +27,7 @@ def test_plot_3d_bundled_ornl(tmp_path):
     assert len([t for t in fig2.data if t.type == "mesh3d"]) == 2
 
 
-@pytest.mark.parametrize("name", ["kansai", "ardana-sardjono"])
+@pytest.mark.parametrize("name", ["kansai", "R-0223"])
 def test_plot_bsa_3d(name):
     bsa = pk.load_bsa(name)
     model = bsa.model()
@@ -63,7 +63,7 @@ def test_bsa_meshes_cutaway():
 
 
 def test_plot_bsa_3d_include_and_unknown_keys():
-    bsa = pk.load_bsa("ardana-sardjono")
+    bsa = pk.load_bsa("R-0223")
     fig = bsa.plot_3d(include=["Pb", "Al"])
     assert {t.name for t in fig.data if t.type == "mesh3d"} == {"Lead", "Aluminum"}
     with pytest.raises(ValueError, match="materials"):

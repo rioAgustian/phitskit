@@ -6,9 +6,9 @@
 
 ::: phitskit.bnct.load_bsa
 
-## Optimized Ardana & Sardjono BSA
+## R-0223 BSA
 
-::: phitskit.bnct.ardana_sardjono_bsa
+::: phitskit.bnct.r_0223_bsa
 
 ## Interactive 3D
 

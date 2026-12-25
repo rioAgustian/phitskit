@@ -48,7 +48,7 @@ def test_group_colors_accept_old_names():
     assert d["Skin"] == 1 and d.canonical("SKIN") == "skin"
 
 
-@pytest.mark.parametrize("name", ["kansai", "ardana-sardjono"])
+@pytest.mark.parametrize("name", ["kansai", "R-0223"])
 def test_bsa_labels_follow_convention(name):
     df = pk.load_bsa(name).model().table()
     assert all(_ok(x) for x in df["slab"]) and all(_ok(x) for x in df["part"])

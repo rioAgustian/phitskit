@@ -1,4 +1,4 @@
-"""Dimensioned blueprint (A3, 5 sheets) of the optimized Ardana & Sardjono BSA.
+"""Dimensioned blueprint (A3, 5 sheets) of the R-0223 BSA.
 
 Every number is read from the phitskit model, so the drawing cannot drift from the PHITS input:
 
@@ -28,7 +28,7 @@ MM = 1 / 25.4
 W, H = 420, 297
 INK, BLUE, GREY, RED = "#16202C", "#0B4FA8", "#5B6673", "#B3261E"
 N_SHEETS = 5
-REV = "1 (2026-12-24)"
+REV = "2 (2026-12-25)"
 
 
 def f(x):
@@ -127,7 +127,7 @@ class sheet:
         t = lambda *a, **k: ax.text(*a, va="center", color=INK, zorder=7, **k)
         t(x + 3, y + 18.5, "BSA design R-0223", fontsize=12, weight="bold")
         t(x + 3, y + 11.5, title, fontsize=9)
-        t(x + 3, y + 5, f"Optimized Ardana & Sardjono BSA. Source: phitskit {pk.__version__}", fontsize=7)
+        t(x + 3, y + 5, f"Bayesian-optimized BSA. Source: phitskit {pk.__version__}", fontsize=7)
         for cx, cy, a, v in ((112, 12, "Scale", scale), (160, 12, "Sheet", f"{n} of {N_SHEETS}"),
                              (112, 0, "Unit", "cm (1 cm = 10 mm)"), (160, 0, "Revision", REV)):
             t(x + cx + 2, y + cy + 9, a, fontsize=6)
@@ -537,9 +537,10 @@ def sheet5(b, P, g):
               "    is expected to be about 1.59 times the study's value for the same geometry."),
         (INK, "6. Masses are calculated from the drawn volumes and the densities listed here."),
         (INK, "7. To adapt the design, change any var or fixed size in phitskit and simulate again:\n"
-              "        bsa = pk.ardana_sardjono_bsa(var_1=59.68, var_6=24.15)\n"
+              "        bsa = pk.r_0223_bsa(var_1=59.68, var_6=24.15)\n"
               "        bsa.model().csg_check()          # gaps and overlaps\n"
               "        res = pk.simulate_bsa(bsa)       # needs PHITS"),
+        (INK, "8. Baseline layout: I. M. Ardana, Y. Sardjono, Tri Dasa Mega 19(3) (2017) 121."),
     ]
     yy = y - 6
     for c, t in notes:
@@ -550,7 +551,7 @@ def sheet5(b, P, g):
 
 def main(out):
     out = Path(out); out.mkdir(parents=True, exist_ok=True)
-    b = pk.load_bsa("ardana-sardjono")
+    b = pk.load_bsa("R-0223")
     P, g = build(b)
     with PdfPages(out / "R-0223_blueprint.pdf") as pdf:
         for i, fn in enumerate((sheet1, sheet2, sheet3, sheet4, sheet5), 1):

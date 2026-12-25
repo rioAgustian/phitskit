@@ -1,7 +1,7 @@
 # R-0223 blueprint
 
 This page gives the size of every component of the
-[optimized Ardana & Sardjono BSA](ardana-sardjono.md), design **R-0223**, so that others can
+[R-0223 BSA](r-0223.md), so that others can
 rebuild it in any Monte Carlo code or adapt it to their own beam.
 
 [Download the blueprint (PDF, A3, 5 sheets)](../../../images/blueprint/R-0223_blueprint.pdf){ .md-button .md-button--primary }
@@ -62,7 +62,7 @@ from the others.
   `z = 96.418`, half angle 27.531°.
 - `var_7` is a radial margin over `var_6`: the reflector radius is 24.15 + 34.89 = 59.04 cm.
 - Parts 9, 10 and 11 are one lead region in the simulation. The split is a drawing choice.
-- Masses are calculated from the volumes and the [densities of the model](ardana-sardjono.md#geometry-and-coordinates).
+- Masses are calculated from the volumes and the [densities of the model](r-0223.md#geometry-and-coordinates).
   Li and B are natural, not enriched.
 
 ## Make it your own
@@ -72,7 +72,7 @@ Change any size and check the new geometry before the PHITS run:
 ```python
 import phitskit as pk
 
-bsa = pk.ardana_sardjono_bsa(var_1=55.0, var_6=22.0, target_radius=7.0)   # the rest stays R-0223
+bsa = pk.r_0223_bsa(var_1=55.0, var_6=22.0, target_radius=7.0)   # the rest stays R-0223
 bsa.model().csg_check()                       # gaps and overlaps must be 0
 bsa.model().table()                           # every cell with its sizes
 pk.write_bsa_input("my_bsa.inp", bsa)         # the PHITS input
@@ -81,7 +81,7 @@ res.criteria()
 ```
 
 To check a rebuilt R-0223, compare its beam with the
-[published values](ardana-sardjono.md#differences-from-the-original-optimization-input), and note
+[published values](r-0223.md#differences-from-the-original-optimization-input), and note
 the different kerma constant described there.
 
 The sheets are drawn from the phitskit model by

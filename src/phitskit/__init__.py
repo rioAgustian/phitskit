@@ -41,7 +41,7 @@ from .sobp import bragg_library, sobp_plan, design_sobp, sobp_energies, sobp_met
 from .simulate import (DEFAULT_RUN_DIR, phits_run_error, sobp_result, water_result, check_phits,
                        run_bragg_library, simulate_sobp, simulate_water)
 from .tally import tally_map, tally_table, tally_result, dose_averaged_let, read_depth_dose, read_let_spectra, read_tally
-from .bnct import (BEAM_LIMITS, ardana_sardjono_bsa, BSA_MATERIALS, BSA_MODELS, PROTONS_PER_MA, bsa_material, bsa_model,
+from .bnct import (BEAM_LIMITS, ardana_sardjono_bsa, r_0223_bsa, BSA_MATERIALS, BSA_MODELS, PROTONS_PER_MA, bsa_material, bsa_model,
                    bsa_result, kansai_bsa, bsa_segment, bsa_slab, kerma_constant, load_bsa,
                    read_beam_quantities, read_port_spectrum, simulate_bsa, write_bsa_input)
 from .beam_setup import beam_setup_result, beam_setup_warning, bsa_collision_error, beam_setup, plot_beam_setup, plot_beam_setup_3d
@@ -62,10 +62,10 @@ from .tetmesh import tet_mesh, read_ele, read_node
 from .voxel import (ICRP110_ORGANS, voxel_phantom, load_voxel, read_lattice, read_voxel_input,
                     voxel_files)
 
-__version__ = "0.17.0"
+__version__ = "0.18.0"
 
 __all__ = [
-    "kansai_bsa", "ardana_sardjono_bsa", "bsa_model", "bsa_slab", "bsa_segment", "bsa_material", "BSA_MATERIALS", "BSA_MODELS",
+    "kansai_bsa", "r_0223_bsa", "bsa_model", "bsa_slab", "bsa_segment", "bsa_material", "BSA_MATERIALS", "BSA_MODELS",
     "load_bsa", "write_bsa_input", "simulate_bsa", "bsa_result", "read_port_spectrum",
     "read_beam_quantities", "kerma_constant", "BEAM_LIMITS",
     "PROTONS_PER_MA",

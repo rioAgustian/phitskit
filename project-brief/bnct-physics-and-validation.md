@@ -25,7 +25,9 @@
     2 / 4 cm (measured by Hu et al. 2021: 1.33 / 1.05). Free-air epithermal flux is then
     ~0.56 × 10⁹, half the published 1.2 × 10⁹ — a known, documented inconsistency.
   - `calibrated=False` gives the raw modeled dump.
-- **Ardana & Sardjono R-0223.** The maintainer's Bayesian-optimised design (5 IAEA criteria).
+- **R-0223.** The maintainer's Bayesian-optimized design (5 IAEA criteria); baseline layout from
+  Ardana & Sardjono (2017), which stays cited as the source. Run folders, dump files and PHITS
+  titles keep the old key `bsa_ardana_sardjono`, so existing runs are still found.
   Reflector radius = var_6 + var_7 (var_7 is a margin) = 59.04 cm.
 
 ## Validation campaign (`validation/brain_bnct/campaign.py`)

@@ -21,7 +21,7 @@ library validated against published brain-tumor BNCT dosimetry in ICRP or ORNL p
 |---|---|
 | Phantoms (MRCP, ICRP 110 voxel, ORNL) | Done: load, slice, project, 3D, organ outlines |
 | Proton therapy | Done: water pencil beams, Bragg metrics, SOBP design |
-| BNCT BSAs | Kansai (estimated geometry, calibrated dump) and Ardana & Sardjono R-0223 |
+| BNCT BSAs | Kansai (estimated geometry, calibrated dump) and R-0223 |
 | BNCT dosimetry | `simulate_bnct` in MRCP / voxel / ORNL, tumor GTV/CTV/PTV, organ DVH, tolerance, report |
 | Beam setup | angle/tilt, 3D preview, BSA–body collision refusal |
 | Validation | V1 and V3 trends match; V2 matched after Kansai calibration (see physics doc) |

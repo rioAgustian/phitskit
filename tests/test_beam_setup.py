@@ -58,7 +58,7 @@ def test_plot_3d(phantom):
     pytest.importorskip("plotly")
     pytest.importorskip("skimage")
     tum = pk.tumor_sphere((0.0, 0.0, 0.0), gtv_radius=0.5, ctv_margin=0.2, ptv_margin=0.2)
-    fig = pk.plot_beam_setup_3d("ardana-sardjono", phantom, angle=45, tumor=tum, cutaway=0)
+    fig = pk.plot_beam_setup_3d("R-0223", phantom, angle=45, tumor=tum, cutaway=0)
     names = [t.name for t in fig.data]
     assert "beam" in names and "GTV" in names and any(n.startswith("BSA:") for n in names)
     port = next(t for t in fig.data if t.name == "beam port")

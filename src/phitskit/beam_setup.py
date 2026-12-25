@@ -8,11 +8,11 @@ port, the beam and the beam shaping assembly (BSA) behind the port:
 >>> import phitskit as pk
 >>> ph = pk.load_mrcp("AM")
 >>> tum = pk.tumor_sphere.at(ph, "brain", gtv_radius=2.0, ctv_margin=1.0, ptv_margin=0.5)
->>> setup = pk.beam_setup("ardana-sardjono", ph, angle=60, tilt=20, tumor=tum)
+>>> setup = pk.beam_setup("R-0223", ph, angle=60, tilt=20, tumor=tum)
 >>> print(setup)                 # port position, depth of the target, BSA clearance
 >>> setup.plot()                 # axial cut through the tumor, front and side views
 >>> setup.plot_3d().show()       # interactive 3D: rotate, zoom, hide parts
->>> res = pk.simulate_bnct(pk.load_dump("ardana-sardjono"), ph, angle=60, tilt=20, tumor=tum)
+>>> res = pk.simulate_bnct(pk.load_dump("R-0223"), ph, angle=60, tilt=20, tumor=tum)
 
 The BSA is drawn as its envelope cylinder (static views) or its real layers (3D), and
 :attr:`beam_setup_result.clearance` tells whether that cylinder would cut into the body, which a real
@@ -420,7 +420,7 @@ def beam_setup(beam=None, phantom=None, position=None, direction="+x", tumor=Non
     ----------
     beam : what goes to ``simulate_bnct``: a dump (``pk.load_dump(...)``), a BSA model
         (``pk.load_bsa(...)``), a :class:`phitskit.bsa_result`, or just the BSA name
-        (``"kansai"``, ``"ardana-sardjono"``). It gives the beam radius and the BSA drawn
+        (``"kansai"``, ``"R-0223"``). It gives the beam radius and the BSA drawn
         behind the port; None draws the beam only.
     phantom : any loaded phitskit phantom: MRCP (ICRP 145 mesh, :func:`phitskit.load_mrcp`),
         ICRP 110 voxel (:func:`phitskit.load_voxel`) or ORNL (:func:`phitskit.load_ornl`).
