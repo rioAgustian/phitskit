@@ -20,6 +20,7 @@ The workflow runs only for a pushed `v*` tag or a manual start. Keep it that way
 pinned to full commit hashes, and give each job only the permission it needs
 (`tests/test_repo_safety.py` checks this). To update an action, look up the commit of its new
 release tag in the action's own repository.
+The build tools are locked by hash in `.github/release-requirements.txt`; update them there.
 Beam dump data is a separate release asset (`dump-data-v1`), downloaded by `load_dump`.
 
 ## Docs
