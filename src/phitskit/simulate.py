@@ -204,9 +204,15 @@ class water_result:
         return df
 
     # ---- plots
-    def plot(self, ax=None, normalize=True, errors=True, model=False, label=None, **kw):
-        """Depth-dose curve, with the statistical error band and optionally the model."""
+    def plot(self, ax=None, normalize=True, errors=True, model=False, label=None, title=False,
+             **kw):
+        """Depth-dose curve, with the statistical error band and optionally the model.
+
+        ``title``: ``False`` (default) for no title, ``True`` for an automatic one, or your own
+        text."""
         import matplotlib.pyplot as plt
+
+        from .plotting import _set_title
 
         if ax is None:
             _, ax = plt.subplots(figsize=(7, 4.2))
@@ -225,11 +231,17 @@ class water_result:
         ax.set_ylabel("Relative dose" if normalize else "Dose per bin (MeV/source)")
         ax.set_xlim(0, self.z.max())
         ax.legend(frameon=False)
+        _set_title(ax, title, "Depth dose in water")
         return ax
 
-    def plot_lateral(self, depths=None, ax=None, normalize=True):
-        """Lateral dose profiles at a few depths (needs ``lateral=True``)."""
+    def plot_lateral(self, depths=None, ax=None, normalize=True, title=False):
+        """Lateral dose profiles at a few depths (needs ``lateral=True``).
+
+        ``title``: ``False`` (default) for no title, ``True`` for an automatic one, or your own
+        text."""
         import matplotlib.pyplot as plt
+
+        from .plotting import _set_title
 
         if self.lateral_dose is None:
             raise ValueError("no lateral data: run simulate_water(..., lateral=True)")
@@ -247,11 +259,17 @@ class water_result:
         ax.set_xlabel("Radius (cm)")
         ax.set_ylabel("Relative dose" if normalize else "Dose (MeV/cm³/source)")
         ax.legend(frameon=False)
+        _set_title(ax, title, "Lateral dose profiles in water")
         return ax
 
-    def plot_let(self, ax=None, with_dose=True):
-        """Dose-averaged LET versus depth (needs ``let=True``), with the dose for reference."""
+    def plot_let(self, ax=None, with_dose=True, title=False):
+        """Dose-averaged LET versus depth (needs ``let=True``), with the dose for reference.
+
+        ``title``: ``False`` (default) for no title, ``True`` for an automatic one, or your own
+        text."""
         import matplotlib.pyplot as plt
+
+        from .plotting import _set_title
 
         if self.let_d is None:
             raise ValueError("no LET data: run simulate_water(..., let=True)")
@@ -266,6 +284,7 @@ class water_result:
             ax2 = ax.twinx()
             ax2.plot(self.z, self.relative_dose, color="0.6", lw=1)
             ax2.set_ylabel("Relative dose", color="0.45")
+        _set_title(ax, title, "Dose-averaged LET in water")
         return ax
 
 
@@ -299,9 +318,10 @@ class sobp_result:
     def __repr__(self):
         return f"<sobp_result\n{self.summary()}>"
 
-    def plot(self, ax=None):
-        """Planned SOBP with its layers and, if available, the PHITS check run."""
-        ax = self.plan.plot(ax=ax)
+    def plot(self, ax=None, title=True):
+        """Planned SOBP with its layers and, if available, the PHITS check run. ``title``:
+        automatic title, a custom title, or ``False`` for none."""
+        ax = self.plan.plot(ax=ax, title=title)
         if self.check is not None:
             z, d = self.check.z, self.check.dose
             plat = (z >= self.plan.proximal) & (z <= self.plan.distal)

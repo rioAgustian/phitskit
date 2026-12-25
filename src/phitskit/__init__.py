@@ -62,7 +62,7 @@ from .tetmesh import tet_mesh, read_ele, read_node
 from .voxel import (ICRP110_ORGANS, voxel_phantom, load_voxel, read_lattice, read_voxel_input,
                     voxel_files)
 
-__version__ = "0.16.0"
+__version__ = "0.17.0"
 
 __all__ = [
     "kansai_bsa", "ardana_sardjono_bsa", "bsa_model", "bsa_slab", "bsa_segment", "bsa_material", "BSA_MATERIALS", "BSA_MODELS",

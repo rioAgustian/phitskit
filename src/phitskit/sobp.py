@@ -129,9 +129,12 @@ class sobp_plan:
         return [(proton_beam(float(E), energy_spread, spot_sigma), float(wi))
                 for E, wi in zip(self.energies, w) if wi > 0]
 
-    def plot(self, ax=None, show_peaks=True):
-        """SOBP with its weighted pristine peaks."""
+    def plot(self, ax=None, show_peaks=True, title=True):
+        """SOBP with its weighted pristine peaks. ``title``: automatic title, a custom title, or
+        ``False`` for none."""
         import matplotlib.pyplot as plt
+
+        from .plotting import _set_title
 
         if ax is None:
             _, ax = plt.subplots(figsize=(7, 4.5))
@@ -148,8 +151,8 @@ class sobp_plan:
         ax.set_ylim(0, 1.25)
         ax.set_xlim(0, self.z.max())
         m = self.metrics
-        ax.set_title(f"SOBP {self.proximal:g}-{self.distal:g} cm: flatness "
-                     f"{100 * m['flatness']:.1f} %, {int((self.weights > 0).sum())} layers")
+        _set_title(ax, title, f"SOBP {self.proximal:g}-{self.distal:g} cm: flatness "
+                   f"{100 * m['flatness']:.1f} %, {int((self.weights > 0).sum())} layers")
         ax.legend(frameon=False, loc="upper left")
         return ax
 

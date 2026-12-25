@@ -477,8 +477,8 @@ class beam_dump:
 
     def plot_spectrum(self, ax=None, lethargy=True, photon=False, per_mA=True, **kw):
         """Plot the neutron spectrum at the port, per unit lethargy (E dφ/dE) by default, with
-        the thermal, epithermal and fast ranges marked. ``photon=True`` adds the photons. Other
-        arguments go to :func:`plot_dump_spectra`, which also draws several dumps together."""
+        the thermal, epithermal and fast ranges marked. ``photon=True`` adds the photons,
+        ``title=False`` removes the title. Other arguments go to :func:`plot_dump_spectra`, which also draws several dumps together."""
         return plot_dump_spectra(self, ax=ax, lethargy=lethargy, photon=photon, per_mA=per_mA, **kw)
 
     def summary(self) -> str:
@@ -614,14 +614,17 @@ class dump_spectrum:
         return df
 
 
-# colors validated for color-vision deficiency; each BSA keeps its own
-_SERIES = ("#2a78d6", "#eb6834", "#1baf7a", "#eda100")
 _BSA_LABEL = {"bsa_kansai": "Kansai", "bsa_ardana_sardjono": "Ardana & Sardjono"}
 
 
 def plot_dump_spectra(*dumps, labels=None, ax=None, lethargy=True, photon=False, per_mA=True,
-                      normalize=False, radius=None, bins_per_decade: int = 10, decades=None):
+                      normalize=False, radius=None, bins_per_decade: int = 10, decades=None,
+                      title=True):
     """Neutron spectra at the beam port of one or more dumps in one figure.
+
+    Neutrons are blue and photons red. The legend says only "neutron" / "photon" for one dump;
+    with several spectra in the figure (also when drawn one by one on the same ``ax``) it names
+    the dump too, and each dump has its own line style and shade.
 
     >>> pk.plot_dump_spectra("kansai", "ardana-sardjono")
 
@@ -631,11 +634,11 @@ def plot_dump_spectra(*dumps, labels=None, ax=None, lethargy=True, photon=False,
         Names (``"kansai"``, ``"ardana-sardjono"``) go to :func:`load_bsa_dump`, which downloads
         the dump the first time.
     labels : list of str, optional
-        Legend names, one per dump.
+        Names of the dumps in the legend and title, one per dump.
     lethargy : bool
         Flux per unit lethargy (default) or per MeV.
     photon : bool
-        Also draw the photon spectrum, dashed.
+        Also draw the photon spectrum.
     per_mA : bool
         Flux at the beam current of each BSA; ``False`` = per source proton.
     normalize : bool
@@ -643,8 +646,12 @@ def plot_dump_spectra(*dumps, labels=None, ax=None, lethargy=True, photon=False,
     radius, bins_per_decade : see :meth:`beam_dump.spectrum`.
     decades : float, optional
         Height of the flux axis below the highest point (default 6, or 14 per MeV).
+    title : bool or str
+        Automatic title (only when the figure holds one dump), a custom title, or ``False``.
     """
     import matplotlib.pyplot as plt
+
+    from .plotting import SPECTRUM_COLORS, _spectrum_legend
 
     if not dumps:
         raise ValueError("give at least one dump")
@@ -652,22 +659,20 @@ def plot_dump_spectra(*dumps, labels=None, ax=None, lethargy=True, photon=False,
     if labels is not None and len(labels) != len(dumps):
         raise ValueError("give one label per dump")
     labels = labels or [_BSA_LABEL.get(d.bsa, d.bsa or f"dump {i + 1}") for i, d in enumerate(dumps)]
-    colors = list(_SERIES)
-    if len({d.bsa for d in dumps}) == len(dumps) and {d.bsa for d in dumps} <= set(_BSA_LABEL):
-        colors = [_SERIES[list(_BSA_LABEL).index(d.bsa)] for d in dumps]
-    if len(dumps) > len(colors):
-        raise ValueError(f"at most {len(colors)} dumps in one figure")
+    if len(dumps) > len(SPECTRUM_COLORS["neutron"]):
+        raise ValueError(f"at most {len(SPECTRUM_COLORS['neutron'])} dumps in one figure")
     if ax is None:
         _, ax = plt.subplots(figsize=(7.5, 4.5))
-    top = 0.0
-    for d, name, color in zip(dumps, labels, colors):
+    top, runs = 0.0, []
+    for d, name in zip(dumps, labels):
+        curves = []
         for part in ("neutron", "photon") if photon else ("neutron",):
             s = d.spectrum(part, radius, bins_per_decade)
             y = s.values(lethargy, per_mA, normalize)
             top = max(top, y.max())
-            ax.stairs(np.where(y > 0, y, np.nan), s.edges, baseline=None, color=color, lw=1.6,
-                      ls="--" if part == "photon" else "-",
-                      label=f"{name}, {part}s" if photon else name)
+            curves.append((part, ax.stairs(np.where(y > 0, y, np.nan), s.edges, baseline=None,
+                                           lw=1.6)))
+        runs.append((name, curves))
     ax.set_xscale("log")
     ax.set_yscale("log")
     if top > 0:
@@ -684,10 +689,7 @@ def plot_dump_spectra(*dumps, labels=None, ax=None, lethargy=True, photon=False,
     unit = ("fraction of total" + ("" if lethargy else " per MeV") if normalize
             else "/cm²/s" if per_mA else "cm⁻² per proton")
     ax.set_ylabel(f"{what} ({unit})")
-    if len(dumps) > 1 or photon:
-        ax.legend(frameon=False, loc="lower center")
-    else:
-        ax.set_title(f"{labels[0]}: neutron spectrum at the beam port")
+    _spectrum_legend(ax, runs, title, frameon=False, loc="lower center")
     return ax
 
 
@@ -920,9 +922,14 @@ class dump_dose_result:
             df[f"{k}_rel_err_%"] = 100 * np.asarray(self.errors[k], float)
         return df
 
-    def plot(self, ax=None, boron_ppm=24.0):
-        """Absorbed dose rate of each component against depth [Gy/min]."""
+    def plot(self, ax=None, boron_ppm=24.0, title=False):
+        """Absorbed dose rate of each component against depth [Gy/min].
+
+        ``title``: ``False`` (default) for no title, ``True`` for an automatic one, or your own
+        text."""
         import matplotlib.pyplot as plt
+
+        from .plotting import _set_title
 
         if ax is None:
             _, ax = plt.subplots(figsize=(7, 4.2))
@@ -936,6 +943,7 @@ class dump_dose_result:
         ax.set_ylabel(f"Absorbed dose rate at {self.current_mA:g} mA (Gy/min)")
         ax.set_ylim(bottom=0)
         ax.legend(frameon=False)
+        _set_title(ax, title, "Dose components in tissue")
         return ax
 
 

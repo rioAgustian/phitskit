@@ -4,6 +4,7 @@ import math
 import re
 
 import matplotlib
+import matplotlib.pyplot
 import numpy as np
 import pytest
 
@@ -381,6 +382,30 @@ def test_both_bsas(name, phantom_dir, phantom, tmp_path, monkeypatch):
     r = float(re.search(r"r0 =  (\S+)", text).group(1))
     assert r == pytest.approx(bsa.model().port_radius)
     assert res.label == bsa.RUN_NAME and res.current_mA == bsa.proton_current_mA
+
+
+def test_messages_before_the_progress_bar_and_titles(phantom, tmp_path, monkeypatch, capsys):
+    """The user sees what runs before PHITS starts; every figure of the result takes title=."""
+    monkeypatch.setenv("PHITSPATH", str(FAKE))
+    monkeypatch.chdir(tmp_path)
+    tum = pk.tumor_sphere((0.0, 0.0, 0.0), 1.0, 0.5, 0.5)
+    kw = dict(position=(-12.0, 0.0, 0.0), direction="+x", histories=100, tumor=tum,
+              bsa_kwargs={"histories": 1000, "variance_reduction": "importance"})
+    res = pk.simulate_bnct(pk.load_bsa("kansai"), phantom, **kw)
+    out = capsys.readouterr().out
+    steps = ["Preparing the BNCT run", "PHITS simulates the BSA first", "Running PHITS: BSA",
+             "Running PHITS: spectrum beam"]
+    assert [out.index(s) for s in steps] == sorted(out.index(s) for s in steps)
+    pk.simulate_bnct(pk.load_bsa("kansai"), phantom, verbose=False, **kw)
+    assert capsys.readouterr().out == ""
+    pr = pk.bnct_protocol()
+    for draw in (res.plot_dvh, res.plot_organs, res.plot_organ_dvh,
+                 lambda _, **k: res.plot_map(protocol=pr, **k),
+                 lambda _, **k: res.plot_slice(**k)):
+        for title, want in ((False, ""), ("mine", "mine")):
+            assert draw(pr, title=title).get_title() == want
+        assert draw(pr, title=True).get_title()
+        matplotlib.pyplot.close("all")
 
 
 @pytest.mark.parametrize("angle,tilt,vec", [
