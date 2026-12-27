@@ -11,11 +11,19 @@
 1. `python -m pytest -q` with the fake PHITS (fast, runs anywhere).
 2. For anything that changes a PHITS input or run: a real PHITS run (PHITS 3.37x on Windows)
    on the maintainer's laptop before merge. MRCP runs take 2 h+ of geometry setup each.
+3. `python tools/check.py` decides whether step 2 is needed: it writes 19 standard inputs with the
+   last release and with the present code. Equal inputs need no new run. Otherwise
+   `python tools/real_phits.py` makes short real runs and records them in `validation/real_phits/`.
+   The record counts only for exactly the inputs it was made with. MRCP and voxel inputs are
+   compared by their code, because they need ICRP data.
+
+`.github/workflows/tests.yml` runs steps 1 and 3 on every pull request.
 
 ## Release
 
 Bump the version on `main`, then create a GitHub release `vX.Y.Z`. `.github/workflows/release.yml`
-builds and publishes to PyPI with trusted publishing (tag must equal the package version).
+runs the tests and `tools/check.py`, then builds and publishes to PyPI with trusted publishing
+(tag must equal the package version). Nothing is published when a check fails.
 The workflow runs only for a pushed `v*` tag or a manual start. Keep it that way, keep its actions
 pinned to full commit hashes, and give each job only the permission it needs
 (`tests/test_repo_safety.py` checks this). To update an action, look up the commit of its new

@@ -5,7 +5,7 @@ Humans may find it useful too. The longer brief is in [`project-brief/`](project
 
 ## What this is
 
-**phitskit** is a Python library (MIT, on PyPI as `phitskit`, currently 0.16.0; `main` is 0.18.0) that wraps the
+**phitskit** is a Python library (MIT, on PyPI as `phitskit`; versions in `docs/changelog.md`) that wraps the
 [PHITS](https://phits.jaea.go.jp/) Monte Carlo particle-transport code. It writes PHITS inputs,
 runs PHITS, caches the runs, reads the tallies back and plots them. Its focus is medical physics:
 
@@ -81,6 +81,19 @@ Notes: start pytest normally (not with SIGINT ignored, or the interrupt tests ha
 PHITS is run with the interpreter that runs the tests (`tests/conftest.py`). Features that touch
 real PHITS runs are additionally checked with real PHITS on the maintainer's laptop before
 release; CI and cloud agents cannot do that.
+
+## Finished means `VERDICT: PASS`
+
+```bash
+python tools/check.py        # tests, versions, and the PHITS inputs compared with the last release
+```
+
+- **PASS**: open the pull request, or say it is ready. Merging and releasing stay with the maintainer.
+- **FAIL**: repair and run it again, at most three times; then report the failing line.
+- **BLOCKED**: the change alters PHITS inputs. It needs `python tools/real_phits.py` on the
+  maintainer's laptop, when no other PHITS job is running there. Finish everything else first.
+- Never edit `tools/check.py`, a test or a file in `validation/real_phits/` to obtain a PASS.
+- A correction by the maintainer becomes a test or a check, not only a sentence in this file.
 
 ## Docs
 
