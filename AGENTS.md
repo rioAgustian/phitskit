@@ -5,7 +5,7 @@ Humans may find it useful too. The longer brief is in [`project-brief/`](project
 
 ## What this is
 
-**phitskit** is a Python library (MIT, on PyPI as `phitskit`, currently 0.16.0; `main` is 0.18.0) that wraps the
+**phitskit** is a Python library (MIT, on PyPI as `phitskit`, currently 0.16.0; `main` is 0.18.1) that wraps the
 [PHITS](https://phits.jaea.go.jp/) Monte Carlo particle-transport code. It writes PHITS inputs,
 runs PHITS, caches the runs, reads the tallies back and plots them. Its focus is medical physics:
 
@@ -30,7 +30,8 @@ runs PHITS, caches the runs, reads the tallies back and plots them. Its focus is
 - **Spectra: neutrons blue, photons red.** The legend says only "neutron" / "photon" unless the
   figure holds several spectra (`plotting._spectrum_legend`).
 - **User-facing names are lowercase with no spaces; acronyms and design labels stay uppercase**: `"kansai"`,
-  `"R-0223"`, `"adipose/RST"`, `"muscle"`, `"AM"`, `"MRCP"`.
+  `"R-0223"`, `"adipose/RST"`, `"muscle"`, `"AM"`, `"MRCP"`. Figures show organ and tissue-group labels with
+  spaces (`naming.display_label`: "skin head sensitive (50-100)"); tables and lookups keep the `_`.
 - **No media on `main`.** Images, interactive HTML and executed notebooks live on the orphan
   branch `media` (`python tools/media.py publish`). Notebooks on `main` have their outputs
   cleared. `tests/test_repo_size.py` enforces it.

@@ -24,7 +24,7 @@ Medical Center (NeuCure / C-BENS type, 30 MeV protons on Be):
 >>> vam.plot_orthogonal((0, 0, 30))    # same plotting API
 """
 from ._compat import CAMEL_CASE as _CAMEL_CASE
-from .naming import label_key, to_label
+from .naming import display_label, label_key, to_label
 from .organs import GROUP_COLORS, TISSUE_GROUPS, organ, tissue_group
 from .paths import find_phits_path, mrcp_dir, mrcp_files
 from .phantom import mrcp_phantom, phantom_base, load_mrcp, load_phantom
@@ -62,7 +62,7 @@ from .tetmesh import tet_mesh, read_ele, read_node
 from .voxel import (ICRP110_ORGANS, voxel_phantom, load_voxel, read_lattice, read_voxel_input,
                     voxel_files)
 
-__version__ = "0.18.0"
+__version__ = "0.18.1"
 
 __all__ = [
     "kansai_bsa", "r_0223_bsa", "bsa_model", "bsa_slab", "bsa_segment", "bsa_material", "BSA_MATERIALS", "BSA_MODELS",
@@ -93,7 +93,7 @@ __all__ = [
     "mrcp_files", "plot_slice", "plot_outlines", "slice_outlines", "plot_orthogonal", "plot_projection", "plot_organ_3d",
     "group_legend", "use_style", "write_mrcp_input", "run_phits", "read_tdeposit_reg",
     "default_threads",
-    "values_from_tally", "to_label", "label_key",
+    "values_from_tally", "to_label", "label_key", "display_label",
 ]
 
 # CamelCase class names of phitskit < 0.16 (pk.TumorSphere is pk.tumor_sphere)

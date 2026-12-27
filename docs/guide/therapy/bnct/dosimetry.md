@@ -451,6 +451,12 @@ PHITS `[T-Deposit]` with the `mother` parameter and the kerma approximation (`ne
 | `other` | neutron kerma of all other nuclei (O, C, P, Ca ...) | `rbe_hydrogen` |
 | `photon` | photon kerma: beam photons and capture gamma rays | `rbe_photon` = 1.0 |
 
+`other` is not photon dose and not an error term: it is the neutron dose left after boron, nitrogen
+and hydrogen, mostly recoils of oxygen and carbon hit by fast neutrons.
+
+In the MRCP, `skin_head_sensitive(50-100)` is the radiosensitive skin layer 50 to 100 µm below the
+surface, where the basal cells are (ICRP 145); `skin_head_insensitive` is the rest of the head skin.
+
 ### Scaled or explicit boron
 
 `simulate_bnct` can treat the boron in two ways:

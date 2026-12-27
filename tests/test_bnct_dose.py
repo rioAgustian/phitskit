@@ -183,7 +183,14 @@ def test_simulate_with_fake_phits(phantom_dir, phantom, tmp_path, monkeypatch):
     # maps
     v, x, y, labels = res.map("weighted", proto)
     assert v.shape == (len(y), len(x)) and v.max() > 0 and labels[0].startswith("x")
-    res.plot_organs(proto)
+    ax = res.plot_organs(proto)
+    assert ax.get_xlabel() == "Weighted dose rate (Gy-Eq/min)"
+    res.organs[1000].name = "skin_head_sensitive(50-100)"       # figures: spaces; tables: the label
+    ax = res.plot_organs(proto, minutes=30)
+    assert ax.get_xlabel() == "Weighted dose after 30.0 min (Gy-Eq)"
+    assert "skin head sensitive (50-100)" in [t.get_text() for t in ax.get_yticklabels()]
+    assert "skin_head_sensitive(50-100)" in list(res.table(proto)["organ"])
+    res.organs[1000].name = "liver"
     res.plot_map("weighted", proto)
     res.plot_map("boron", log=True)
     res.plot_slice(phantom, "y", 0.0, proto)

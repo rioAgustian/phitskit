@@ -7,6 +7,7 @@ import matplotlib.pyplot as plt
 from matplotlib.collections import PolyCollection
 from matplotlib.patches import Patch
 
+from .naming import display_label
 from .organs import GROUP_COLORS
 from .render import VIEWS, project, shade
 
@@ -78,7 +79,8 @@ def use_style():
 
 def group_legend(ax, groups, loc="upper left", bbox_to_anchor=(1.02, 1.0), ncol=1, **kw):
     """Add a legend of anatomical tissue groups to ``ax`` (only the ``groups`` given)."""
-    handles = [Patch(facecolor=GROUP_COLORS[g], edgecolor="0.4", linewidth=0.5, label=g)
+    handles = [Patch(facecolor=GROUP_COLORS[g], edgecolor="0.4", linewidth=0.5,
+                     label=display_label(g))
                for g in GROUP_COLORS if g in set(groups)]
     return ax.legend(handles=handles, loc=loc, bbox_to_anchor=bbox_to_anchor, ncol=ncol,
                      frameon=False, fontsize=9, handlelength=1.2, **kw)
@@ -616,5 +618,5 @@ def plot_organ_3d(ph, organs, ax=None, color_by="group", alpha=1.0, max_faces=30
     ax.set_xlabel("x (cm)")
     ax.set_ylabel("y (cm)")
     ax.set_zlabel("z (cm)")
-    _set_title(ax, title, f"{_label(ph)}: " + ", ".join(str(o) for o in organs))
+    _set_title(ax, title, f"{_label(ph)}: " + ", ".join(display_label(o) for o in organs))
     return ax
