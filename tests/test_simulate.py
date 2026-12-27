@@ -259,14 +259,20 @@ def test_run_phits_interrupt_kills_process_tree(tmp_path, monkeypatch, progress,
             _thread.interrupt_main()             # what Jupyter's "Interrupt kernel" does
             time.sleep(0.1)
 
-    threading.Thread(target=interrupt, daemon=True).start()
+    presser = threading.Thread(target=interrupt, daemon=True)
+    presser.start()
     t0 = time.time()
     try:
         with pytest.raises(KeyboardInterrupt):
-            pk.run_phits(inp, progress=progress, timeout=60)   # fail fast, never hang
+            try:
+                pk.run_phits(inp, progress=progress, timeout=60)   # fail fast, never hang
+            finally:                             # a press after the run has ended would stop pytest itself
+                signal.signal(signal.SIGINT, signal.SIG_IGN)
+        took = time.time() - t0
+        presser.join(30)
     finally:
         signal.signal(signal.SIGINT, saved)
-    assert time.time() - t0 < 20
+    assert took < 20
     pids = [int(p) for p in pids_file.read_text().split()]
     assert len(pids) == 3
     time.sleep(0.2)

@@ -15,7 +15,7 @@ A journal article on phitskit for BNCT is being prepared by the maintainer. It n
 library validated against published brain-tumor BNCT dosimetry in ICRP or ORNL phantoms
 (not simple water or Snyder phantoms). Validation comes before the article.
 
-## Status (December 2026, version 0.14.1)
+## Status (December 2026)
 
 | Area | State |
 |---|---|
