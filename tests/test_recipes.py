@@ -1,5 +1,6 @@
 """Every example of docs/guide/recipes.md runs (with the stand-in PHITS), and the errors it quotes
 are still in the source."""
+import inspect
 import re
 from pathlib import Path
 
@@ -55,3 +56,23 @@ def test_quoted_errors_exist():
                  "tally file not found (did PHITS run and finish?)", "(PHITS stopped early?)",
                  "is damaged (wrong checksum); try again", "plot_3d needs plotly"):
         assert text in PAGE and text in source, text
+
+
+# Low-level functions that had no example when this list was made. Do not add to it: a new public
+# function gets a recipe (or an example on its guide page) in the same pull request.
+WITHOUT_EXAMPLE = set("""
+bnct_source boron_kerma_constant bortfeld_bragg bundled_ornl_dir check_tolerance display_label
+kerma_constant label_key load_bsa_dump mrcp_dir organ_centroid organ_mesh_grid organ_meshes
+parse_csg_input plot_3d plot_beam_setup plot_beam_setup_3d plot_organ_3d plot_orthogonal
+plot_projection read_bnct_doses read_ele read_lattice read_node read_port_spectrum
+read_voxel_input slice_outlines spectrum_source tissue_group write_bnct_input
+write_bnct_mrcp_input write_bragg_library write_dump_input
+""".split())
+
+
+def test_every_public_function_has_an_example():
+    docs = "\n".join(p.read_text(encoding="utf-8") for p in sorted((ROOT / "docs").rglob("*.md"))
+                     if p.name != "changelog.md")
+    missing = {n for n in pk.__all__ if inspect.isfunction(getattr(pk, n))
+               and not re.search(rf"\bpk\.{n}\(", docs)}
+    assert missing <= WITHOUT_EXAMPLE, f"add a recipe for {sorted(missing - WITHOUT_EXAMPLE)}"
