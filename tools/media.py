@@ -90,8 +90,14 @@ def strip_notebook(path: Path) -> bool:
     return False
 
 
+def _notebooks() -> list[Path]:
+    """The notebooks of the tree, with the older ones in ``notebooks/archive/``."""
+    folder = ROOT / "notebooks"
+    return sorted([*folder.glob("*.ipynb"), *folder.glob("archive/*.ipynb")])
+
+
 def strip() -> None:
-    for nb in sorted((ROOT / "notebooks").glob("*.ipynb")):
+    for nb in _notebooks():
         if strip_notebook(nb):
             print(f"cleared outputs: {nb.relative_to(ROOT)}")
 
@@ -106,11 +112,12 @@ def publish() -> None:
             for d in MEDIA_DIRS:
                 if (ROOT / d).is_dir():
                     shutil.copytree(ROOT / d, wt / d, dirs_exist_ok=True)
-            for nb in (ROOT / "notebooks").glob("*.ipynb"):
+            for nb in _notebooks():
                 cells = json.loads(nb.read_text(encoding="utf-8")).get("cells", [])
                 if any(c.get("outputs") for c in cells):  # only executed copies
-                    (wt / "notebooks").mkdir(exist_ok=True)
-                    shutil.copy2(nb, wt / "notebooks" / nb.name)
+                    dest = wt / nb.relative_to(ROOT)
+                    dest.parent.mkdir(parents=True, exist_ok=True)
+                    shutil.copy2(nb, dest)
             _git("add", "-A", cwd=wt)
             if _git("status", "--porcelain", cwd=wt).strip():
                 _git("commit", "--quiet", "-m", "Update media", cwd=wt)
