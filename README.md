@@ -190,6 +190,14 @@ When you publish results that use the phantoms, cite:
 
 and the PHITS reference paper for your PHITS version.
 
+## For AI assistants
+
+The documentation, the notebooks and the source code are also available as one Markdown file for
+NotebookLM and other AI assistants:
+[`phitskit.md`](https://raw.githubusercontent.com/rioAgustian/phitskit/ai-docs/phitskit.md). It is
+rebuilt on every change of `main`. NotebookLM does not refresh web addresses;
+[`tools/notebooklm_sync.gs`](tools/notebooklm_sync.gs) keeps a copy in Google Drive, which it syncs.
+
 ## Tests
 
 ```bash
