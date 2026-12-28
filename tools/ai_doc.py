@@ -5,8 +5,10 @@
 The file is generated, never edited by hand: the guide and API pages follow the ``nav`` of
 ``mkdocs.yml``, each ``::: phitskit...`` line of an API page is replaced by the source code of that
 object, and the code that no API page shows follows at the end, so every line appears once. Pages in
-``exclude_docs`` are left out, and so are the objects that only those pages document. Only the
-standard library is used. ``.github/workflows/ai-doc.yml`` runs this on every push to ``main``.
+``exclude_docs`` are left out, and so are the objects that only those pages document. The function
+guide (signatures, defaults, examples) and the list of errors with the conditions that raise them are
+read from the code too, so a new function or error appears without editing anything. Only the
+rules for the assistant (``tools/ai_instructions.md``) are written by hand. Only the standard library is used. ``.github/workflows/ai-doc.yml`` runs this on every push to ``main``.
 """
 from __future__ import annotations
 
@@ -113,6 +115,106 @@ class module_source:
         return re.sub(r"\n{3,}", "\n\n", text).strip()
 
 
+def signature(node) -> str:
+    """The call of a function, or of a class: its ``__init__`` or its dataclass fields."""
+    args, skip = None, 0
+    if isinstance(node, ast.FunctionDef):
+        args = node.args
+    else:
+        for item in node.body:
+            if isinstance(item, ast.FunctionDef) and item.name == "__init__":
+                args, skip = item.args, 1
+    if args is None:
+        fields = [item for item in node.body if isinstance(item, ast.AnnAssign)
+                  and not item.target.id.startswith("_") and "ClassVar" not in ast.unparse(item)]
+        parts = [f.target.id + _default(f.value) for f in fields]
+    else:
+        names = args.posonlyargs + args.args
+        defaults = [None] * (len(names) - len(args.defaults)) + args.defaults
+        parts = [a.arg + _default(d) for a, d in zip(names, defaults)][skip:]
+        parts += [f"*{args.vararg.arg}"] if args.vararg else ["*"] if args.kwonlyargs else []
+        parts += [a.arg + _default(d) for a, d in zip(args.kwonlyargs, args.kw_defaults)]
+        parts += [f"**{args.kwarg.arg}"] if args.kwarg else []
+    return f"pk.{node.name}({', '.join(p for p in parts if not p.startswith('_'))})"
+
+
+def _default(value) -> str:
+    """``=default`` of an argument; a dataclass ``field(...)`` gives what its factory makes."""
+    if value is None:
+        return ""
+    if isinstance(value, ast.Call) and ast.unparse(value.func).endswith("field"):
+        for key in value.keywords:
+            if key.arg == "default":
+                return f"={ast.unparse(key.value)}"
+            if key.arg == "default_factory":
+                made = key.value.body if isinstance(key.value, ast.Lambda) else None
+                return f"={ast.unparse(made)}" if made else "=..."
+        return ""
+    return f"={ast.unparse(value)}"
+
+
+def _message(node, module: module_source) -> str:
+    """The text of an error message, with ``{...}`` for the parts filled in when it is raised."""
+    if isinstance(node, ast.Constant) and isinstance(node.value, str):
+        return node.value
+    if isinstance(node, ast.JoinedStr):
+        return "".join(p.value if isinstance(p, ast.Constant) else "{" + ast.unparse(p.value) + "}"
+                       for p in node.values)
+    if isinstance(node, ast.BinOp):
+        return _message(node.left, module) + _message(node.right, module)
+    if isinstance(node, ast.Call) and isinstance(node.func, ast.Name):  # a helper writes the text
+        for top in module.tree.body:
+            if isinstance(top, ast.FunctionDef) and top.name == node.func.id:
+                inner = {id(n) for v in ast.walk(top) if isinstance(v, ast.FormattedValue)
+                         for n in ast.walk(v)}  # f-strings and formats inside another one
+                return " ".join(_message(n, module) for n in ast.walk(top)
+                                if isinstance(n, ast.JoinedStr) and id(n) not in inner)
+    return ""
+
+
+def errors(module: module_source, skip: set[str]) -> list[str]:
+    """One line for each error and warning of a module: its text, where and when it is raised."""
+    found = []
+
+    def visit(node, where, when):
+        for name, value in ast.iter_fields(node):
+            for child in value if isinstance(value, list) else [value]:
+                if not isinstance(child, ast.AST):
+                    continue
+                inner_where, inner_when = where, when
+                if isinstance(child, (ast.FunctionDef, ast.ClassDef)):
+                    inner_where, inner_when = where + [child.name], ""
+                elif isinstance(node, ast.If) and name in ("body", "orelse"):
+                    test = " ".join(ast.unparse(node.test).split())
+                    inner_when = test if name == "body" else f"not ({test})"
+                elif isinstance(child, ast.ExceptHandler):
+                    inner_when = f"{ast.unparse(child.type) if child.type else 'an error'} is raised"
+                if isinstance(child, ast.Raise) and isinstance(child.exc, ast.Call):
+                    add(ast.unparse(child.exc.func), child.exc, inner_where, inner_when)
+                elif (isinstance(child, ast.Call) and ast.unparse(child.func) == "warnings.warn"):
+                    add("warning", child, inner_where, inner_when)
+                visit(child, inner_where, inner_when)
+
+    def add(kind, call, where, when):
+        kind = "error" if kind == "fail" else kind  # a local function that raises phits_run_error
+        text = " ".join(_message(call.args[0], module).split()) if call.args else ""
+        if text.strip() and where and not skip & set(where):
+            line = f'- {kind}: "{text}" Raised by {".".join(where)} ({module.name}.py)'
+            found.append(line + (f", when: {when}" if when else ""))
+
+    visit(module.tree, [], "")
+    return found
+
+
+def examples(pages: dict[str, str], notebooks: dict[str, str]) -> list[str]:
+    """The code examples of the docs and notebooks; the tested recipes come first."""
+    texts = [pages.get("guide/recipes.md", "")]
+    texts += [t for n, t in pages.items() if n != "guide/recipes.md" and n != CHANGELOG]
+    texts += notebooks.values()
+    return [code.rstrip() for text in texts
+            for code in re.findall(r"^```python\n(.*?)^```", plain_markdown(text, 0) + "\n", re.S | re.M)]
+
+
 def fenced(code: str) -> str:
     """A Python code block; the fence is longer than any fence inside."""
     ticks = "`" * max([3] + [len(run) + 1 for run in re.findall(r"`{3,}", code)])
@@ -167,12 +269,22 @@ def notebook_text(path: Path, level: int) -> str:
     return "\n\n".join(parts)
 
 
+def load_modules() -> dict[str, module_source]:
+    """The modules of the library by name."""
+    return {p.stem: module_source(p) for p in sorted((ROOT / "src/phitskit").glob("*.py"))}
+
+
 def build(commit: str = "") -> str:
     """The whole file as text."""
+    return "\n\n".join(parts(commit)) + "\n"
+
+
+def parts(commit: str = "", modules: dict[str, module_source] | None = None) -> list[str]:
+    """The blocks of the file. ``modules`` replaces the modules of the library, for tests."""
     docs = ROOT / "docs"
     config = (ROOT / "mkdocs.yml").read_text(encoding="utf-8")
     pages = {name: (docs / name).read_text(encoding="utf-8") for name in nav_pages(config)}
-    modules = {p.stem: module_source(p) for p in sorted((ROOT / "src/phitskit").glob("*.py"))}
+    modules = dict(modules or load_modules())
     package = modules.pop("__init__")
 
     shown = set().union(*(documented(text) for text in pages.values()))
@@ -200,23 +312,59 @@ def build(commit: str = "") -> str:
            "code, so do not edit it. "
            f"Repository: https://github.com/rioAgustian/phitskit. Documentation: {SITE}"
            + (f". Generated from commit {commit}." if commit else "."),
-           "Contents: 1. Public names. 2. User guide. 3. API reference (with source code). "
-           "4. Example notebooks. 5. Internal source code. 6. Changelog.",
-           "# 1. Public names",
-           "Everything here is imported with `import phitskit as pk`."]
+           "Contents: 1. Instructions for AI assistants. 2. Function guide. 3. Errors and warnings. "
+           "4. User guide, with recipes and troubleshooting. 5. API reference (with source code). "
+           "6. Example notebooks. 7. Internal source code. 8. Changelog.",
+           "# 1. Instructions for AI assistants",
+           (ROOT / "tools" / "ai_instructions.md").read_text(encoding="utf-8").strip()
+           .replace("{version}", version)]
 
+    uses_hidden = re.compile(r"\bpk\.(?:%s)\b" % "|".join(sorted(hidden_names) or ["(?!)"]))
+    notebooks = {p.stem: notebook_text(p, 2) for p in sorted((ROOT / "notebooks").glob("*.ipynb"))}
+    notebooks = {n: text for n, text in notebooks.items() if not uses_hidden.search(text)}
+
+    out += ["# 2. Function guide",
+            "Every public name, imported with `import phitskit as pk`: the call with its present "
+            "defaults, what it does, and an example where the docs have one. An example can use "
+            "variables made earlier on its page. Part 5 explains the arguments."]
     homes = {}
     for module, src in modules.items():
         for name in src.spans:
             homes.setdefault(name, module)
-    rows = []
+    codes = examples(pages, notebooks)
     public = ast.literal_eval(package.code("__all__").split("=", 1)[1].strip())
     for name in sorted(public, key=str.lower):
         module = homes.get(name)
-        if name not in hidden_names and module and module not in gone:
-            summary = modules[module].summary(name)
-            rows.append(f"- `pk.{name}` ({module}.py)" + (f": {summary}" if summary else ""))
-    out.append("\n".join(rows))
+        if name in hidden_names or not module or module in gone:
+            continue
+        src = modules[module]
+        node = next((n for n in src.tree.body if name in src._names(n)), None)
+        lines = [f"## pk.{name}", "", src.summary(name)]
+        if name.endswith(("_error", "_warning")):
+            pass  # part 3 says when it is raised
+        elif isinstance(node, (ast.FunctionDef, ast.ClassDef)):
+            lines += ["", fenced(signature(node))]
+        elif isinstance(getattr(node, "value", None), ast.Dict):
+            keys = [ast.unparse(k) for k in node.value.keys if k]
+            lines += ["", f"Keys: {', '.join(keys)}"]
+        elif isinstance(node, (ast.Assign, ast.AnnAssign)) and len(ast.unparse(node)) < 200:
+            lines += ["", fenced(ast.unparse(node))]
+        if isinstance(node, ast.ClassDef):
+            methods = [m.name for m in node.body
+                       if isinstance(m, ast.FunctionDef) and not m.name.startswith("_")]
+            lines += ["", f"Methods and properties: {', '.join(methods)}"] if methods else []
+        example = next((c for c in codes if re.search(rf"\bpk\.{name}\(", c)), "")
+        lines += ["", "Example:", "", fenced(example)] if example else []
+        lines += ["", f"(Defined in {module}.py)"]
+        out.append(re.sub(r"\n{3,}", "\n\n", "\n".join(lines)))
+
+    out += ["# 3. Errors and warnings",
+            "Every error and warning of the library, read from the code. `{...}` stands for a value "
+            "that is filled in, and the condition after \"when\" is the Python test that leads to it."]
+    for module, src in modules.items():
+        found = errors(src, left_out[module]) if module not in gone else []
+        if found:
+            out += [f"## Errors of {module}.py", "\n".join(found)]
 
     def add_pages(names):
         for name in names:
@@ -235,30 +383,27 @@ def build(commit: str = "") -> str:
                 skip = True
             out.append(f"{plain_markdown(chr(10).join(lines), 1)}\n\n(Page: {url})")
 
-    out.append("# 2. User guide")
+    out.append("# 4. User guide")
     add_pages(n for n in pages if not n.startswith("api/") and n != CHANGELOG)
-    out.append("# 3. API reference")
+    out.append("# 5. API reference")
     add_pages(n for n in pages if n.startswith("api/"))
 
-    out.append("# 4. Example notebooks")
-    uses_hidden = re.compile(r"\bpk\.(?:%s)\b" % "|".join(sorted(hidden_names) or ["(?!)"]))
-    for path in sorted((ROOT / "notebooks").glob("*.ipynb")):
-        text = notebook_text(path, 2)
-        if not uses_hidden.search(text):
-            out += [f"## Notebook {path.stem}", text]
+    out.append("# 6. Example notebooks")
+    for name, text in notebooks.items():
+        out += [f"## Notebook {name}", text]
 
-    out += ["# 5. Internal source code",
+    out += ["# 7. Internal source code",
             "The rest of each module: helpers and constants that the API reference does not show."]
     for module, src in modules.items():
         if module not in gone:
             out += [f"## src/phitskit/{module}.py",
                     fenced(src.rest(part(shown, module), left_out[module]))]
 
-    out += ["# 6. Changelog",
+    out += ["# 8. Changelog",
             "History of the library. An older entry may describe behavior that has changed since."]
     if CHANGELOG in pages:
         out.append(plain_markdown(pages[CHANGELOG], 1))
-    return "\n\n".join(out) + "\n"
+    return out
 
 
 def main() -> None:

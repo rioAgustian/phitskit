@@ -48,8 +48,11 @@ edit the file or merge that branch. `tools/notebooklm_sync.gs` is a Google Apps 
 the file to Google Drive every hour, because NotebookLM syncs Drive files but not web addresses.
 
 `docs/guide/recipes.md` (recipes and troubleshooting) is part of that file. `tests/test_recipes.py`
-runs its examples and checks that the errors it quotes are still in the source: when a change breaks
-it, update the page. Do not copy text of the PHITS manual into the docs.
+runs its examples, checks that the errors it quotes are still in the source, and asks for an example of
+every new public function: when a change breaks it, update the page. The function guide and the error
+list of `phitskit.md` are read from the code and need no editing. `tools/ai_instructions.md` holds the
+rules for the assistant in that file; `tools/notebooklm_chat.md` is the fixed text of NotebookLM's
+custom chat settings, which only points to them. Do not copy text of the PHITS manual into the docs.
 
 ## Style preferences for docs and UI
 
