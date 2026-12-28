@@ -1,5 +1,22 @@
 # Changelog
 
+## 0.19.0 — 2026-12-28
+
+**The "other" dose is optional, and left out by default**
+
+- **Changed doses:** BNCT doses now count boron, nitrogen, hydrogen and photons. The `other` component
+  (neutron kerma of O, C, P, Ca ...) is nearly negligible and no longer part of the organ, tumor and
+  target doses, DVHs, tolerance checks, irradiation times, dose maps, figures and the dose report.
+- `pk.simulate_bnct(..., include_other=True)` counts it, as phitskit < 0.19 did. On a finished
+  result, `res.include_other = True` does the same.
+- PHITS still scores it in every run, so finished runs are reused and the option needs no new run.
+  `res.to_dataframe()` and `res.map("other")` always show it.
+- Effect in finished PHITS runs of the validation (ORNL adult male and MRCP-AM, 40 to 150 ppm in
+  the tumor): the mean GTV dose is 0.1 to 0.4 % lower and the mean brain dose 0.9 to 2.3 % lower
+  ([details](guide/therapy/bnct/dosimetry.md#the-other-dose)).
+- The validation scripts in `validation/brain_bnct` set `include_other=True`, so they still give
+  the published results.
+
 ## 0.18.1 — 2026-12-27
 
 **Organ names with spaces in figures**

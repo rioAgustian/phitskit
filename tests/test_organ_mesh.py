@@ -72,7 +72,7 @@ def test_voxel_run_with_organ_mesh(vox, tmp_path):
     d, vol, _ = res._mesh_organ(95, proto)
     fac = proto.factors(vox.organs[95])
     i = om.bin[om.organ_id == 95]
-    hand = sum(om.flat(c)[0][i] * fac[c] for c in pk.BNCT_COMPONENTS) * res.rate
+    hand = sum(om.flat(c)[0][i] * fac[c] for c in res.counted_components) * res.rate
     assert d.max() == pytest.approx(hand.max())
     # doses after a time scale linearly
     t40 = res.organ_dvh_table(proto, minutes=40).set_index("organ_id")

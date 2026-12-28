@@ -12,7 +12,8 @@
 4. **Organs at risk**: peak (max, D0.1cc, D1cc), D2, D50 and mean of the organs with the
    highest doses (organ dose mesh), or their mean doses.
 5. **Normal-tissue limits**: the dose-limiting organ and the limits exceeded or near.
-6. **Absorbed dose components** D_B, D_N, D_H, D_other and D_gamma of those organs, in Gy.
+6. **Absorbed dose components** D_B, D_N, D_H and D_gamma (and D_other with
+   ``include_other``) of those organs, in Gy.
 7. **Calculation**: Monte Carlo code and version, nuclear data, physics, histories, mesh
    sizes, statistical errors, run time.
 8. **Uncertainty**: what is included (statistics) and what is not.
@@ -25,6 +26,9 @@ from __future__ import annotations
 import math
 
 __all__ = ["bnct_report"]
+
+_COMPONENT_HEADS = {"boron": "D_B", "nitrogen": "D_N", "hydrogen": "D_H", "other": "D_other",
+                    "photon": "D_gamma"}
 
 
 def _fmt(v, digits=3):
@@ -106,8 +110,13 @@ def bnct_report(result, protocol, minutes=None, n_organs: int = 10, sets=("bnct"
                  ("Proton charge", f"{cur * minutes:.4g} mA min")]
     L += ["| Item | Value |", "|---|---|"] + [f"| {a} | {b} |" for a, b in rows] + [""]
 
+    heads = [_COMPONENT_HEADS[c] for c in res.counted_components]
+
     # 2. boron and weighting
-    L += ["## 2. Boron and biological weighting", "", p.describe(), ""]
+    L += ["## 2. Boron and biological weighting", "", p.describe(), "",
+          "The neutron dose to other nuclei (O, C, P, Ca ...), D_other, is "
+          + (f"included with the RBE of hydrogen, {p.rbe_hydrogen:g}." if res.include_other else
+             "not included (nearly negligible; `include_other=True` adds it)."), ""]
 
     # 3. tumor
     if res.target is not None and res.tumor_dose:
@@ -123,9 +132,8 @@ def bnct_report(result, protocol, minutes=None, n_organs: int = 10, sets=("bnct"
         L += [_table(tt, cols, ["Volume", "D98", "D90", "D50", "D2", "Min", "Mean", "Max",
                                 "Mean rel. err (%)", "Part in body"]), ""]
         cu = "Gy_per_min" if per else "Gy"
-        L += [_table(tt, ["volume"] + [f"{c}_{cu}" for c in ("boron", "nitrogen", "hydrogen",
-                                                              "other", "photon")],
-                     ["Volume", "D_B", "D_N", "D_H", "D_other", "D_gamma"]), ""]
+        L += [_table(tt, ["volume"] + [f"{c}_{cu}" for c in res.counted_components],
+                     ["Volume"] + heads), ""]
     else:
         L += ["## 3. Tumor", "", "No tumor in this run.", ""]
 
@@ -169,10 +177,8 @@ def bnct_report(result, protocol, minutes=None, n_organs: int = 10, sets=("bnct"
     comp = mean_tab[mean_tab["organ_id"].isin(ids)].to_dict("records")
     L += ["## 6. Absorbed dose components (organ means)", "",
           f"Gy{'/min' if per else ''}; boron at each organ's concentration.", "",
-          _table(comp, ["organ", "boron_ppm"] + [f"{c}_{cu}" for c in
-                                                 ("boron", "nitrogen", "hydrogen", "other",
-                                                  "photon")] + [f"total_{cu}"],
-                 ["Organ", "10B (ppm)", "D_B", "D_N", "D_H", "D_other", "D_gamma", "Total"]), ""]
+          _table(comp, ["organ", "boron_ppm"] + [f"{c}_{cu}" for c in res.counted_components]
+                 + [f"total_{cu}"], ["Organ", "10B (ppm)"] + heads + ["Total"]), ""]
 
     # 7. calculation
     hist = meta.get("source_protons")

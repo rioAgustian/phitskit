@@ -101,7 +101,7 @@ res.report(proto, minutes=40)                    # or a fixed irradiation time
 | 3. Tumor | D98, D90, D50, D2, min, mean, max of GTV, CTV, PTV, and their components | ICRU 83 level 2, IAEA 12.6 |
 | 4. Organs at risk | max, D0.1cc, D1cc, D2, D50, mean, coverage | IAEA 11.3, 12.6.2 |
 | 5. Normal-tissue limits | limits exceeded or near, dose basis, source | JHN002, JG002, IAEA |
-| 6. Dose components | D_B, D_N, D_H, D_other, D_gamma of the organs | IAEA 12.6.1 |
+| 6. Dose components | D_B, D_N, D_H, D_gamma of the organs (and D_other with `include_other=True`) | IAEA 12.6.1 |
 | 7. Calculation | PHITS version, nuclear data, physics, histories, mesh sizes, run time | IAEA 12.6.5 |
 | 8. Uncertainty | statistical errors included; systematic ones listed | IAEA 11.2 |
 
