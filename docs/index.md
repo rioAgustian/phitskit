@@ -18,6 +18,7 @@ PHITS input, run PHITS, and map the results back onto the anatomy, all from Pyth
 
 [Get started](getting-started.md){ .md-button .md-button--primary }
 [Try the 3D viewer](guide/phantoms/interactive.md){ .md-button }
+[Ask NotebookLM](https://notebook.google.com/notebook/998ddb34-1147-459b-a949-6cafda36a34e){ .md-button }
 [GitHub](https://github.com/rioAgustian/phitskit){ .md-button }
 
 </div>
