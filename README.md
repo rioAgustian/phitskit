@@ -164,9 +164,11 @@ The links open the executed notebooks, with figures, on the `media` branch. The 
   adult male phantoms, and the ORNL PHITS input.
 - [`05_interactive_3d.ipynb`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/05_interactive_3d.ipynb): rotatable 3D phantoms.
 - [`06_BNCT_brain_tumor.ipynb`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/06_BNCT_brain_tumor.ipynb): BNCT
-  from the two BSAs (Kansai and R-0223) and their dump spectra to a brain tumor
+  from the R-0223 BSA and its dump spectrum to a brain tumor
   in the ORNL adult male: beam set-up preview, GTV/CTV/PTV doses and DVHs, dose maps, organ
   peaks, normal-tissue limits, boron-protocol sensitivity and the dose report.
+- [`archive/06_BNCT_brain_tumor_kansai_and_R-0223.ipynb`](https://github.com/rioAgustian/phitskit/blob/media/notebooks/archive/06_BNCT_brain_tumor_kansai_and_R-0223.ipynb):
+  the earlier version of notebook 06, which compares the Kansai BSA with R-0223.
 
 ## Coordinates and conventions
 

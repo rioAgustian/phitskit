@@ -36,7 +36,8 @@ def test_tracked_tree_is_small():
 
 
 def test_notebooks_have_no_outputs():
-    for nb in (ROOT / "notebooks").glob("*.ipynb"):
+    folder = ROOT / "notebooks"
+    for nb in [*folder.glob("*.ipynb"), *folder.glob("archive/*.ipynb")]:
         for cell in json.loads(nb.read_text(encoding="utf-8")).get("cells", []):
             assert not cell.get("outputs"), (
                 f"{nb.name} has outputs; run `python tools/media.py publish` (or `strip`)"
