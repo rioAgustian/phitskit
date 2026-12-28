@@ -56,7 +56,7 @@ def folder(c):
 def run(c, verbose=True):
     setup, kind, _, proto, _ = c
     ph = phantom(kind)
-    kw = dict(folder=folder(c), verbose=verbose, protocol=proto,
+    kw = dict(folder=folder(c), verbose=verbose, protocol=proto, include_other=True,
               boron_method="scaled" if proto is None else "explicit")
     dump = pk.load_bsa_dump("kansai")
     if setup == "V2":

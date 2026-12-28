@@ -116,7 +116,8 @@ def run_case(c, verbose=True):
     ph = phantom(c["phantom"])
     folder = RUNS / c["id"]
     # one run serves every concentration; boron_method.py compares it with the real ones
-    common = dict(folder=folder, verbose=verbose, boron_method="scaled")
+    # (include_other: the published results of this campaign count the "other" neutron dose)
+    common = dict(folder=folder, verbose=verbose, boron_method="scaled", include_other=True)
     if c["study"] == "V1":
         tumor = vertex_tumor(ph, c["depth"], 1.5)
         beam = pk.neutron_beam(energy=MeV[c["energy"]], radius=10.5)
