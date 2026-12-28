@@ -258,6 +258,16 @@ chooses the type.
   two-step T-WWG weight windows and the five IAEA free-beam criteria. See [Kansai](guide/therapy/bnct/kansai.md)
   and [R-0223](guide/therapy/bnct/r-0223.md).
 
+## Ask questions in NotebookLM
+
+The [phitskit notebook in NotebookLM](https://notebook.google.com/notebook/998ddb34-1147-459b-a949-6cafda36a34e)
+answers questions about the library from its documentation, notebooks and source code. It needs a
+Google account. Check important answers against this site.
+
+For other AI assistants, the same content is available as one Markdown file,
+[`phitskit.md`](https://raw.githubusercontent.com/rioAgustian/phitskit/ai-docs/phitskit.md), rebuilt
+on every change of the library.
+
 ## Where to go next
 
 - [Installation](installation.md) and [Getting started](getting-started.md)
