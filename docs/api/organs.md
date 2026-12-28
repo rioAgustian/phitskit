@@ -22,6 +22,8 @@
 
 ::: phitskit.naming.to_label
 
+::: phitskit.naming.display_label
+
 ::: phitskit.naming.label_key
 
 ::: phitskit.naming.label_dict

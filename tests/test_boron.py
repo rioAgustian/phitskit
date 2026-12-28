@@ -194,7 +194,8 @@ def test_error_of_the_target_mean(ornl, fake):
     t = res.target_table(PROTO).set_index("volume")
     k = res.rate
     fac = PROTO.factors(tumor=True)
-    x = {c: res.tumor_region[c][0] * res.tumor_region[c][1] * fac[c] for c in fac}
+    x = {c: res.tumor_region[c][0] * res.tumor_region[c][1] * fac[c]
+         for c in res.counted_components}
     ph = x.pop("photon")
     assert t.loc["GTV", "mean_rel_err_%"] / 100 * t.loc["GTV", "mean_GyEq_per_min"] == pytest.approx(
         k * np.hypot(sum(x.values()), ph))

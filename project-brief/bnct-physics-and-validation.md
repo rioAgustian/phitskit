@@ -4,7 +4,8 @@
 
 - Components scored with `[T-Deposit]` per organ (kerma approximation for neutrons):
   **boron** (per 1 ppm ¹⁰B added to tissue, scaled afterwards), **nitrogen**, **hydrogen**,
-  **other**, **photon**.
+  **photon**, and **other** (O, C, ...), which is scored but not counted in the doses unless
+  `include_other=True` (maintainer's decision, 0.19.0). The validation results below include it.
 - Default weighting (all adjustable via `bnct_protocol`): CBE 1.3 normal tissue, 3.8 tumor;
   RBE 3.2 for thermal (N) and fast neutrons; photons 1.0; blood boron 25 ppm; tumor/normal
   ratio 3.5; skin CBE 2.5, mucosa 4.9, skin T/B 1.5. Reported in Gy-Eq (IsoE label).

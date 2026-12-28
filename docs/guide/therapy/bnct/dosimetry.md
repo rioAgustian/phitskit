@@ -448,8 +448,37 @@ PHITS `[T-Deposit]` with the `mother` parameter and the kerma approximation (`ne
 | `boron` | neutron kerma of B: 10B(n,α)7Li, per ppm of 10B | CBE x concentration |
 | `nitrogen` | neutron kerma of N: 14N(n,p)14C | `rbe_nitrogen` = 3.2 |
 | `hydrogen` | neutron kerma of H: recoil protons | `rbe_hydrogen` = 3.2 |
-| `other` | neutron kerma of all other nuclei (O, C, P, Ca ...) | `rbe_hydrogen` |
 | `photon` | photon kerma: beam photons and capture gamma rays | `rbe_photon` = 1.0 |
+| `other` (optional) | neutron kerma of all other nuclei (O, C, P, Ca ...) | not counted; `rbe_hydrogen` with `include_other=True` |
+
+In the MRCP, `skin_head_sensitive(50-100)` is the radiosensitive skin layer 50 to 100 µm below the
+surface, where the basal cells are (ICRP 145); `skin_head_insensitive` is the rest of the head skin.
+
+### The "other" dose
+
+`other` is the neutron dose left after boron, nitrogen and hydrogen, mostly recoils of oxygen and
+carbon hit by fast neutrons. It is not photon dose and not an error term. It is nearly negligible,
+so the doses, tables and figures leave it out by default. To count it:
+
+```python
+res = pk.simulate_bnct(beam, ph, direction="-z", tumor=tum, include_other=True)
+res.include_other = True      # or on a finished result; False leaves it out again
+```
+
+PHITS scores it in every run, so neither way needs a new run. `res.to_dataframe()` and
+`res.map("other")` show it whatever the option.
+
+What leaving it out changes, in finished runs of the brain-tumor validation (PHITS, whole dumps,
+40 to 150 ppm 10B in the tumor):
+
+| Beam | Phantom | Mean GTV dose | Mean brain dose |
+|---|---|---|---|
+| Kansai (calibrated), V2 and V3 | ORNL adult male, MRCP-AM | 0.1 to 0.4 % lower | 0.9 to 2.3 % lower |
+| R-0223, V3 posterior beam | ORNL adult male | 0.1 to 0.3 % lower | 1.0 to 1.4 % lower |
+
+In the R-0223 run the skin maximum is 0.5 % lower and the brain maximum 1.2 to 2.3 % lower. The share
+grows with the fast-neutron part of the beam and falls with the boron concentration, so count it
+for a beam with many fast neutrons or for a comparison with a study that includes it.
 
 ### Scaled or explicit boron
 

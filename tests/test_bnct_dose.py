@@ -171,7 +171,7 @@ def test_simulate_with_fake_phits(phantom_dir, phantom, tmp_path, monkeypatch):
     liver = df[df["organ"] == "liver"].iloc[0]
     rate = pk.PROTONS_PER_MA * 60
     assert liver["boron_Gy_per_min"] == pytest.approx(3.0e-17 * 25 * rate)
-    expect = rate * (1.3 * 25 * 3e-17 + 3.2 * 2e-17 + 3.2 * 5e-17 + 3.2 * 4e-18 + 6e-17)
+    expect = rate * (1.3 * 25 * 3e-17 + 3.2 * 2e-17 + 3.2 * 5e-17 + 6e-17)      # no "other"
     assert liver["weighted_GyEq_per_min"] == pytest.approx(expect)
     assert res.weighted_rate("liver", proto) == pytest.approx(expect)
     assert res.treatment_time(12.0, "liver", proto) == pytest.approx(12.0 / expect)
@@ -183,7 +183,14 @@ def test_simulate_with_fake_phits(phantom_dir, phantom, tmp_path, monkeypatch):
     # maps
     v, x, y, labels = res.map("weighted", proto)
     assert v.shape == (len(y), len(x)) and v.max() > 0 and labels[0].startswith("x")
-    res.plot_organs(proto)
+    ax = res.plot_organs(proto)
+    assert ax.get_xlabel() == "Weighted dose rate (Gy-Eq/min)"
+    res.organs[1000].name = "skin_head_sensitive(50-100)"       # figures: spaces; tables: the label
+    ax = res.plot_organs(proto, minutes=30)
+    assert ax.get_xlabel() == "Weighted dose after 30.0 min (Gy-Eq)"
+    assert "skin head sensitive (50-100)" in [t.get_text() for t in ax.get_yticklabels()]
+    assert "skin_head_sensitive(50-100)" in list(res.table(proto)["organ"])
+    res.organs[1000].name = "liver"
     res.plot_map("weighted", proto)
     res.plot_map("boron", log=True)
     res.plot_slice(phantom, "y", 0.0, proto)
@@ -305,7 +312,7 @@ def test_mrcp_with_tumor(phantom_dir, phantom, tmp_path, monkeypatch):
         assert r["in_body"] == pytest.approx(1.0)
     # the weighted mean equals the sum of weighted component means
     g = tt.loc["GTV"]
-    rbe = {"nitrogen": 3.2, "hydrogen": 3.2, "other": 3.2, "photon": 1.0}
+    rbe = {"nitrogen": 3.2, "hydrogen": 3.2, "photon": 1.0}
     expect = 3.8 * g["boron_Gy_per_min"] + sum(rbe[c] * g[f"{c}_Gy_per_min"] for c in rbe)
     assert g["mean_GyEq_per_min"] == pytest.approx(expect, rel=1e-9)
     # boron at the tumor concentration: 25 ppm x 3.5
@@ -321,6 +328,52 @@ def test_mrcp_with_tumor(phantom_dir, phantom, tmp_path, monkeypatch):
     assert "GTV" in res.summary(proto)
     with pytest.raises(ValueError):
         res.prescription_time(20.0, proto, "GTV", "D33")
+
+
+def test_include_other(tmp_path, phantom, monkeypatch):
+    """The "other" dose is left out by default; switching it on needs no new PHITS run."""
+    monkeypatch.setenv("PHITSPATH", str(FAKE))
+    tum = pk.tumor_sphere((0.0, 0.0, 0.0), gtv_radius=1.0, ctv_margin=0.5, ptv_margin=0.5)
+    kw = dict(direction="+x", tumor=tum, radius=3.0, histories=1000, folder=tmp_path / "o",
+              verbose=False)
+    proto = pk.bnct_protocol()
+    res = pk.simulate_bnct(FakeSpectrum(), phantom, **kw)
+    assert not res.cached and not res.include_other
+    assert res.counted_components == ("boron", "nitrogen", "hydrogen", "photon")
+    on = pk.simulate_bnct(FakeSpectrum(), phantom, include_other=True, **kw)
+    assert on.cached and on.include_other and on.counted_components == tuple(pk.BNCT_COMPONENTS)
+
+    other = 4e-18 * res.rate                                 # Gy/min in the fake PHITS
+    a, b = (r.table(proto).set_index("organ").loc["liver"] for r in (res, on))
+    assert "other_Gy_per_min" not in a and b["other_Gy_per_min"] == pytest.approx(other)
+    assert b["total_Gy_per_min"] - a["total_Gy_per_min"] == pytest.approx(other)
+    assert b["weighted_GyEq_per_min"] - a["weighted_GyEq_per_min"] == pytest.approx(3.2 * other)
+    assert (on.table().set_index("organ").loc["liver", "total_Gy_per_min"]
+            - res.table().set_index("organ").loc["liver", "total_Gy_per_min"]
+            == pytest.approx(other))
+    assert "other" not in res.components("liver") and "other" in on.components("liver", proto)
+    assert "other" not in res.per_source("liver", proto)["weighted"]
+
+    # everything that sums the components follows: tumor, organ mesh, maps, times
+    def values(r):
+        tt = r.target_table(proto).set_index("volume")
+        return [r.weighted_rate("liver", proto), tt.loc["GTV", "mean_GyEq_per_min"],
+                tt.loc["GTV", "D90_GyEq_per_min"], r.organ_peak("liver", proto),
+                r.map("weighted", proto)[0].max(), r.map("total", proto)[0].max(),
+                1 / r.treatment_time(10.0, "liver", proto),
+                1 / r.prescription_time(20.0, proto)]
+    lo, hi = values(res), values(on)
+    assert all(x < y for x, y in zip(lo, hi)), (lo, hi)
+    assert "other_Gy_per_min" not in res.target_table(proto)
+    legend = [[t.get_text() for t in r.plot_organs(proto).get_legend().get_texts()]
+              for r in (res, on)]
+    assert legend == [list(res.counted_components), list(on.counted_components)]
+    assert "D_other |" not in res.report(proto, 10.0) and "D_other |" in on.report(proto, 10.0)
+    assert "not included" in res.report(proto, 10.0)
+    # the scored value stays available, and a finished result can be switched
+    assert "other_Gy_per_proton" in res.to_dataframe() and res.map("other")[0].max() > 0
+    res.include_other = True
+    assert values(res) == pytest.approx(hi)
 
 
 def test_voxel_phantom(tmp_path, monkeypatch):

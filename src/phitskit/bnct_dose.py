@@ -47,6 +47,10 @@ recommendation of 2025) and the kerma approximation (``negs = -1``, no electron 
 ``photon``     photon kerma (beam photons and capture gamma rays, mostly 1H(n,gamma) 2.2 MeV)
 =============  =================================================================================
 
+``other`` is nearly negligible and BNCT studies usually leave it out, so the doses do not count
+it unless ``include_other=True`` (:func:`simulate_bnct`, or ``res.include_other = True`` on a
+finished result). PHITS scores it in every run, so changing the option needs no new run.
+
 The organ materials of the phantom get a uniform reference 10B concentration
 (``boron_ref_ppm``, 1 ppm by default, too little to perturb the neutron field); the boron dose of
 each organ is then scaled to the concentration of the protocol. One transport run serves any
@@ -69,7 +73,7 @@ import numpy as np
 
 from .boron import BORON_METHODS, boron_loading
 from ._compat import deprecate_fields, deprecated_class, renamed_kwargs
-from .naming import label_key
+from .naming import display_label, label_key
 
 __all__ = ["BNCT_COMPONENTS", "bnct_protocol", "bnct_dose_result", "tumor_sphere", "TumourSphere", "aim_beam",
            "beam_direction", "beam_angles",
@@ -133,7 +137,7 @@ class bnct_protocol:
         Compound biological effectiveness of the boron dose, keyed the same way; other organs
         use ``default_cbe``.
     rbe_hydrogen, rbe_nitrogen, rbe_photon : float
-        RBE of the hydrogen (and ``other``) neutron dose, the nitrogen dose and the photon dose.
+        RBE of the hydrogen (and, if counted, ``other``) neutron dose, the nitrogen dose and the photon dose.
         3.2 by default; the PHITS BNCT sample uses 2.5.
     tumor_to_blood, cbe_tumor : float
         Boron ratio and CBE of the tumor (BPA: 3.5 and 3.8).
@@ -196,7 +200,7 @@ class bnct_protocol:
             f"{items(self.tissue_to_blood)}).",
             f"CBE: tumor {self.cbe_tumor:g}, normal tissue {self.default_cbe:g} (exceptions: "
             f"{items(self.cbe)}).",
-            f"RBE: hydrogen (fast neutrons, and other nuclei) {self.rbe_hydrogen:g}, nitrogen "
+            f"RBE: hydrogen (fast neutrons) {self.rbe_hydrogen:g}, nitrogen "
             f"{self.rbe_nitrogen:g}, photons {self.rbe_photon:g}.",
             "Weighted dose = sum of the absorbed dose components times these factors (fixed "
             "RBE/CBE model), in Gy (IsoE) (also written Gy-Eq).",
@@ -1015,6 +1019,9 @@ class bnct_dose_result:
     ``tumor_region[component] = (Gy per source, rel_err)`` the mean over the GTV region itself.
     ``phantom`` is the phantom that was irradiated, when it was loaded (it draws the region
     outlines on the maps; an MRCP phantom that was not loaded is loaded on first use).
+    ``include_other`` tells whether the doses count the ``other`` component (neutron kerma of
+    every nucleus except B, N and H); False by default. Set it on a finished result to switch:
+    tables, target doses, DVHs, limits, maps and figures follow, without a new PHITS run.
     """
 
     organ_dose: dict
@@ -1040,6 +1047,13 @@ class bnct_dose_result:
     meta: dict = field(default_factory=dict)
     boron: object = None          # boron_loading of a run with boron_method="explicit"
     tumor_region: dict = field(default_factory=dict)
+    include_other: bool = False   # count the neutron kerma of nuclei other than B, N and H
+
+    @property
+    def counted_components(self) -> tuple:
+        """The components of :data:`BNCT_COMPONENTS` that the doses count: all of them, without
+        ``other`` unless ``include_other``."""
+        return tuple(c for c in BNCT_COMPONENTS if c != "other" or self.include_other)
 
     @property
     def boron_method(self) -> str:
@@ -1077,13 +1091,14 @@ class bnct_dose_result:
     def components(self, organ, protocol=None, tumor=False) -> dict:
         """Dose rates [Gy/min] of each component in ``organ`` (name, group, part of a name or
         ID; several organs are averaged by mass). With a ``protocol`` the boron dose is for its
-        concentration (else per ppm) and ``weighted`` gives the Gy-Eq/min of each component."""
+        concentration (else per ppm) and ``weighted`` gives the Gy-Eq/min of each component.
+        ``other`` is there only with ``include_other``."""
         self._check_boron(protocol)
         orgs = self._organ(organ)
         if not orgs:
             raise KeyError(organ)
         out = {}
-        for comp in BNCT_COMPONENTS:
+        for comp in self.counted_components:
             v, e = self._mean(orgs, comp)
             out[comp] = (v * self.rate, e)
         if protocol is not None:
@@ -1095,7 +1110,7 @@ class bnct_dose_result:
                 fac["boron"] = sum(protocol.cbe_for(o) * protocol.ppm(o) * (o.mass or 1)
                                    for o in orgs) / sum(o.mass or 1 for o in orgs)
             fac["boron"] = fac["boron"] / ppm if ppm else 0.0          # CBE only
-            out["weighted"] = {c: out[c][0] * fac[c] for c in BNCT_COMPONENTS}
+            out["weighted"] = {c: out[c][0] * fac[c] for c in self.counted_components}
         return out
 
     @renamed_kwargs(tumour="tumor")
@@ -1105,14 +1120,14 @@ class bnct_dose_result:
         benchmark papers tabulate doses."""
         out = self.components(organ, protocol, tumor)
         r = self.rate
-        res = {c: (out[c][0] / r, out[c][1]) for c in BNCT_COMPONENTS}
+        res = {c: (out[c][0] / r, out[c][1]) for c in self.counted_components}
         if "weighted" in out:
             res["weighted"] = {c: v / r for c, v in out["weighted"].items()}
         return res
 
     def table(self, protocol=None, minutes: float | None = None, min_dose: float = 0.0):
-        """One row per organ: absorbed dose of each component, total, and (with a protocol) the
-        RBE/CBE-weighted dose. Rates in Gy/min and Gy-Eq/min, or doses for ``minutes`` of
+        """One row per organ: absorbed dose of each counted component, total, and (with a
+        protocol) the RBE/CBE-weighted dose. Rates in Gy/min and Gy-Eq/min, or doses for ``minutes`` of
         irradiation. Without a protocol the boron column is per ppm of 10B and excluded from
         the total."""
         import pandas as pd
@@ -1129,7 +1144,7 @@ class bnct_dose_result:
             ppm = protocol.ppm(org) if protocol else 1.0
             tot = wtot = 0.0
             err2 = 0.0
-            for comp in BNCT_COMPONENTS:
+            for comp in self.counted_components:
                 v, e = self.organ_dose[comp].get(oid, (0.0, 0.0))
                 d = v * self.rate * t * (ppm if comp == "boron" else 1.0)
                 row[f"{comp}_{unit}"] = d
@@ -1209,8 +1224,8 @@ class bnct_dose_result:
         fac = protocol.factors(tumor=True)
         comp = {c: self.tumor_dose[c][0] * k * (fac["boron"] / protocol.cbe_tumor
                                                 if c == "boron" else 1.0)
-                for c in BNCT_COMPONENTS}                       # boron at tumor concentration
-        wd = sum(self.tumor_dose[c][0] * fac[c] for c in BNCT_COMPONENTS) * k
+                for c in self.counted_components}            # boron at tumor concentration
+        wd = sum(self.tumor_dose[c][0] * fac[c] for c in self.counted_components) * k
         # a bin is in the body if it got dose or holds a body element of the phantom: a bin
         # inside the body that scored nothing (few histories) must stay in the volume
         inside = sum(self.tumor_dose[c][0] for c in BNCT_COMPONENTS if c != "boron") > 0
@@ -1242,7 +1257,7 @@ class bnct_dose_result:
         """
         fac = protocol.factors(tumor=True)
         neutron = photon = 0.0
-        for c in BNCT_COMPONENTS:
+        for c in self.counted_components:
             if volume == "GTV" and self.tumor_region:
                 v, e = self.tumor_region[c]
                 x = v * e * fac[c]
@@ -1283,7 +1298,7 @@ class bnct_dose_result:
                    f"min_{unit}": float(wd[ws > 0].min()), f"max_{unit}": float(wd[ws > 0].max())}
             for q in (98, 95, 90, 50, 2):
                 row[f"D{q}_{unit}"] = float(np.interp(q / 100.0, v, d))
-            for c in BNCT_COMPONENTS:
+            for c in self.counted_components:
                 row[f"{c}_{cunit}"] = float((ws * comp[c]).sum() / ws.sum())
             rows.append(row)
         return pd.DataFrame(rows)
@@ -1364,7 +1379,7 @@ class bnct_dose_result:
         k = self.rate * (1.0 if minutes is None else float(minutes))
         wd = np.zeros(len(b))
         var = np.zeros(len(b))
-        for c in BNCT_COMPONENTS:
+        for c in self.counted_components:
             v, e = om.flat(c)
             x = v[b] * fac[c]
             wd += x
@@ -1486,10 +1501,10 @@ class bnct_dose_result:
                 raise ValueError("no organ in the organ dose mesh")
             key = f"D1cc_{u}"
             tab = tab.assign(_k=tab[key].fillna(tab[f"max_{u}"])).sort_values("_k", ascending=False)
-            curves = [(int(i), name) for i, name in zip(tab["organ_id"].head(n), tab["organ"].head(n))]
+            curves = [(int(i), display_label(name)) for i, name in zip(tab["organ_id"].head(n), tab["organ"].head(n))]
         else:
             names = [organs] if isinstance(organs, (str, int)) else list(organs)
-            curves = [(k, str(k)) for k in names]
+            curves = [(k, display_label(k)) for k in names]
         if ax is None:
             _, ax = plt.subplots(figsize=(7.0, 4.4))
         colors = plt.get_cmap("tab10").colors
@@ -1536,7 +1551,7 @@ class bnct_dose_result:
     @renamed_kwargs(tumour="tumor")
     def map(self, quantity="weighted", protocol=None, tumor=False):
         """``(values, a, b, (alabel, blabel))``: a map in Gy/min (absorbed component, boron per
-        ppm without a protocol) or ``"weighted"`` Gy-Eq/min for normal tissue (the protocol's
+        ppm without a protocol; ``"other"`` can always be asked for), or ``"weighted"`` Gy-Eq/min for normal tissue (the protocol's
         default ratio and CBE) or, with ``tumor=True``, for tumor at every point."""
         if not self.maps:
             raise ValueError("this run has no dose maps (map_plane=None)")
@@ -1545,9 +1560,9 @@ class bnct_dose_result:
             if protocol is None:
                 raise ValueError("a weighted map needs a protocol")
             fac = protocol.factors(None, tumor=tumor)
-            vals = sum(self.maps[c].values * fac[c] for c in BNCT_COMPONENTS)
+            vals = sum(self.maps[c].values * fac[c] for c in self.counted_components)
         elif quantity == "total":
-            vals = sum(self.maps[c].values for c in BNCT_COMPONENTS if c != "boron")
+            vals = sum(self.maps[c].values for c in self.counted_components if c != "boron")
             if protocol is not None:
                 vals = vals + self.maps["boron"].values * protocol.blood_ppm * protocol.default_ratio
         else:
@@ -1562,7 +1577,9 @@ class bnct_dose_result:
     def plot_organs(self, protocol, n: int = 12, organs=None, ax=None, minutes=None,
                     title=False):
         """Stacked horizontal bars of the weighted dose (rate) of each component, for the ``n``
-        organs with the highest weighted dose (or the listed ``organs``).
+        organs with the highest weighted dose (or the listed ``organs``). With ``include_other``
+        there is also ``other``, the neutron dose from every nucleus except B, N and H (mostly O
+        and C). The dose (rate) is at the proton current of the run (``current_mA``).
 
         ``title``: ``False`` (default) for no title, ``True`` for an automatic one, or your own
         text."""
@@ -1579,20 +1596,20 @@ class bnct_dose_result:
             _, ax = plt.subplots(figsize=(7.5, 0.38 * len(df) + 1.4))
         left = np.zeros(len(df))
         unit = "Gy_per_min" if minutes is None else "Gy"
-        for comp in BNCT_COMPONENTS:
+        names = [display_label(s) for s in df["organ"]]
+        for comp in self.counted_components:
             fac = np.array([protocol.factors(self.organs[i])[comp] for i in df["organ_id"]])
             ppm = np.array([protocol.ppm(self.organs[i]) for i in df["organ_id"]])
             w = df[f"{comp}_{unit}"].to_numpy() * (fac / ppm if comp == "boron" else fac)
-            ax.barh(df["organ"], w, left=left, color=COMPONENT_COLORS[comp], height=0.62,
+            ax.barh(names, w, left=left, color=COMPONENT_COLORS[comp], height=0.62,
                     edgecolor="white", linewidth=1.0, label=comp)
             left += w
         ax.set_xlabel("Weighted dose " + ("rate (Gy-Eq/min)" if minutes is None
-                                          else f"after {minutes:.1f} min (Gy-Eq)")
-                      + f", {self.current_mA:g} mA")
+                                          else f"after {minutes:.1f} min (Gy-Eq)"))
         ax.spines[["top", "right"]].set_visible(False)
         ax.grid(axis="x", color="0.9", lw=0.6)
         ax.set_axisbelow(True)
-        ax.legend(frameon=False, ncol=5, loc="lower center", bbox_to_anchor=(0.5, 1.0),
+        ax.legend(frameon=False, ncol=len(self.counted_components), loc="lower center", bbox_to_anchor=(0.5, 1.0),
                   fontsize="small")
         _set_title(ax, title, f"{self.phantom_label or 'BNCT'}: organ doses", pad=28)
         return ax
@@ -1761,7 +1778,8 @@ class bnct_dose_result:
 
     def to_dataframe(self):
         """Raw per-proton values: one row per organ, ``<component>`` and
-        ``<component>_rel_err_%`` (boron per ppm)."""
+        ``<component>_rel_err_%`` (boron per ppm). Always holds all five scored components,
+        ``other`` too, whatever ``include_other``."""
         import pandas as pd
 
         ids = sorted(self.organ_dose["photon"])
@@ -1965,7 +1983,8 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
                   outfield_keep: float = 1.0, outfield_radius: float | None = None,
                   reproducible: bool = False, organ_mesh="auto",
                   organ_mesh_size: float = 24.0, organ_mesh_resolution: float = 0.5,
-                  boron_method: str | None = None, protocol=None, _spec_obj=None) -> bnct_dose_result:
+                  boron_method: str | None = None, protocol=None, include_other: bool = False,
+                  _spec_obj=None) -> bnct_dose_result:
     """Irradiate a phantom with a BNCT beam and read the organ (and tumor) dose components.
 
     Parameters
@@ -2050,6 +2069,11 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
     protocol : :class:`bnct_protocol` with the concentrations of an ``"explicit"`` run (default
         ``bnct_protocol()``: 25 ppm in blood, 87.5 ppm in the tumor). Evaluating the result with
         other concentrations gives a warning.
+    include_other : count the ``other`` component, the neutron kerma of every nucleus except B, N
+        and H (O, C, P, Ca ...), weighted with ``rbe_hydrogen``. False (default): it is nearly
+        negligible and left out of every dose, table and figure. PHITS scores it either way, so
+        the option does not change the settings id: finished runs are reused, and
+        ``res.include_other = True`` switches a result without running PHITS again.
     folder, name, rerun : run folder (default ``phitskit_runs/bnct_<bsa>_<phantom>_<id>``); a
         finished run with the same settings is loaded unless ``rerun``. A run finished by
         phitskit < 0.12 (no organ dose mesh) is loaded as it is; ``rerun=True`` adds the mesh.
@@ -2243,7 +2267,7 @@ def simulate_bnct(beam, phantom, position=None, direction="+x", tumor=None, gap:
                               label=shown_name(bsa_name), folder=run_dir, cached=cached,
                               angle=angle if angled else None, tilt=tilt if angled else None,
                               organ_mesh=om, meta=meta, boron=loading, tumor_region=region,
-                              phantom=sp.phantom,
+                              phantom=sp.phantom, include_other=bool(include_other),
                               phantom_dir=(Path(sp.files["node"]).parent
                                            if sp.kind == "mrcp" else None))
 

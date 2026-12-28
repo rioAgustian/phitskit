@@ -18,7 +18,7 @@ from __future__ import annotations
 
 import numpy as np
 
-from .naming import label_dict
+from .naming import display_label, label_dict
 
 __all__ = ["plot_3d", "organ_meshes", "cluster_decimate", "plot_bsa_3d", "bsa_meshes"]
 
@@ -205,15 +205,16 @@ def plot_3d(ph, include=None, exclude=None, include_groups=None, exclude_groups=
                 col = sample_colorscale(cmap, [float(np.clip(t, 0, 1))])[0]
         op = (label_dict(opacity).get(m["name"], 1.0) if isinstance(opacity, dict)
               else (opacity or 1.0))
-        names = sorted({ph.organs[i].name for i in m["ids"]})
-        hover = m["name"] if per_organ else (m["name"] + "<br>" + "<br>".join(names[:12])
+        names = sorted({display_label(ph.organs[i].name) for i in m["ids"]})
+        shown = display_label(m["name"])
+        hover = shown if per_organ else (shown + "<br>" + "<br>".join(names[:12])
                                              + ("<br>…" if len(names) > 12 else ""))
         if color_by == "value" and values.get(u) is not None:
             hover += f"<br>{value_label}: {values[u]:.3g}"
         vtx, f = m["verts"], m["faces"]
         traces.append(go.Mesh3d(
             x=vtx[:, 0], y=vtx[:, 1], z=vtx[:, 2], i=f[:, 0], j=f[:, 1], k=f[:, 2],
-            color=col, opacity=op, name=m["name"], showlegend=True,
+            color=col, opacity=op, name=shown, showlegend=True,
             hovertemplate=hover.replace("%", "%%") + "<extra></extra>",
             flatshading=False,
             lighting=dict(ambient=0.45, diffuse=0.75, specular=0.25, roughness=0.55, fresnel=0.1),
