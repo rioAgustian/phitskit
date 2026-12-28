@@ -1,7 +1,7 @@
 # Recipes and troubleshooting
 
-Short, complete answers to common tasks and errors. Every code example on this page runs in the
-test suite, so it matches the present version. The recipes use a short run (`histories=200_000`)
+Short, complete answers to common tasks and errors. The test suite runs the examples (except the
+last one, which needs the output of real PHITS), so they match the present version. The recipes use a short run (`histories=200_000`)
 to try things out; leave `histories` out for final numbers.
 
 ## Recipes
