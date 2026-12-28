@@ -38,6 +38,15 @@ proton therapy to the docs or the README until the maintainer asks. To show it a
 commit "docs: hide proton therapy"; it also holds the nav entries, the redirects and the texts
 removed from the home page, the overviews and the README.
 
+## The one-file version for AI assistants
+
+`tools/ai_doc.py` writes the docs, the notebooks and the source code into one Markdown file,
+`phitskit.md`. It follows the nav of `mkdocs.yml`, so pages hidden from the docs (and the code only
+they document) are left out. `.github/workflows/ai-doc.yml` rebuilds it on every push to `main` and
+publishes it on the branch `ai-docs`, which holds only that file and is overwritten each time. Never
+edit the file or merge that branch. `tools/notebooklm_sync.gs` is a Google Apps Script that copies
+the file to Google Drive every hour, because NotebookLM syncs Drive files but not web addresses.
+
 ## Style preferences for docs and UI
 
 Sharp, technical look (blueprint style), no playful styling. Formal, direct English.

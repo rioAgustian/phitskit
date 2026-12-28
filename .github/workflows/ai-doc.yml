@@ -1,0 +1,45 @@
+name: Update the AI-readable file
+
+# Every push to `main` (a merged pull request) rebuilds phitskit.md, the whole library in one
+# Markdown file, and publishes it on the branch `ai-docs`. That branch holds nothing else and is
+# overwritten each time, so it stays small and never touches `main`.
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+# Safety: the same rules as release.yml. Only a push to main or a manual start runs this, and the
+# token that can write is given to the last step alone.
+permissions:
+  contents: read
+
+concurrency:
+  group: ai-doc
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262  # v4.4.0
+        with:
+          persist-credentials: false
+      - name: Build phitskit.md
+        run: |
+          mkdir "$RUNNER_TEMP/out"
+          python3 tools/ai_doc.py "$RUNNER_TEMP/out/phitskit.md" --commit "${GITHUB_SHA::7}"
+      - name: Publish it on the branch ai-docs
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          cd "$RUNNER_TEMP/out"
+          git init -q
+          git add phitskit.md
+          git -c user.name="github-actions[bot]" \
+              -c user.email="41898282+github-actions[bot]@users.noreply.github.com" \
+              commit -q -m "phitskit.md from ${GITHUB_SHA::7}"
+          git push -q --force \
+            "https://x-access-token:${GH_TOKEN}@github.com/${GITHUB_REPOSITORY}.git" HEAD:refs/heads/ai-docs
