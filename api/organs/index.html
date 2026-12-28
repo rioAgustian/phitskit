@@ -1669,6 +1669,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#phitskit.naming.display_label" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        display_label
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#phitskit.naming.label_key" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2343,6 +2354,17 @@
 </li>
         
           <li class="md-nav__item">
+  <a href="#phitskit.naming.display_label" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        display_label
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#phitskit.naming.label_key" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2922,9 +2944,7 @@ to_label("Pb gamma-ray shield (axial)", chemical=True)
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/phitskit/naming.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#phitskit.naming.to_label--source--__codelineno-0-35">35</a></span>
-<span class="normal"><a href="#phitskit.naming.to_label--source--__codelineno-0-36">36</a></span>
-<span class="normal"><a href="#phitskit.naming.to_label--source--__codelineno-0-37">37</a></span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#phitskit.naming.to_label--source--__codelineno-0-37">37</a></span>
 <span class="normal"><a href="#phitskit.naming.to_label--source--__codelineno-0-38">38</a></span>
 <span class="normal"><a href="#phitskit.naming.to_label--source--__codelineno-0-39">39</a></span>
 <span class="normal"><a href="#phitskit.naming.to_label--source--__codelineno-0-40">40</a></span>
@@ -2945,30 +2965,80 @@ to_label("Pb gamma-ray shield (axial)", chemical=True)
 <span class="normal"><a href="#phitskit.naming.to_label--source--__codelineno-0-55">55</a></span>
 <span class="normal"><a href="#phitskit.naming.to_label--source--__codelineno-0-56">56</a></span>
 <span class="normal"><a href="#phitskit.naming.to_label--source--__codelineno-0-57">57</a></span>
-<span class="normal"><a href="#phitskit.naming.to_label--source--__codelineno-0-58">58</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="phitskit.naming.to_label--source--__codelineno-0-35" name="phitskit.naming.to_label--source--__codelineno-0-35"></a><span class="k">def</span><span class="w"> </span><span class="nf">to_label</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">chemical</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-36" name="phitskit.naming.to_label--source--__codelineno-0-36"></a><span class="w">    </span><span class="sd">"""Convert a display name to the phitskit convention (lowercase, no spaces).</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-37" name="phitskit.naming.to_label--source--__codelineno-0-37"></a>
-<a id="phitskit.naming.to_label--source--__codelineno-0-38" name="phitskit.naming.to_label--source--__codelineno-0-38"></a><span class="sd">    &gt;&gt;&gt; to_label("Adipose / RST")</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-39" name="phitskit.naming.to_label--source--__codelineno-0-39"></a><span class="sd">    'adipose/RST'</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-40" name="phitskit.naming.to_label--source--__codelineno-0-40"></a><span class="sd">    &gt;&gt;&gt; to_label("Other soft tissue")</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-41" name="phitskit.naming.to_label--source--__codelineno-0-41"></a><span class="sd">    'other_soft_tissue'</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-42" name="phitskit.naming.to_label--source--__codelineno-0-42"></a><span class="sd">    &gt;&gt;&gt; to_label("Lymphatic_nodes_ET")</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-43" name="phitskit.naming.to_label--source--__codelineno-0-43"></a><span class="sd">    'lymphatic_nodes_ET'</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-44" name="phitskit.naming.to_label--source--__codelineno-0-44"></a><span class="sd">    &gt;&gt;&gt; to_label("Pb gamma-ray shield (axial)", chemical=True)</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-45" name="phitskit.naming.to_label--source--__codelineno-0-45"></a><span class="sd">    'Pb_gamma-ray_shield_axial'</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-46" name="phitskit.naming.to_label--source--__codelineno-0-46"></a>
-<a id="phitskit.naming.to_label--source--__codelineno-0-47" name="phitskit.naming.to_label--source--__codelineno-0-47"></a><span class="sd">    With ``chemical=True`` (used for materials and BSA parts) element symbols such as</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-48" name="phitskit.naming.to_label--source--__codelineno-0-48"></a><span class="sd">    ``Pb`` and ``Be`` keep their case and brackets are dropped.</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-49" name="phitskit.naming.to_label--source--__codelineno-0-49"></a><span class="sd">    """</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-50" name="phitskit.naming.to_label--source--__codelineno-0-50"></a>    <span class="n">s</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-51" name="phitskit.naming.to_label--source--__codelineno-0-51"></a>    <span class="k">if</span> <span class="n">chemical</span><span class="p">:</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-52" name="phitskit.naming.to_label--source--__codelineno-0-52"></a>        <span class="n">s</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[()\[\]]"</span><span class="p">,</span> <span class="s2">" "</span><span class="p">,</span> <span class="n">s</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-53" name="phitskit.naming.to_label--source--__codelineno-0-53"></a>    <span class="n">s</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\s*([/+])\s*"</span><span class="p">,</span> <span class="sa">r</span><span class="s2">"\1"</span><span class="p">,</span> <span class="n">s</span><span class="p">)</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-54" name="phitskit.naming.to_label--source--__codelineno-0-54"></a>    <span class="n">s</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\s+"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">,</span> <span class="n">s</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-55" name="phitskit.naming.to_label--source--__codelineno-0-55"></a>    <span class="n">s</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"_+"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">,</span> <span class="n">s</span><span class="p">)</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-56" name="phitskit.naming.to_label--source--__codelineno-0-56"></a>    <span class="n">parts</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s2">"([_/+\-])"</span><span class="p">,</span> <span class="n">s</span><span class="p">)</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-57" name="phitskit.naming.to_label--source--__codelineno-0-57"></a>    <span class="k">return</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">p</span> <span class="k">if</span> <span class="n">_keep_case</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="n">chemical</span> <span class="ow">and</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">ELEMENTS</span><span class="p">)</span> <span class="k">else</span> <span class="n">p</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
-<a id="phitskit.naming.to_label--source--__codelineno-0-58" name="phitskit.naming.to_label--source--__codelineno-0-58"></a>                   <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">parts</span><span class="p">)</span>
+<span class="normal"><a href="#phitskit.naming.to_label--source--__codelineno-0-58">58</a></span>
+<span class="normal"><a href="#phitskit.naming.to_label--source--__codelineno-0-59">59</a></span>
+<span class="normal"><a href="#phitskit.naming.to_label--source--__codelineno-0-60">60</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="phitskit.naming.to_label--source--__codelineno-0-37" name="phitskit.naming.to_label--source--__codelineno-0-37"></a><span class="k">def</span><span class="w"> </span><span class="nf">to_label</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">,</span> <span class="n">chemical</span><span class="p">:</span> <span class="nb">bool</span> <span class="o">=</span> <span class="kc">False</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-38" name="phitskit.naming.to_label--source--__codelineno-0-38"></a><span class="w">    </span><span class="sd">"""Convert a display name to the phitskit convention (lowercase, no spaces).</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-39" name="phitskit.naming.to_label--source--__codelineno-0-39"></a>
+<a id="phitskit.naming.to_label--source--__codelineno-0-40" name="phitskit.naming.to_label--source--__codelineno-0-40"></a><span class="sd">    &gt;&gt;&gt; to_label("Adipose / RST")</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-41" name="phitskit.naming.to_label--source--__codelineno-0-41"></a><span class="sd">    'adipose/RST'</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-42" name="phitskit.naming.to_label--source--__codelineno-0-42"></a><span class="sd">    &gt;&gt;&gt; to_label("Other soft tissue")</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-43" name="phitskit.naming.to_label--source--__codelineno-0-43"></a><span class="sd">    'other_soft_tissue'</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-44" name="phitskit.naming.to_label--source--__codelineno-0-44"></a><span class="sd">    &gt;&gt;&gt; to_label("Lymphatic_nodes_ET")</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-45" name="phitskit.naming.to_label--source--__codelineno-0-45"></a><span class="sd">    'lymphatic_nodes_ET'</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-46" name="phitskit.naming.to_label--source--__codelineno-0-46"></a><span class="sd">    &gt;&gt;&gt; to_label("Pb gamma-ray shield (axial)", chemical=True)</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-47" name="phitskit.naming.to_label--source--__codelineno-0-47"></a><span class="sd">    'Pb_gamma-ray_shield_axial'</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-48" name="phitskit.naming.to_label--source--__codelineno-0-48"></a>
+<a id="phitskit.naming.to_label--source--__codelineno-0-49" name="phitskit.naming.to_label--source--__codelineno-0-49"></a><span class="sd">    With ``chemical=True`` (used for materials and BSA parts) element symbols such as</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-50" name="phitskit.naming.to_label--source--__codelineno-0-50"></a><span class="sd">    ``Pb`` and ``Be`` keep their case and brackets are dropped.</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-51" name="phitskit.naming.to_label--source--__codelineno-0-51"></a><span class="sd">    """</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-52" name="phitskit.naming.to_label--source--__codelineno-0-52"></a>    <span class="n">s</span> <span class="o">=</span> <span class="nb">str</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-53" name="phitskit.naming.to_label--source--__codelineno-0-53"></a>    <span class="k">if</span> <span class="n">chemical</span><span class="p">:</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-54" name="phitskit.naming.to_label--source--__codelineno-0-54"></a>        <span class="n">s</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"[()\[\]]"</span><span class="p">,</span> <span class="s2">" "</span><span class="p">,</span> <span class="n">s</span><span class="p">)</span><span class="o">.</span><span class="n">strip</span><span class="p">()</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-55" name="phitskit.naming.to_label--source--__codelineno-0-55"></a>    <span class="n">s</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\s*([/+])\s*"</span><span class="p">,</span> <span class="sa">r</span><span class="s2">"\1"</span><span class="p">,</span> <span class="n">s</span><span class="p">)</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-56" name="phitskit.naming.to_label--source--__codelineno-0-56"></a>    <span class="n">s</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"\s+"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">,</span> <span class="n">s</span><span class="o">.</span><span class="n">strip</span><span class="p">())</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-57" name="phitskit.naming.to_label--source--__codelineno-0-57"></a>    <span class="n">s</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"_+"</span><span class="p">,</span> <span class="s2">"_"</span><span class="p">,</span> <span class="n">s</span><span class="p">)</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-58" name="phitskit.naming.to_label--source--__codelineno-0-58"></a>    <span class="n">parts</span> <span class="o">=</span> <span class="n">re</span><span class="o">.</span><span class="n">split</span><span class="p">(</span><span class="sa">r</span><span class="s2">"([_/+\-])"</span><span class="p">,</span> <span class="n">s</span><span class="p">)</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-59" name="phitskit.naming.to_label--source--__codelineno-0-59"></a>    <span class="k">return</span> <span class="s2">""</span><span class="o">.</span><span class="n">join</span><span class="p">(</span><span class="n">p</span> <span class="k">if</span> <span class="n">_keep_case</span><span class="p">(</span><span class="n">p</span><span class="p">)</span> <span class="ow">or</span> <span class="p">(</span><span class="n">chemical</span> <span class="ow">and</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">ELEMENTS</span><span class="p">)</span> <span class="k">else</span> <span class="n">p</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+<a id="phitskit.naming.to_label--source--__codelineno-0-60" name="phitskit.naming.to_label--source--__codelineno-0-60"></a>                   <span class="k">for</span> <span class="n">p</span> <span class="ow">in</span> <span class="n">parts</span><span class="p">)</span>
+</code></pre></div></td></tr></table></div>
+            </details>
+    </div>
+
+</div>
+
+<div class="doc doc-object doc-function">
+
+
+<h3 id="phitskit.naming.display_label" class="doc doc-heading">
+<code class="doc-symbol doc-symbol-heading doc-symbol-function"></code>            <span class="doc doc-object-name doc-function-name">display_label</span>
+
+
+<a href="#phitskit.naming.display_label" class="headerlink" title="Permanent link">&para;</a></h3>
+<div class="doc-signature highlight"><pre><span></span><code><a id="__codelineno-0-1" name="__codelineno-0-1" href="#__codelineno-0-1"></a><span class="nf">display_label</span><span class="p">(</span><span class="n">name</span><span class="p">)</span>
+</code></pre></div>
+
+    <div class="doc doc-contents first">
+
+        <p>Text of an organ or tissue-group label in a figure: spaces instead of <code>_</code> and a space
+before a bracket.</p>
+<blockquote>
+<blockquote>
+<blockquote>
+<p>display_label("skin_head_sensitive(50-100)")
+'skin head sensitive (50-100)'</p>
+</blockquote>
+</blockquote>
+</blockquote>
+
+
+            <details class="mkdocstrings-source">
+              <summary>Source code in <code>src/phitskit/naming.py</code></summary>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#phitskit.naming.display_label--source--__codelineno-0-68">68</a></span>
+<span class="normal"><a href="#phitskit.naming.display_label--source--__codelineno-0-69">69</a></span>
+<span class="normal"><a href="#phitskit.naming.display_label--source--__codelineno-0-70">70</a></span>
+<span class="normal"><a href="#phitskit.naming.display_label--source--__codelineno-0-71">71</a></span>
+<span class="normal"><a href="#phitskit.naming.display_label--source--__codelineno-0-72">72</a></span>
+<span class="normal"><a href="#phitskit.naming.display_label--source--__codelineno-0-73">73</a></span>
+<span class="normal"><a href="#phitskit.naming.display_label--source--__codelineno-0-74">74</a></span>
+<span class="normal"><a href="#phitskit.naming.display_label--source--__codelineno-0-75">75</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="phitskit.naming.display_label--source--__codelineno-0-68" name="phitskit.naming.display_label--source--__codelineno-0-68"></a><span class="k">def</span><span class="w"> </span><span class="nf">display_label</span><span class="p">(</span><span class="n">name</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<a id="phitskit.naming.display_label--source--__codelineno-0-69" name="phitskit.naming.display_label--source--__codelineno-0-69"></a><span class="w">    </span><span class="sd">"""Text of an organ or tissue-group label in a figure: spaces instead of ``_`` and a space</span>
+<a id="phitskit.naming.display_label--source--__codelineno-0-70" name="phitskit.naming.display_label--source--__codelineno-0-70"></a><span class="sd">    before a bracket.</span>
+<a id="phitskit.naming.display_label--source--__codelineno-0-71" name="phitskit.naming.display_label--source--__codelineno-0-71"></a>
+<a id="phitskit.naming.display_label--source--__codelineno-0-72" name="phitskit.naming.display_label--source--__codelineno-0-72"></a><span class="sd">    &gt;&gt;&gt; display_label("skin_head_sensitive(50-100)")</span>
+<a id="phitskit.naming.display_label--source--__codelineno-0-73" name="phitskit.naming.display_label--source--__codelineno-0-73"></a><span class="sd">    'skin head sensitive (50-100)'</span>
+<a id="phitskit.naming.display_label--source--__codelineno-0-74" name="phitskit.naming.display_label--source--__codelineno-0-74"></a><span class="sd">    """</span>
+<a id="phitskit.naming.display_label--source--__codelineno-0-75" name="phitskit.naming.display_label--source--__codelineno-0-75"></a>    <span class="k">return</span> <span class="n">re</span><span class="o">.</span><span class="n">sub</span><span class="p">(</span><span class="sa">r</span><span class="s2">"(?&lt;=\S)\("</span><span class="p">,</span> <span class="s2">" ("</span><span class="p">,</span> <span class="nb">str</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">replace</span><span class="p">(</span><span class="s2">"_"</span><span class="p">,</span> <span class="s2">" "</span><span class="p">))</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -2993,11 +3063,11 @@ to_label("Pb gamma-ray shield (axial)", chemical=True)
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/phitskit/naming.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#phitskit.naming.label_key--source--__codelineno-0-61">61</a></span>
-<span class="normal"><a href="#phitskit.naming.label_key--source--__codelineno-0-62">62</a></span>
-<span class="normal"><a href="#phitskit.naming.label_key--source--__codelineno-0-63">63</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="phitskit.naming.label_key--source--__codelineno-0-61" name="phitskit.naming.label_key--source--__codelineno-0-61"></a><span class="k">def</span><span class="w"> </span><span class="nf">label_key</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
-<a id="phitskit.naming.label_key--source--__codelineno-0-62" name="phitskit.naming.label_key--source--__codelineno-0-62"></a><span class="w">    </span><span class="sd">"""Case-insensitive lookup key of a label (old and new spellings give the same key)."""</span>
-<a id="phitskit.naming.label_key--source--__codelineno-0-63" name="phitskit.naming.label_key--source--__codelineno-0-63"></a>    <span class="k">return</span> <span class="n">to_label</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#phitskit.naming.label_key--source--__codelineno-0-63">63</a></span>
+<span class="normal"><a href="#phitskit.naming.label_key--source--__codelineno-0-64">64</a></span>
+<span class="normal"><a href="#phitskit.naming.label_key--source--__codelineno-0-65">65</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="phitskit.naming.label_key--source--__codelineno-0-63" name="phitskit.naming.label_key--source--__codelineno-0-63"></a><span class="k">def</span><span class="w"> </span><span class="nf">label_key</span><span class="p">(</span><span class="n">name</span><span class="p">:</span> <span class="nb">str</span><span class="p">)</span> <span class="o">-&gt;</span> <span class="nb">str</span><span class="p">:</span>
+<a id="phitskit.naming.label_key--source--__codelineno-0-64" name="phitskit.naming.label_key--source--__codelineno-0-64"></a><span class="w">    </span><span class="sd">"""Case-insensitive lookup key of a label (old and new spellings give the same key)."""</span>
+<a id="phitskit.naming.label_key--source--__codelineno-0-65" name="phitskit.naming.label_key--source--__codelineno-0-65"></a>    <span class="k">return</span> <span class="n">to_label</span><span class="p">(</span><span class="n">name</span><span class="p">)</span><span class="o">.</span><span class="n">lower</span><span class="p">()</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>
@@ -3064,17 +3134,17 @@ yields the labels in the new convention.</p>
 
             <details class="mkdocstrings-source">
               <summary>Source code in <code>src/phitskit/naming.py</code></summary>
-              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#phitskit.naming.label_dict.canonical--source--__codelineno-0-92">92</a></span>
-<span class="normal"><a href="#phitskit.naming.label_dict.canonical--source--__codelineno-0-93">93</a></span>
-<span class="normal"><a href="#phitskit.naming.label_dict.canonical--source--__codelineno-0-94">94</a></span>
-<span class="normal"><a href="#phitskit.naming.label_dict.canonical--source--__codelineno-0-95">95</a></span>
-<span class="normal"><a href="#phitskit.naming.label_dict.canonical--source--__codelineno-0-96">96</a></span>
-<span class="normal"><a href="#phitskit.naming.label_dict.canonical--source--__codelineno-0-97">97</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="phitskit.naming.label_dict.canonical--source--__codelineno-0-92" name="phitskit.naming.label_dict.canonical--source--__codelineno-0-92"></a><span class="k">def</span><span class="w"> </span><span class="nf">canonical</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
-<a id="phitskit.naming.label_dict.canonical--source--__codelineno-0-93" name="phitskit.naming.label_dict.canonical--source--__codelineno-0-93"></a><span class="w">    </span><span class="sd">"""The stored label that ``key`` refers to (``KeyError`` if none)."""</span>
-<a id="phitskit.naming.label_dict.canonical--source--__codelineno-0-94" name="phitskit.naming.label_dict.canonical--source--__codelineno-0-94"></a>    <span class="n">real</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolve</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-<a id="phitskit.naming.label_dict.canonical--source--__codelineno-0-95" name="phitskit.naming.label_dict.canonical--source--__codelineno-0-95"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="nb">dict</span><span class="o">.</span><span class="fm">__contains__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">real</span><span class="p">):</span>
-<a id="phitskit.naming.label_dict.canonical--source--__codelineno-0-96" name="phitskit.naming.label_dict.canonical--source--__codelineno-0-96"></a>        <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
-<a id="phitskit.naming.label_dict.canonical--source--__codelineno-0-97" name="phitskit.naming.label_dict.canonical--source--__codelineno-0-97"></a>    <span class="k">return</span> <span class="n">real</span>
+              <div class="highlight"><table class="highlighttable"><tr><td class="linenos"><div class="linenodiv"><pre><span></span><span class="normal"><a href="#phitskit.naming.label_dict.canonical--source--__codelineno-0-104">104</a></span>
+<span class="normal"><a href="#phitskit.naming.label_dict.canonical--source--__codelineno-0-105">105</a></span>
+<span class="normal"><a href="#phitskit.naming.label_dict.canonical--source--__codelineno-0-106">106</a></span>
+<span class="normal"><a href="#phitskit.naming.label_dict.canonical--source--__codelineno-0-107">107</a></span>
+<span class="normal"><a href="#phitskit.naming.label_dict.canonical--source--__codelineno-0-108">108</a></span>
+<span class="normal"><a href="#phitskit.naming.label_dict.canonical--source--__codelineno-0-109">109</a></span></pre></div></td><td class="code"><div><pre><span></span><code><a id="phitskit.naming.label_dict.canonical--source--__codelineno-0-104" name="phitskit.naming.label_dict.canonical--source--__codelineno-0-104"></a><span class="k">def</span><span class="w"> </span><span class="nf">canonical</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">key</span><span class="p">):</span>
+<a id="phitskit.naming.label_dict.canonical--source--__codelineno-0-105" name="phitskit.naming.label_dict.canonical--source--__codelineno-0-105"></a><span class="w">    </span><span class="sd">"""The stored label that ``key`` refers to (``KeyError`` if none)."""</span>
+<a id="phitskit.naming.label_dict.canonical--source--__codelineno-0-106" name="phitskit.naming.label_dict.canonical--source--__codelineno-0-106"></a>    <span class="n">real</span> <span class="o">=</span> <span class="bp">self</span><span class="o">.</span><span class="n">_resolve</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+<a id="phitskit.naming.label_dict.canonical--source--__codelineno-0-107" name="phitskit.naming.label_dict.canonical--source--__codelineno-0-107"></a>    <span class="k">if</span> <span class="ow">not</span> <span class="nb">dict</span><span class="o">.</span><span class="fm">__contains__</span><span class="p">(</span><span class="bp">self</span><span class="p">,</span> <span class="n">real</span><span class="p">):</span>
+<a id="phitskit.naming.label_dict.canonical--source--__codelineno-0-108" name="phitskit.naming.label_dict.canonical--source--__codelineno-0-108"></a>        <span class="k">raise</span> <span class="ne">KeyError</span><span class="p">(</span><span class="n">key</span><span class="p">)</span>
+<a id="phitskit.naming.label_dict.canonical--source--__codelineno-0-109" name="phitskit.naming.label_dict.canonical--source--__codelineno-0-109"></a>    <span class="k">return</span> <span class="n">real</span>
 </code></pre></div></td></tr></table></div>
             </details>
     </div>

@@ -1991,6 +1991,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0190-2026-12-28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.19.0 — 2026-12-28
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0181-2026-12-27" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.18.1 — 2026-12-27
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0180-2026-12-25" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2421,6 +2443,28 @@
     <ul class="md-nav__list" data-md-component="toc" data-md-scrollfix>
       
         <li class="md-nav__item">
+  <a href="#0190-2026-12-28" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.19.0 — 2026-12-28
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
+  <a href="#0181-2026-12-27" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        0.18.1 — 2026-12-27
+      
+    </span>
+  </a>
+  
+</li>
+      
+        <li class="md-nav__item">
   <a href="#0180-2026-12-25" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2845,6 +2889,32 @@
 
 
 <h1 id="changelog">Changelog<a class="headerlink" href="#changelog" title="Permanent link">&para;</a></h1>
+<h2 id="0190-2026-12-28">0.19.0 — 2026-12-28<a class="headerlink" href="#0190-2026-12-28" title="Permanent link">&para;</a></h2>
+<p><strong>The "other" dose is optional, and left out by default</strong></p>
+<ul>
+<li><strong>Changed doses:</strong> BNCT doses now count boron, nitrogen, hydrogen and photons. The <code>other</code> component
+  (neutron kerma of O, C, P, Ca ...) is nearly negligible and no longer part of the organ, tumor and
+  target doses, DVHs, tolerance checks, irradiation times, dose maps, figures and the dose report.</li>
+<li><code>pk.simulate_bnct(..., include_other=True)</code> counts it, as phitskit &lt; 0.19 did. On a finished
+  result, <code>res.include_other = True</code> does the same.</li>
+<li>PHITS still scores it in every run, so finished runs are reused and the option needs no new run.
+  <code>res.to_dataframe()</code> and <code>res.map("other")</code> always show it.</li>
+<li>Effect in finished PHITS runs of the validation (ORNL adult male and MRCP-AM, 40 to 150 ppm in
+  the tumor): the mean GTV dose is 0.1 to 0.4 % lower and the mean brain dose 0.9 to 2.3 % lower
+  (<a href="../guide/therapy/bnct/dosimetry/#the-other-dose">details</a>).</li>
+<li>The validation scripts in <code>validation/brain_bnct</code> set <code>include_other=True</code>, so they still give
+  the published results.</li>
+</ul>
+<h2 id="0181-2026-12-27">0.18.1 — 2026-12-27<a class="headerlink" href="#0181-2026-12-27" title="Permanent link">&para;</a></h2>
+<p><strong>Organ names with spaces in figures</strong></p>
+<ul>
+<li>Figures show organ and tissue-group names with spaces: "skin head insensitive" instead of
+  "skin_head_insensitive", and "skin head sensitive (50-100)" with a space before the bracket. This
+  covers <code>plot_organs</code>, <code>plot_organ_dvh</code>, the tissue-group legends, the title of <code>plot_organ_3d</code> and
+  the names in <code>plot_3d</code>. Tables, reports and lookups keep the names with <code>_</code>.</li>
+<li>The x axis of <code>plot_organs</code> no longer shows the proton current ("1 mA").</li>
+<li>The guide explains the <code>other</code> dose component and the "(50-100)" of the MRCP skin names.</li>
+</ul>
 <h2 id="0180-2026-12-25">0.18.0 — 2026-12-25<a class="headerlink" href="#0180-2026-12-25" title="Permanent link">&para;</a></h2>
 <p><strong>The optimized BSA is now called R-0223</strong></p>
 <ul>

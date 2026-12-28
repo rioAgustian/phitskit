@@ -1340,6 +1340,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#the-other-dose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The "other" dose
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#scaled-or-explicit-boron" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -2391,6 +2402,17 @@
       <ul class="md-nav__list">
         
           <li class="md-nav__item">
+  <a href="#the-other-dose" class="md-nav__link">
+    <span class="md-ellipsis">
+      
+        The "other" dose
+      
+    </span>
+  </a>
+  
+</li>
+        
+          <li class="md-nav__item">
   <a href="#scaled-or-explicit-boron" class="md-nav__link">
     <span class="md-ellipsis">
       
@@ -3187,17 +3209,57 @@ phantom, so <code>simulate_bnct_mrcp</code> without <code>phantom=</code> skips 
 <td><code>rbe_hydrogen</code> = 3.2</td>
 </tr>
 <tr>
-<td><code>other</code></td>
-<td>neutron kerma of all other nuclei (O, C, P, Ca ...)</td>
-<td><code>rbe_hydrogen</code></td>
-</tr>
-<tr>
 <td><code>photon</code></td>
 <td>photon kerma: beam photons and capture gamma rays</td>
 <td><code>rbe_photon</code> = 1.0</td>
 </tr>
+<tr>
+<td><code>other</code> (optional)</td>
+<td>neutron kerma of all other nuclei (O, C, P, Ca ...)</td>
+<td>not counted; <code>rbe_hydrogen</code> with <code>include_other=True</code></td>
+</tr>
 </tbody>
 </table>
+<p>In the MRCP, <code>skin_head_sensitive(50-100)</code> is the radiosensitive skin layer 50 to 100 µm below the
+surface, where the basal cells are (ICRP 145); <code>skin_head_insensitive</code> is the rest of the head skin.</p>
+<h3 id="the-other-dose">The "other" dose<a class="headerlink" href="#the-other-dose" title="Permanent link">&para;</a></h3>
+<p><code>other</code> is the neutron dose left after boron, nitrogen and hydrogen, mostly recoils of oxygen and
+carbon hit by fast neutrons. It is not photon dose and not an error term. It is nearly negligible,
+so the doses, tables and figures leave it out by default. To count it:</p>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">beam</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">direction</span><span class="o">=</span><span class="s2">"-z"</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">,</span> <span class="n">include_other</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>
+<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">res</span><span class="o">.</span><span class="n">include_other</span> <span class="o">=</span> <span class="kc">True</span>      <span class="c1"># or on a finished result; False leaves it out again</span>
+</code></pre></div>
+<p>PHITS scores it in every run, so neither way needs a new run. <code>res.to_dataframe()</code> and
+<code>res.map("other")</code> show it whatever the option.</p>
+<p>What leaving it out changes, in finished runs of the brain-tumor validation (PHITS, whole dumps,
+40 to 150 ppm 10B in the tumor):</p>
+<table>
+<thead>
+<tr>
+<th>Beam</th>
+<th>Phantom</th>
+<th>Mean GTV dose</th>
+<th>Mean brain dose</th>
+</tr>
+</thead>
+<tbody>
+<tr>
+<td>Kansai (calibrated), V2 and V3</td>
+<td>ORNL adult male, MRCP-AM</td>
+<td>0.1 to 0.4 % lower</td>
+<td>0.9 to 2.3 % lower</td>
+</tr>
+<tr>
+<td>R-0223, V3 posterior beam</td>
+<td>ORNL adult male</td>
+<td>0.1 to 0.3 % lower</td>
+<td>1.0 to 1.4 % lower</td>
+</tr>
+</tbody>
+</table>
+<p>In the R-0223 run the skin maximum is 0.5 % lower and the brain maximum 1.2 to 2.3 % lower. The share
+grows with the fast-neutron part of the beam and falls with the boron concentration, so count it
+for a beam with many fast neutrons or for a comparison with a study that includes it.</p>
 <h3 id="scaled-or-explicit-boron">Scaled or explicit boron<a class="headerlink" href="#scaled-or-explicit-boron" title="Permanent link">&para;</a></h3>
 <p><code>simulate_bnct</code> can treat the boron in two ways:</p>
 <table>
@@ -3221,10 +3283,10 @@ phantom, so <code>simulate_bnct_mrcp</code> without <code>phantom=</code> skips 
 </tr>
 </tbody>
 </table>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-11-1" name="__codelineno-11-1" href="#__codelineno-11-1"></a><span class="n">proto</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">bnct_protocol</span><span class="p">(</span><span class="n">blood_ppm</span><span class="o">=</span><span class="mi">25</span><span class="p">,</span> <span class="n">tumor_to_blood</span><span class="o">=</span><span class="mf">3.5</span><span class="p">)</span>
-<a id="__codelineno-11-2" name="__codelineno-11-2" href="#__codelineno-11-2"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">beam</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">,</span>
-<a id="__codelineno-11-3" name="__codelineno-11-3" href="#__codelineno-11-3"></a>                       <span class="n">boron_method</span><span class="o">=</span><span class="s2">"explicit"</span><span class="p">,</span> <span class="n">protocol</span><span class="o">=</span><span class="n">proto</span><span class="p">)</span>
-<a id="__codelineno-11-4" name="__codelineno-11-4" href="#__codelineno-11-4"></a><span class="n">res</span><span class="o">.</span><span class="n">target_table</span><span class="p">(</span><span class="n">proto</span><span class="p">)</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">proto</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">bnct_protocol</span><span class="p">(</span><span class="n">blood_ppm</span><span class="o">=</span><span class="mi">25</span><span class="p">,</span> <span class="n">tumor_to_blood</span><span class="o">=</span><span class="mf">3.5</span><span class="p">)</span>
+<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a><span class="n">res</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">simulate_bnct</span><span class="p">(</span><span class="n">beam</span><span class="p">,</span> <span class="n">ph</span><span class="p">,</span> <span class="n">angle</span><span class="o">=</span><span class="mi">60</span><span class="p">,</span> <span class="n">tilt</span><span class="o">=</span><span class="mi">20</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="n">tum</span><span class="p">,</span>
+<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a>                       <span class="n">boron_method</span><span class="o">=</span><span class="s2">"explicit"</span><span class="p">,</span> <span class="n">protocol</span><span class="o">=</span><span class="n">proto</span><span class="p">)</span>
+<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="n">res</span><span class="o">.</span><span class="n">target_table</span><span class="p">(</span><span class="n">proto</span><span class="p">)</span>
 </code></pre></div>
 <p>The boron dose is flux times concentration, so scaling is exact as long as the boron does not
 change the flux. Real boron absorbs thermal neutrons, which <code>"scaled"</code> leaves in the field: it
@@ -3346,28 +3408,28 @@ adjustable, so researchers can set their own protocol.</p>
 <p>Keys of <code>tissue_to_blood</code> and <code>cbe</code> can be an organ ID, an organ name (<code>"skin_head"</code>), a part of
 a name (<code>"mucosa"</code>) or a tissue group (<code>"brain/CNS"</code>), following the
 <a href="../../../conventions/">naming convention</a>.</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-12-1" name="__codelineno-12-1" href="#__codelineno-12-1"></a><span class="n">proto</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">bnct_protocol</span><span class="p">(</span><span class="n">blood_ppm</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">tumor_to_blood</span><span class="o">=</span><span class="mf">4.0</span><span class="p">,</span> <span class="n">rbe_hydrogen</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span> <span class="n">rbe_nitrogen</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span>
-<a id="__codelineno-12-2" name="__codelineno-12-2" href="#__codelineno-12-2"></a>                        <span class="n">cbe</span><span class="o">=</span><span class="p">{</span><span class="s2">"skin"</span><span class="p">:</span> <span class="mf">2.5</span><span class="p">,</span> <span class="s2">"mucosa"</span><span class="p">:</span> <span class="mf">4.9</span><span class="p">,</span> <span class="s2">"brain/CNS"</span><span class="p">:</span> <span class="mf">1.35</span><span class="p">})</span>
-<a id="__codelineno-12-3" name="__codelineno-12-3" href="#__codelineno-12-3"></a><span class="n">res</span><span class="o">.</span><span class="n">components</span><span class="p">(</span><span class="s2">"brain"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>        <span class="c1"># Gy/min of each component, and the weighted ones</span>
-<a id="__codelineno-12-4" name="__codelineno-12-4" href="#__codelineno-12-4"></a><span class="n">res</span><span class="o">.</span><span class="n">tumor</span><span class="p">(</span><span class="s2">"brain"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>            <span class="c1"># a tumor in the brain: tumor boron and CBE</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">proto</span> <span class="o">=</span> <span class="n">pk</span><span class="o">.</span><span class="n">bnct_protocol</span><span class="p">(</span><span class="n">blood_ppm</span><span class="o">=</span><span class="mf">20.0</span><span class="p">,</span> <span class="n">tumor_to_blood</span><span class="o">=</span><span class="mf">4.0</span><span class="p">,</span> <span class="n">rbe_hydrogen</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span> <span class="n">rbe_nitrogen</span><span class="o">=</span><span class="mf">2.5</span><span class="p">,</span>
+<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a>                        <span class="n">cbe</span><span class="o">=</span><span class="p">{</span><span class="s2">"skin"</span><span class="p">:</span> <span class="mf">2.5</span><span class="p">,</span> <span class="s2">"mucosa"</span><span class="p">:</span> <span class="mf">4.9</span><span class="p">,</span> <span class="s2">"brain/CNS"</span><span class="p">:</span> <span class="mf">1.35</span><span class="p">})</span>
+<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">res</span><span class="o">.</span><span class="n">components</span><span class="p">(</span><span class="s2">"brain"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>        <span class="c1"># Gy/min of each component, and the weighted ones</span>
+<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="n">res</span><span class="o">.</span><span class="n">tumor</span><span class="p">(</span><span class="s2">"brain"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>            <span class="c1"># a tumor in the brain: tumor boron and CBE</span>
 </code></pre></div>
 <p>The MRCP has no tumor, so <code>res.tumor(host, protocol)</code> uses the physical doses of the host
 organ with the tumor's boron concentration and CBE, as a treatment planning system does.</p>
 <h2 id="figures">Figures<a class="headerlink" href="#figures" title="Permanent link">&para;</a></h2>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-13-1" name="__codelineno-13-1" href="#__codelineno-13-1"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_organs</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>                  <span class="c1"># stacked weighted dose of each component</span>
-<a id="__codelineno-13-2" name="__codelineno-13-2" href="#__codelineno-13-2"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>               <span class="c1"># map through the beam axis (normal tissue)</span>
-<a id="__codelineno-13-3" name="__codelineno-13-3" href="#__codelineno-13-3"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># as if tumor were at every point</span>
-<a id="__codelineno-13-4" name="__codelineno-13-4" href="#__codelineno-13-4"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"boron"</span><span class="p">,</span> <span class="n">log</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>               <span class="c1"># one component, per ppm</span>
-<a id="__codelineno-13-5" name="__codelineno-13-5" href="#__codelineno-13-5"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_slice</span><span class="p">(</span><span class="n">am</span><span class="p">,</span> <span class="s2">"z"</span><span class="p">,</span> <span class="mf">80.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>          <span class="c1"># organs colored by their weighted dose</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_organs</span><span class="p">(</span><span class="n">proto</span><span class="p">,</span> <span class="n">n</span><span class="o">=</span><span class="mi">12</span><span class="p">)</span>                  <span class="c1"># stacked weighted dose of each component</span>
+<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>               <span class="c1"># map through the beam axis (normal tissue)</span>
+<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">tumor</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>  <span class="c1"># as if tumor were at every point</span>
+<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"boron"</span><span class="p">,</span> <span class="n">log</span><span class="o">=</span><span class="kc">True</span><span class="p">)</span>               <span class="c1"># one component, per ppm</span>
+<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_slice</span><span class="p">(</span><span class="n">am</span><span class="p">,</span> <span class="s2">"z"</span><span class="p">,</span> <span class="mf">80.0</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>          <span class="c1"># organs colored by their weighted dose</span>
 </code></pre></div>
 <p>Both maps outline the phantom's regions (organ boundaries in thin white lines with a dark
 edge, readable on every color of <code>jet</code>) so you can see
 which organ each part of the dose falls in. Choose the boundaries with <code>outlines=</code>:</p>
-<div class="highlight"><pre><span></span><code><a id="__codelineno-14-1" name="__codelineno-14-1" href="#__codelineno-14-1"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>                      <span class="c1"># every organ boundary (default)</span>
-<a id="__codelineno-14-2" name="__codelineno-14-2" href="#__codelineno-14-2"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">outlines</span><span class="o">=</span><span class="s2">"group"</span><span class="p">)</span>    <span class="c1"># only between tissue groups</span>
-<a id="__codelineno-14-3" name="__codelineno-14-3" href="#__codelineno-14-3"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">outlines</span><span class="o">=</span><span class="s2">"body"</span><span class="p">)</span>     <span class="c1"># skin outline only</span>
-<a id="__codelineno-14-4" name="__codelineno-14-4" href="#__codelineno-14-4"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">outlines</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>       <span class="c1"># no outlines</span>
-<a id="__codelineno-14-5" name="__codelineno-14-5" href="#__codelineno-14-5"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">outline_style</span><span class="o">=</span><span class="p">{</span><span class="s2">"color"</span><span class="p">:</span> <span class="s2">"black"</span><span class="p">,</span> <span class="s2">"halo"</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
+<div class="highlight"><pre><span></span><code><a id="__codelineno-15-1" name="__codelineno-15-1" href="#__codelineno-15-1"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">)</span>                      <span class="c1"># every organ boundary (default)</span>
+<a id="__codelineno-15-2" name="__codelineno-15-2" href="#__codelineno-15-2"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">outlines</span><span class="o">=</span><span class="s2">"group"</span><span class="p">)</span>    <span class="c1"># only between tissue groups</span>
+<a id="__codelineno-15-3" name="__codelineno-15-3" href="#__codelineno-15-3"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">outlines</span><span class="o">=</span><span class="s2">"body"</span><span class="p">)</span>     <span class="c1"># skin outline only</span>
+<a id="__codelineno-15-4" name="__codelineno-15-4" href="#__codelineno-15-4"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">outlines</span><span class="o">=</span><span class="kc">None</span><span class="p">)</span>       <span class="c1"># no outlines</span>
+<a id="__codelineno-15-5" name="__codelineno-15-5" href="#__codelineno-15-5"></a><span class="n">res</span><span class="o">.</span><span class="n">plot_map</span><span class="p">(</span><span class="s2">"weighted"</span><span class="p">,</span> <span class="n">proto</span><span class="p">,</span> <span class="n">outline_style</span><span class="o">=</span><span class="p">{</span><span class="s2">"color"</span><span class="p">:</span> <span class="s2">"black"</span><span class="p">,</span> <span class="s2">"halo"</span><span class="p">:</span> <span class="kc">False</span><span class="p">})</span>
 </code></pre></div>
 <p>The outlines are drawn in the middle plane of the map slab. For an MRCP phantom they are the
 exact edges of the cut tetrahedra; for voxel and ORNL phantoms they follow the voxels (or a
