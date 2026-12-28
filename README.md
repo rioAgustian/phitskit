@@ -194,6 +194,9 @@ and the PHITS reference paper for your PHITS version.
 
 ## For AI assistants
 
+Ask questions about phitskit in the [NotebookLM notebook](https://notebook.google.com/notebook/998ddb34-1147-459b-a949-6cafda36a34e)
+(needs a Google account).
+
 The documentation, the notebooks and the source code are also available as one Markdown file for
 NotebookLM and other AI assistants:
 [`phitskit.md`](https://raw.githubusercontent.com/rioAgustian/phitskit/ai-docs/phitskit.md). It is
