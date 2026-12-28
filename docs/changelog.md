@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.18.1 — 2026-12-27
+
+**Organ names with spaces in figures**
+
+- Figures show organ and tissue-group names with spaces: "skin head insensitive" instead of
+  "skin_head_insensitive", and "skin head sensitive (50-100)" with a space before the bracket. This
+  covers `plot_organs`, `plot_organ_dvh`, the tissue-group legends, the title of `plot_organ_3d` and
+  the names in `plot_3d`. Tables, reports and lookups keep the names with `_`.
+- The x axis of `plot_organs` no longer shows the proton current ("1 mA").
+- The guide explains the `other` dose component and the "(50-100)" of the MRCP skin names.
+
 ## 0.18.0 — 2026-12-25
 
 **The optimized BSA is now called R-0223**

@@ -7,12 +7,14 @@ formulas keep their capitals, e.g. ``"Adipose / RST"`` -> ``"adipose/RST"``,
 
 Lookups by label are case- and space-insensitive, so names written in the old
 style (``"Muscle"``, ``"Adipose / RST"``) are still accepted.
+
+Figures show organ and tissue-group labels with spaces (:func:`display_label`).
 """
 from __future__ import annotations
 
 import re
 
-__all__ = ["to_label", "label_key", "label_dict", "ELEMENTS"]
+__all__ = ["to_label", "label_key", "display_label", "label_dict", "ELEMENTS"]
 
 ELEMENTS = frozenset("""H He Li Be B C N O F Ne Na Mg Al Si P S Cl Ar K Ca Sc Ti V Cr Mn Fe Co
 Ni Cu Zn Ga Ge As Se Br Kr Rb Sr Y Zr Nb Mo Tc Ru Rh Pd Ag Cd In Sn Sb Te I Xe Cs Ba La Ce Pr
@@ -61,6 +63,16 @@ def to_label(name: str, chemical: bool = False) -> str:
 def label_key(name: str) -> str:
     """Case-insensitive lookup key of a label (old and new spellings give the same key)."""
     return to_label(name).lower()
+
+
+def display_label(name) -> str:
+    """Text of an organ or tissue-group label in a figure: spaces instead of ``_`` and a space
+    before a bracket.
+
+    >>> display_label("skin_head_sensitive(50-100)")
+    'skin head sensitive (50-100)'
+    """
+    return re.sub(r"(?<=\S)\(", " (", str(name).replace("_", " "))
 
 
 class label_dict(dict):

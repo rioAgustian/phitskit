@@ -69,7 +69,7 @@ import numpy as np
 
 from .boron import BORON_METHODS, boron_loading
 from ._compat import deprecate_fields, deprecated_class, renamed_kwargs
-from .naming import label_key
+from .naming import display_label, label_key
 
 __all__ = ["BNCT_COMPONENTS", "bnct_protocol", "bnct_dose_result", "tumor_sphere", "TumourSphere", "aim_beam",
            "beam_direction", "beam_angles",
@@ -1486,10 +1486,10 @@ class bnct_dose_result:
                 raise ValueError("no organ in the organ dose mesh")
             key = f"D1cc_{u}"
             tab = tab.assign(_k=tab[key].fillna(tab[f"max_{u}"])).sort_values("_k", ascending=False)
-            curves = [(int(i), name) for i, name in zip(tab["organ_id"].head(n), tab["organ"].head(n))]
+            curves = [(int(i), display_label(name)) for i, name in zip(tab["organ_id"].head(n), tab["organ"].head(n))]
         else:
             names = [organs] if isinstance(organs, (str, int)) else list(organs)
-            curves = [(k, str(k)) for k in names]
+            curves = [(k, display_label(k)) for k in names]
         if ax is None:
             _, ax = plt.subplots(figsize=(7.0, 4.4))
         colors = plt.get_cmap("tab10").colors
@@ -1562,7 +1562,9 @@ class bnct_dose_result:
     def plot_organs(self, protocol, n: int = 12, organs=None, ax=None, minutes=None,
                     title=False):
         """Stacked horizontal bars of the weighted dose (rate) of each component, for the ``n``
-        organs with the highest weighted dose (or the listed ``organs``).
+        organs with the highest weighted dose (or the listed ``organs``). ``other`` is the neutron
+        dose from every nucleus except B, N and H (mostly O and C). The dose (rate) is at the
+        proton current of the run (``current_mA``).
 
         ``title``: ``False`` (default) for no title, ``True`` for an automatic one, or your own
         text."""
@@ -1579,16 +1581,16 @@ class bnct_dose_result:
             _, ax = plt.subplots(figsize=(7.5, 0.38 * len(df) + 1.4))
         left = np.zeros(len(df))
         unit = "Gy_per_min" if minutes is None else "Gy"
+        names = [display_label(s) for s in df["organ"]]
         for comp in BNCT_COMPONENTS:
             fac = np.array([protocol.factors(self.organs[i])[comp] for i in df["organ_id"]])
             ppm = np.array([protocol.ppm(self.organs[i]) for i in df["organ_id"]])
             w = df[f"{comp}_{unit}"].to_numpy() * (fac / ppm if comp == "boron" else fac)
-            ax.barh(df["organ"], w, left=left, color=COMPONENT_COLORS[comp], height=0.62,
+            ax.barh(names, w, left=left, color=COMPONENT_COLORS[comp], height=0.62,
                     edgecolor="white", linewidth=1.0, label=comp)
             left += w
         ax.set_xlabel("Weighted dose " + ("rate (Gy-Eq/min)" if minutes is None
-                                          else f"after {minutes:.1f} min (Gy-Eq)")
-                      + f", {self.current_mA:g} mA")
+                                          else f"after {minutes:.1f} min (Gy-Eq)"))
         ax.spines[["top", "right"]].set_visible(False)
         ax.grid(axis="x", color="0.9", lw=0.6)
         ax.set_axisbelow(True)

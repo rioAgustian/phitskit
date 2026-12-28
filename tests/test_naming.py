@@ -39,6 +39,13 @@ def test_tissue_groups_follow_convention():
     assert all(_ok(n) for n in pk.ICRP110_ORGANS.values())
 
 
+def test_display_label():
+    assert pk.display_label("skin_head_insensitive") == "skin head insensitive"
+    assert pk.display_label("skin_head_sensitive(50-100)") == "skin head sensitive (50-100)"
+    assert pk.display_label("adipose/RST") == "adipose/RST"
+    assert pk.display_label("already spaced (x)") == "already spaced (x)"
+
+
 def test_group_colors_accept_old_names():
     c = pk.GROUP_COLORS
     assert c["Adipose / RST"] == c["adipose/RST"]
