@@ -102,6 +102,7 @@ nav:
   - Getting started: getting-started.md
   - User guide:
       - guide/index.md
+      - Recipes and troubleshooting: guide/recipes.md
       - Phantoms:
           - guide/phantoms/index.md
           - MRCP phantoms (ICRP 145): guide/phantoms/mrcp.md

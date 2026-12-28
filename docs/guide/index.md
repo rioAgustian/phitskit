@@ -36,4 +36,5 @@ boron neutron capture therapy (BNCT).
 
 </div>
 
-[Conventions](conventions.md) (coordinates, units and organ IDs) apply to both parts.
+[Recipes and troubleshooting](recipes.md) has short examples of common tasks and the fixes of common
+errors. [Conventions](conventions.md) (coordinates, units and organ IDs) apply to both parts.

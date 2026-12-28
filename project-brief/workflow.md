@@ -47,6 +47,10 @@ publishes it on the branch `ai-docs`, which holds only that file and is overwrit
 edit the file or merge that branch. `tools/notebooklm_sync.gs` is a Google Apps Script that copies
 the file to Google Drive every hour, because NotebookLM syncs Drive files but not web addresses.
 
+`docs/guide/recipes.md` (recipes and troubleshooting) is part of that file. `tests/test_recipes.py`
+runs its examples and checks that the errors it quotes are still in the source: when a change breaks
+it, update the page. Do not copy text of the PHITS manual into the docs.
+
 ## Style preferences for docs and UI
 
 Sharp, technical look (blueprint style), no playful styling. Formal, direct English.
